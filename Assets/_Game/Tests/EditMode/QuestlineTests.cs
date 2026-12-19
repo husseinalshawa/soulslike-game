@@ -126,7 +126,7 @@ namespace SoulsGame.Tests
             Assert.AreEqual("Sila", StoryLibrary.Sila().NpcName);
             Assert.AreEqual(5, StoryLibrary.Mara().Stages.Count);
             Assert.AreEqual(4, StoryLibrary.Valion().Stages.Count);
-            Assert.AreEqual(4, StoryLibrary.Sila().Stages.Count);
+            Assert.AreEqual(5, StoryLibrary.Sila().Stages.Count, "المرحلة 7: + خاتمة الصدى");
             StringAssert.Contains("bells", StoryLibrary.Mara().Stages[0].Lines[0]);
             StringAssert.Contains("ashes", StoryLibrary.Valion().Stages[1].Lines[1]);
             StringAssert.Contains("meadow remembers", StoryLibrary.Sila().Stages[3].Lines[1]);

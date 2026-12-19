@@ -26,6 +26,10 @@ namespace SoulsGame.Core
         public CharacterStats chanterStats;
         public WeaponData chanterWeapon;
 
+        [Tooltip("«صدى الجوقة» (المرحلة 7) وسلاح جائزته")]
+        public CharacterStats echoStats;
+        public WeaponData cantorsBladeData;
+
         [Tooltip("عتاد المرحلة 4: أصول من المشروع تصل للعالم كما هي — الفارغ يُبنى من GearLibrary")]
         public WeaponData greatswordData;
         public WeaponData twinDaggersData;
@@ -53,6 +57,11 @@ namespace SoulsGame.Core
         public GearPickup[] Pickups { get; private set; }
         public GameLoop Loop { get; private set; }
         public Story.KeyItemPickup BellPickup { get; private set; }
+        public EchoAvatar Echo { get; private set; }
+        public GameObject CryptSeal { get; private set; }
+        public GameObject CryptGateBarrier { get; private set; }
+        public GearPickup BladePickup { get; private set; }
+        private WorldBuilder.CryptBuildResult cryptResult;
         public ThemeShift ActiveThemeShift { get; private set; }
         public Feel.HitStopLogic HitStop { get; } = new Feel.HitStopLogic();
         public UI.EnemyHealthBar LockOnBar { get; private set; }
@@ -110,6 +119,15 @@ namespace SoulsGame.Core
                 chanterWeapon.lightStaminaCost = 0f;
                 chanterWeapon.light = new AttackTimeline(0.8f, 0.3f, 1.2f, 1.2f);
             }
+            if (echoStats == null)
+            {
+                echoStats = ScriptableObject.CreateInstance<CharacterStats>();
+                echoStats.maxHealth = 1400f;
+                echoStats.maxPoise = 90f;
+                echoStats.runSpeed = 6f;
+                echoStats.soulsReward = 4000;
+            }
+            if (cantorsBladeData == null) cantorsBladeData = GearLibrary.CantorsBlade();
 
             // عتاد المرحلة 4: الأصل المسند من المشهد أولاً، وإلا مكتبة الأرقام المختبرة
             if (greatswordData == null) greatswordData = GearLibrary.Greatsword();
@@ -148,12 +166,31 @@ namespace SoulsGame.Core
             var camp2 = BuildCamp(Camp2Center);
             var caveEnemies = BuildCaveEnemies();
             var chanters = BuildChanters();
+
+            // السرداب يُبنى هنا كي يدخل حارساه في AllEnemies قبل الحلقة
+            var cryptParent = new GameObject("BellCrypt");
+            cryptResult = WorldBuilder.BuildCrypt(cryptParent.transform, worldTheme);
+            CryptSeal = cryptResult.Seal;
+            var chanterTint = new Color(0.32f, 0.45f, 0.42f);
+            var cryptGuards = new[]
+            {
+                BuildEnemy(cryptResult.GuardPositions[0],
+                    cryptResult.GuardPositions[0] + new Vector3(-1.5f, 0f, -1f),
+                    cryptResult.GuardPositions[0] + new Vector3(1.5f, 0f, 1f),
+                    chanterStats, chanterWeapon, chanterTint),
+                BuildEnemy(cryptResult.GuardPositions[1],
+                    cryptResult.GuardPositions[1] + new Vector3(-1.5f, 0f, 1f),
+                    cryptResult.GuardPositions[1] + new Vector3(1.5f, 0f, -1f),
+                    chanterStats, chanterWeapon, chanterTint)
+            };
+
             AllEnemies = new[]
             {
                 Enemy, Enemy2,
                 camp1[0], camp1[1], camp2[0], camp2[1],
                 caveEnemies[0], caveEnemies[1],
-                chanters[0], chanters[1], chanters[2]
+                chanters[0], chanters[1], chanters[2],
+                cryptGuards[0], cryptGuards[1]
             };
 
             BuildHudAndGameLoop();
@@ -162,8 +199,120 @@ namespace SoulsGame.Core
             BuildHorse();
             BuildGearPickups();
             BuildChapelAndStory();
+            BuildCryptFight();
             WireFeel();
             BuildTitleScreen();
+        }
+
+        // معركة الصدى: راحة السرداب، بوابته، البوس، الختم، والنصر بجوائزه.
+        private void BuildCryptFight()
+        {
+            float floorY = WorldBuilder.CryptFloorY;
+
+            // موقع الراحة الخامس (site 4) أسفل السلم + شعلته
+            Loop.Graces.AddSite(4, cryptResult.GracePosition, discovered: false);
+            var markers = new GraceSiteMarker[Loop.graceMarkers.Length + 1];
+            Loop.graceMarkers.CopyTo(markers, 0);
+            markers[markers.Length - 1] =
+                BuildGraceMarker(4, cryptResult.GracePosition - Vector3.up * 1.1f, lit: false);
+            Loop.graceMarkers = markers;
+
+            // الصدى
+            Echo = BuildEcho(cryptResult.BossSpawn);
+
+            // بوابة الضباب على مدخل القاعة (نمط بوابة الحارس)
+            var triggerGo = new GameObject("CryptFogTrigger");
+            triggerGo.transform.position = cryptResult.GateCenter + new Vector3(0f, 0f, 1f);
+            var trigger = triggerGo.AddComponent<BoxCollider>();
+            trigger.isTrigger = true;
+            trigger.size = new Vector3(4f, 4f, 1.5f);
+            var fogVisual = CreateBox("CryptFogVisual", cryptResult.GateCenter,
+                new Vector3(4f, 4f, 0.3f), new Color(0.45f, 0.55f, 0.75f));
+            var fogVisualCollider = fogVisual.GetComponent<Collider>();
+            if (fogVisualCollider != null) fogVisualCollider.enabled = false;
+            CryptGateBarrier = CreateBox("CryptFogBarrier", cryptResult.GateCenter,
+                new Vector3(4f, 4f, 0.4f), new Color(0.3f, 0.4f, 0.6f));
+            CryptGateBarrier.SetActive(false);
+            var gate = triggerGo.AddComponent<FogGate>();
+            gate.barrier = CryptGateBarrier;
+            gate.OnPlayerEntered = () => Echo.BeginFight();
+
+            Loop.echo = Echo;
+            Loop.cryptGate = gate;
+            Loop.cryptSealPosition = cryptResult.SealPosition;
+
+            // الخاتمة توقظ ما تحت: الختم يغوص عند AshPlaced
+            Loop.Story.FlagChanged += flag =>
+            {
+                if (flag == Story.StoryFlag.AshPlaced && CryptSeal != null)
+                    CryptSeal.SetActive(false);
+            };
+
+            UI.HudBuilder.BuildBossBar(Echo);
+            Echo.Defeated += () =>
+            {
+                Player.Wallet.Add(echoStats.soulsReward);
+                gate.Seal(false);
+                var fogRenderer = fogVisual.GetComponent<Renderer>();
+                if (fogRenderer != null) fogRenderer.enabled = false;
+                if (victoryBanner != null)
+                    victoryBanner.Show("THE CHOIR RESTS");
+                Loop.Story.Set(Story.StoryFlag.EchoDefeated);
+                // النصل يولد مكان الجثة — مرة واحدة للأبد
+                BladePickup = BuildGearPickup(cantorsBladeData, null,
+                    Echo.transform.position + Vector3.up * 0.3f);
+            };
+        }
+
+        private EchoAvatar BuildEcho(Vector3 position)
+        {
+            var go = GameObject.CreatePrimitive(PrimitiveType.Capsule);
+            go.name = "EchoOfTheChoir";
+            go.transform.position = position;
+            go.transform.localScale = new Vector3(1.1f, 1.6f, 1.1f); // نحيل طويل
+            Tint(go, new Color(0.55f, 0.62f, 0.78f));
+
+            go.SetActive(false); // اربط ثم فعّل
+
+            Destroy(go.GetComponent<CapsuleCollider>());
+            var controller = go.AddComponent<CharacterController>();
+            controller.height = 2f;
+            controller.radius = 0.4f;
+            controller.center = Vector3.zero;
+
+            var damageable = go.AddComponent<Damageable>();
+            damageable.stats = echoStats;
+
+            var hurtboxGo = new GameObject("Hurtbox");
+            hurtboxGo.transform.SetParent(go.transform, false);
+            var hurtCollider = hurtboxGo.AddComponent<CapsuleCollider>();
+            hurtCollider.isTrigger = true;
+            hurtCollider.height = 2f;
+            hurtCollider.radius = 0.45f;
+            var hurtbox = hurtboxGo.AddComponent<Hurtbox>();
+            hurtbox.owner = damageable;
+
+            var bladeGo = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            bladeGo.name = "CantorsBladeHeld";
+            bladeGo.transform.SetParent(go.transform, false);
+            bladeGo.transform.localPosition = new Vector3(0f, 0.2f, 1.2f);
+            bladeGo.transform.localScale = new Vector3(0.12f, 0.12f, 2.0f);
+            Tint(bladeGo, new Color(0.75f, 0.8f, 0.9f));
+            var bladeCollider = bladeGo.GetComponent<Collider>();
+            bladeCollider.isTrigger = true;
+            var bladeBody = bladeGo.AddComponent<Rigidbody>();
+            bladeBody.isKinematic = true;
+            var hitbox = bladeGo.AddComponent<Hitbox>();
+            hitbox.ignoreOwner = damageable;
+
+            var echo = go.AddComponent<EchoAvatar>();
+            echo.stats = echoStats;
+            echo.weaponHitbox = hitbox;
+            echo.player = Player.transform;
+            echo.playerDamageable = Player.Damageable;
+
+            go.SetActive(true);
+            return echo;
         }
 
         // اللعبة تفتح على عنوانها: غطاء أسود + إدخال مقفول حتى أول E.
@@ -204,6 +353,12 @@ namespace SoulsGame.Core
                 Boss.Damageable.Damaged += packet =>
                     onEnemyHit(Boss.transform.position + Vector3.up * 3.8f, packet.HealthDamage);
                 Boss.SlamLanded += () => rig?.Shake.Shake(0.35f, 0.4f);
+            }
+            if (Echo != null)
+            {
+                Echo.Damageable.Damaged += packet =>
+                    onEnemyHit(Echo.transform.position + Vector3.up * 2.4f, packet.HealthDamage);
+                Echo.WaveLanded += () => rig?.Shake.Shake(0.3f, 0.35f);
             }
             Loop.fadeOverlay = UI.HudBuilder.BuildFadeOverlay();
             Player.Damageable.Damaged += _ => HitStop.Request(0.05f);

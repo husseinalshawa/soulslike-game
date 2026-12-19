@@ -27,6 +27,9 @@ namespace SoulsGame.Core
         // المرحلة 5: الشخصيات والمذبح ولوحة الحوار (يسندها البناء)
         public NpcAvatar[] npcs;
         public Vector3? altarPosition;
+        public Vector3? cryptSealPosition; // ختم السرداب — رسالة قبل الخاتمة
+        public EchoAvatar echo;
+        public FogGate cryptGate;
         public DialoguePanel dialoguePanel;
         public Toast banner;
         public FadeOverlay fadeOverlay;
@@ -91,6 +94,13 @@ namespace SoulsGame.Core
                     Vector3.Distance(player.transform.position, altarPosition.Value) <= AltarRadius)
                 {
                     InteractAltar();
+                    return;
+                }
+                // ختم السرداب: قبل الخاتمة يجيب فقط — بعدها يختفي أصلاً
+                if (cryptSealPosition.HasValue && !Story.IsSet(StoryFlag.AshPlaced) &&
+                    Vector3.Distance(player.transform.position, cryptSealPosition.Value) <= AltarRadius)
+                {
+                    toast?.Show("The seal holds fast.");
                     return;
                 }
             }
@@ -337,6 +347,12 @@ namespace SoulsGame.Core
             {
                 boss.ResetFight();
                 fogGate?.Reopen();
+            }
+            // ومعركة الصدى كذلك — بكامل صحته وطوره الأول
+            if (echo != null && !echo.DefeatedForever && echo.FightActive)
+            {
+                echo.ResetFight();
+                cryptGate?.Reopen();
             }
         }
     }

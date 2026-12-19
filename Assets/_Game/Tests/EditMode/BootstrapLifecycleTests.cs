@@ -45,7 +45,7 @@ namespace SoulsGame.Tests
             var bootstrap = go.AddComponent<GameBootstrap>();
 
             Assert.IsNotNull(bootstrap.Loop, "GameLoop مكشوف من البناء");
-            Assert.AreEqual(4, bootstrap.Loop.Graces.SiteCount, "أربعة مواقع راحة (مرحلة 5: + الكنيسة)");
+            Assert.AreEqual(5, bootstrap.Loop.Graces.SiteCount, "خمسة مواقع راحة (مرحلة 7: + السرداب)");
 
             var player = bootstrap.Player;
             Assert.IsNotNull(player.Progression, "تقدم اللاعب تهيأ");
@@ -100,10 +100,10 @@ namespace SoulsGame.Tests
             var go = new GameObject("Bootstrap");
             var bootstrap = go.AddComponent<GameBootstrap>();
 
-            Assert.AreEqual(4, bootstrap.Loop.Graces.SiteCount,
-                "أربعة مواقع: بوابة الحصن، منتصف المرج، فم الكهف، الكنيسة");
-            Assert.AreEqual(11, bootstrap.AllEnemies.Length,
-                "11: 2 حصن + 2×2 معسكران + 2 كهف + 3 مرتّلون");
+            Assert.AreEqual(5, bootstrap.Loop.Graces.SiteCount,
+                "خمسة مواقع: الحصن، المنتصف، الكهف، الكنيسة، السرداب");
+            Assert.AreEqual(13, bootstrap.AllEnemies.Length,
+                "13: 11 + حارسا السرداب");
 
             // كل مواقع الراحة مواضع إحياء فوق الأرض لا داخلها (مركز اللاعب +1.1)
             for (int i = 0; i < 4; i++)

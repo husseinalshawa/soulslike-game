@@ -230,6 +230,20 @@ namespace SoulsGame.UI
 
         public static BossBar BuildBossBar(SoulsGame.Enemies.BossAvatar boss)
         {
+            var bar = BuildBossBarCore("ARENA WARDEN");
+            bar?.Bind(boss);
+            return bar;
+        }
+
+        public static BossBar BuildBossBar(SoulsGame.Enemies.EchoAvatar echo)
+        {
+            var bar = BuildBossBarCore("ECHO OF THE CHOIR");
+            bar?.Bind(echo);
+            return bar;
+        }
+
+        private static BossBar BuildBossBarCore(string bossName)
+        {
             var canvas = GameObject.Find("HUD");
             if (canvas == null) return null;
 
@@ -251,7 +265,7 @@ namespace SoulsGame.UI
             var name = new GameObject("Name");
             name.transform.SetParent(background.transform, false);
             var nameText = name.AddComponent<Text>();
-            nameText.text = "ARENA WARDEN";
+            nameText.text = bossName;
             nameText.fontSize = 16;
             nameText.alignment = TextAnchor.LowerCenter;
             nameText.color = new Color(0.85f, 0.8f, 0.65f);
@@ -266,7 +280,6 @@ namespace SoulsGame.UI
             var controllerGo = new GameObject("BossBarController");
             controllerGo.transform.SetParent(canvas.transform, false);
             var bar = controllerGo.AddComponent<BossBar>();
-            bar.boss = boss;
             bar.root = background.gameObject;
             bar.fill = fillRect;
             bar.nameLabel = nameText;

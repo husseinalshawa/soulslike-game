@@ -85,12 +85,13 @@ namespace SoulsGame.Tests
             var bootstrap = Build();
             int total =
                 8 * bootstrap.enemyStats.soulsReward +
-                3 * bootstrap.chanterStats.soulsReward +
+                5 * bootstrap.chanterStats.soulsReward + // 3 كنيسة + حارسا السرداب
                 bootstrap.Cache.amount +
                 Story.StoryLibrary.BellReward +
                 bootstrap.bossStats.soulsReward +
+                bootstrap.echoStats.soulsReward + // «صدى الجوقة» (مرحلة 7)
                 GameLoop.AltarReward;
-            Assert.AreEqual(7550, total, "مجموع الأرواح المتاحة في مسار واحد");
+            Assert.AreEqual(11850, total, "مجموع الأرواح المتاحة في مسار واحد");
 
             var data = ScriptableObject.CreateInstance<Data.ProgressionData>(); // الافتراضيات المثبتة
             int cumulative = 0, affordable = 0;
@@ -99,7 +100,7 @@ namespace SoulsGame.Tests
                 cumulative += data.baseCost + data.costIncrement * (level - 1);
                 if (cumulative <= total) affordable = level;
             }
-            Assert.AreEqual(21, affordable, "المسار الكامل يوصلك حوالي مستوى 21");
+            Assert.AreEqual(27, affordable, "المسار الكامل (بالصدى) يوصلك مستوى 27");
         }
     }
 }
