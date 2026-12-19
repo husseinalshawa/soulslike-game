@@ -20,10 +20,12 @@ namespace SoulsGame.Enemies
             public float MaxRange;
         }
 
+        // الطعنتان متقاربتان (0 و0.22) كي تغطيهما حصانة تدحرجة واحدة
+        // موقوتة بإتقان — حكم موازنة مسجل (الأصل 0.35 كان غير قابل للتفادي)
         private static readonly AttackDef Slash = new AttackDef
         {
-            Windup = 0.45f, ActivePhase = 0.5f,
-            Windows = new[] { (0f, 0.15f), (0.35f, 0.5f) },
+            Windup = 0.45f, ActivePhase = 0.4f,
+            Windows = new[] { (0f, 0.15f), (0.22f, 0.37f) },
             Recovery = 0.9f, MaxRange = 2.5f
         };
         private static readonly AttackDef Thrust = new AttackDef

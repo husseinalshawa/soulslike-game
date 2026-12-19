@@ -34,7 +34,7 @@ namespace SoulsGame.Tests
             TickFor(brain, 0.46f, 2f); // الإعلان 0.45
             Assert.AreEqual(EchoStateId.Active, brain.CurrentState);
 
-            TickFor(brain, 0.55f, 2f); // الطور الفعال 0.5: نافذتان (0,0.15) و(0.35,0.5)
+            TickFor(brain, 0.45f, 2f); // الطور الفعال 0.4: نافذتان (0,0.15) و(0.22,0.37)
             Assert.AreEqual(2, opens, "طعنتان = نافذتا ضرر");
             Assert.AreEqual(2, closes);
             Assert.AreEqual(EchoStateId.Recovery, brain.CurrentState);

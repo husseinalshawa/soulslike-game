@@ -37,6 +37,8 @@ namespace SoulsGame.Combat
                     continue;
                 if (targets[i] is Enemies.BossAvatar boss && !boss.FightActive)
                     continue;
+                if (targets[i] is Enemies.EchoAvatar echo && !echo.FightActive)
+                    continue; // لا قنص للصدى النائم كذلك
                 var component = targets[i] as Component;
                 var damageable = component != null ? component.GetComponent<Damageable>() : null;
                 if (damageable != null)

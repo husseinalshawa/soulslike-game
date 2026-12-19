@@ -130,6 +130,53 @@ namespace SoulsGame.Tests.Sim
             }
         }
 
+        // نزال «صدى الجوقة»: مبارز بطورين — مهلة التفادي من إعلان الهجمة
+        // الحالية × مقياس الطور، والعقاب من استراحتها × المقياس.
+        public static DuelResult PlayerVsEcho(WeaponData weapon, ArmorData armor)
+        {
+            var arena = new Arena(weapon, armor);
+            var echo = new EchoBrain();
+            var echoHealth = new HealthPool(1400f);
+            var echoPoise = new PoiseMeter(90f, 10f);
+
+            arena.OnPlayerHitLands = (damage, poise) =>
+            {
+                if (echoHealth.IsDead) return;
+                echoHealth.TakeDamage(damage);
+                if (echoHealth.IsDead) { echo.NotifyDied(); return; }
+                echo.NotifyHealthRatio(echoHealth.Current / echoHealth.Max);
+                if (echoPoise.TakePoiseDamage(poise)) echo.NotifyPoiseBroken();
+            };
+            echo.HitboxOpen += attack => arena.EnemyStrikes(
+                attack == EchoAttack.Slash ? 28f : attack == EchoAttack.Thrust ? 45f : 30f);
+
+            echo.Activate();
+            var window = new PunishTracker();
+            while (!echoHealth.IsDead && !arena.PlayerDead && arena.Time < TimeCap)
+            {
+                float scale = echo.PhaseTwo ? 0.8f : 1f;
+                float windup = (echo.CurrentAttack == EchoAttack.Slash ? 0.45f
+                    : echo.CurrentAttack == EchoAttack.Thrust ? 0.6f : 0.8f) * scale;
+                float recovery = (echo.CurrentAttack == EchoAttack.Slash ? 0.9f
+                    : echo.CurrentAttack == EchoAttack.Thrust ? 1.1f : 1.3f) * scale;
+                // الطعنة المزدوجة: التفادي قبل الصدمة الأولى بـ0.15 فقط كي تمتد
+                // الحصانة [t+0.1, t+0.4] فوق الصدمتين (0 و+0.22)
+                float lead = echo.CurrentAttack == EchoAttack.Slash ? 0.15f : DodgeLead;
+
+                arena.PlanDodge(echo.CurrentState == EchoStateId.Windup,
+                    windup - lead);
+                float remaining = window.Remaining(arena.Time,
+                    echo.CurrentState == EchoStateId.Recovery, recovery,
+                    echo.CurrentState == EchoStateId.Stagger,
+                    echo.PhaseTwo && echo.CurrentState == EchoStateId.Stagger ? 0.8f : 0.8f);
+                arena.Step(remaining, 0.45f * scale); // أقصر إعلاناته
+                echo.Tick(Dt, 2f);
+                echoPoise.Tick(Dt);
+            }
+
+            return arena.Result(!echoHealth.IsDead ? false : !arena.PlayerDead);
+        }
+
         // الساحة المشتركة: عقل اللاعب ومجمّعاته وسياسته.
         private class Arena
         {
