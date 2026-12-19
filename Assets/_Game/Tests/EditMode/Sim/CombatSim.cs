@@ -135,6 +135,8 @@ namespace SoulsGame.Tests.Sim
         public static DuelResult PlayerVsEcho(WeaponData weapon, ArmorData armor)
         {
             var arena = new Arena(weapon, armor);
+            // مقايضة إن ضاقت أوسع نافذة نظيفة (استراحة القطع + إعلانه − مهلة القطع)
+            arena.TradeMode = weapon.light.Total > 0.9f + 0.45f - 0.15f - 0.02f;
             var echo = new EchoBrain();
             var echoHealth = new HealthPool(1400f);
             var echoPoise = new PoiseMeter(90f, 10f);

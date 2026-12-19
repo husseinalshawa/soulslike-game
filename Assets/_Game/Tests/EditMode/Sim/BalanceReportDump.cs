@@ -14,7 +14,7 @@ namespace SoulsGame.Tests.Sim
             var weapons = new[]
             {
                 GearLibrary.Longsword(), GearLibrary.Greatsword(), GearLibrary.TwinDaggers(),
-                GearLibrary.Spear(), GearLibrary.Warhammer()
+                GearLibrary.Spear(), GearLibrary.Warhammer(), GearLibrary.CantorsBlade()
             };
 
             var soldier = ScriptableObject.CreateInstance<CharacterStats>();
@@ -43,6 +43,14 @@ namespace SoulsGame.Tests.Sim
                 var b = CombatSim.PlayerVsBoss(w, cloth, Copy(boss));
                 System.Console.WriteLine(
                     $"| {w.weaponName} | {w.light.Total:0.00} | {s.Seconds:0.0} won={s.PlayerWon} (taken {s.PlayerHitsTaken}, stalls {s.StaminaStalls}) | {c.Seconds:0.0} won={c.PlayerWon} | {b.Seconds:0.0} won={b.PlayerWon} taken={b.PlayerHitsTaken} |");
+            }
+
+            System.Console.WriteLine("| Weapon | vsEcho s (taken, stalls) |");
+            foreach (var w in weapons)
+            {
+                var e = CombatSim.PlayerVsEcho(w, cloth);
+                System.Console.WriteLine(
+                    $"| {w.weaponName} | {e.Seconds:0.0} won={e.PlayerWon} (taken {e.PlayerHitsTaken}, stalls {e.StaminaStalls}) |");
             }
 
             System.Console.WriteLine("| Armor | hits to die vs 20 / 30 / 40 |");

@@ -100,6 +100,15 @@ namespace SoulsGame.EditorTools
             CreateGearAssetIfMissing("Assets/_Game/Data/Armor_Plate.asset", GearLibrary.Plate());
             CreateGearAssetIfMissing("Assets/_Game/Data/Spell_GlintBolt.asset", GearLibrary.GlintBolt());
             CreateGearAssetIfMissing("Assets/_Game/Data/Spell_GlintbladeEdge.asset", GearLibrary.WeaponBuffSpell());
+            // المرحلة 7 — صدى الجوقة ونصل المرتّل
+            CreateAssetIfMissing<CharacterStats>("Assets/_Game/Data/EchoStats.asset", s =>
+            {
+                s.maxHealth = 1400f;
+                s.maxPoise = 90f;
+                s.runSpeed = 6f;
+                s.soulsReward = 4000;
+            });
+            CreateGearAssetIfMissing("Assets/_Game/Data/Weapon_CantorsBlade.asset", GearLibrary.CantorsBlade());
 
             AssetDatabase.SaveAssets();
             Debug.Log("SoulsGame: data assets ready under Assets/_Game/Data/");
@@ -131,6 +140,9 @@ namespace SoulsGame.EditorTools
             bootstrap.plateArmorData = AssetDatabase.LoadAssetAtPath<ArmorData>("Assets/_Game/Data/Armor_Plate.asset");
             bootstrap.boltSpellData = AssetDatabase.LoadAssetAtPath<SpellData>("Assets/_Game/Data/Spell_GlintBolt.asset");
             bootstrap.buffSpellData = AssetDatabase.LoadAssetAtPath<SpellData>("Assets/_Game/Data/Spell_GlintbladeEdge.asset");
+            // المرحلة 7
+            bootstrap.echoStats = AssetDatabase.LoadAssetAtPath<CharacterStats>("Assets/_Game/Data/EchoStats.asset");
+            bootstrap.cantorsBladeData = AssetDatabase.LoadAssetAtPath<WeaponData>("Assets/_Game/Data/Weapon_CantorsBlade.asset");
 
             System.IO.Directory.CreateDirectory("Assets/_Game/Scenes");
             EditorSceneManager.SaveScene(scene, "Assets/_Game/Scenes/Arena.unity");
