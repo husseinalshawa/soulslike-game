@@ -28,6 +28,33 @@ namespace SoulsGame.Tests
         }
 
         [Test]
+        public void CantorsBlade_FastKatana_BladeToll()
+        {
+            var w = GearLibrary.CantorsBlade();
+            Assert.AreEqual("Cantor's Blade", w.weaponName);
+            Assert.AreEqual(28f, w.lightDamage);
+            Assert.AreEqual(12f, w.lightPoiseDamage);
+            Assert.AreEqual(13f, w.lightStaminaCost);
+            Assert.AreEqual(0.22f, w.light.windup);
+            Assert.AreEqual(0.15f, w.light.active);
+            Assert.AreEqual(0.35f, w.light.recovery);
+            Assert.AreEqual(0.42f, w.light.cancelWindowStart);
+            Assert.AreEqual(4, w.comboLength, "أسرع سيف طويل: كومبو 4");
+            Assert.AreEqual(2.0f, w.reach);
+            Assert.AreEqual(0.12f, w.hitboxWidth);
+            Assert.AreEqual(55f, w.heavyDamage);
+            Assert.AreEqual(30f, w.heavyPoiseDamage);
+            Assert.AreEqual(24f, w.heavyStaminaCost);
+            Assert.AreEqual("Blade Toll", w.skill.skillName);
+            Assert.AreEqual(20f, w.skill.fpCost);
+            Assert.AreEqual(4f, w.skill.radius, "موجة جرس من سلاح البوس نفسه");
+            Assert.AreEqual(60f, w.skill.damage);
+            Assert.AreEqual(40f, w.skill.poiseDamage);
+            Assert.AreEqual(1, w.skill.hitCount);
+            Assert.AreEqual(0f, w.skill.dashDistance);
+        }
+
+        [Test]
         public void TwinDaggers_FiveHitCombo()
         {
             var w = GearLibrary.TwinDaggers();
