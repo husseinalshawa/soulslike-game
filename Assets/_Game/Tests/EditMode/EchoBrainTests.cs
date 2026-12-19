@@ -97,17 +97,32 @@ namespace SoulsGame.Tests
             Assert.AreEqual(EchoAttack.Slash, attacks[1]);
             Assert.AreEqual(EchoAttack.Wave, attacks[2], "كل ثالثة موجة في الطور الثاني");
 
-            // الإعلان ×0.8: طعنة الطور الثاني 0.36 — عند 0.35 ما زال إعلاناً
-            // (نلتقط رابعة جديدة)
-            TickFor(brain, 2.5f, 2f); // أنهِ الدورة الحالية حتى Windup جديد
-            if (brain.CurrentState != EchoStateId.Windup)
-                TickFor(brain, 2.5f, 2f);
-            Assert.AreEqual(EchoStateId.Windup, brain.CurrentState);
-            float windup = brain.CurrentAttack == EchoAttack.Wave ? 0.64f : 0.36f;
-            TickFor(brain, windup - 0.02f, 2f);
-            Assert.AreEqual(EchoStateId.Windup, brain.CurrentState, "الإعلان مقلص ×0.8 لا أقل");
-            TickFor(brain, 0.05f, 2f);
-            Assert.AreEqual(EchoStateId.Active, brain.CurrentState);
+            // الإعلان ×0.8: نقيس مدة الإعلان التالي فعلياً بالأحداث —
+            // لا افتراض أن لحظة الرصد هي بداية الإعلان
+            int windupTicks = 0;
+            bool measuring = false, measured = false;
+            EchoAttack measuredAttack = default;
+            brain.AttackChosen += a =>
+            {
+                if (measured || measuring) return;
+                measuring = true;
+                windupTicks = 0;
+                measuredAttack = a;
+            };
+            brain.StateChanged += s =>
+            {
+                if (measuring && s == EchoStateId.Active) { measuring = false; measured = true; }
+            };
+            for (int i = 0; i < 600 && !measured; i++)
+            {
+                brain.Tick(Dt, 2f);
+                if (measuring) windupTicks++;
+            }
+            Assert.IsTrue(measured, "رُصد إعلان كامل");
+            float expectedWindup = (measuredAttack == EchoAttack.Wave ? 0.8f
+                : measuredAttack == EchoAttack.Thrust ? 0.6f : 0.45f) * 0.8f;
+            Assert.AreEqual(expectedWindup, windupTicks * Dt, Dt * 1.5f,
+                "الإعلان مقلص ×0.8 بالضبط");
         }
 
         [Test]
