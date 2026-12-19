@@ -300,5 +300,117 @@ namespace SoulsGame.World
             var go = GameBootstrap.CreateBox(name, position, scale, color);
             go.transform.SetParent(parent, true);
         }
+
+        // ---- سرداب الأجراس (المرحلة 7) ----
+
+        // أرضية السرداب 10م تحت أرضية حوض المستنقع — كله صناديق، لا تضاريس.
+        public static float CryptFloorY => WorldHeightmap.MarshFloorY - 10f;
+
+        public struct CryptBuildResult
+        {
+            public Vector3 BossSpawn;
+            public Vector3 GracePosition;
+            public Vector3 SealPosition;
+            public GameObject Seal;
+            public Vector3 GateCenter;
+            public Vector3[] GuardPositions;
+        }
+
+        // السرداب: ختم خلف المذبح، سلم هابط 10م، قاعة أجراس 26×34 مغلقة
+        // بأربعة أجراس برونزية ساقطة، وفتحة جنوبية للبوابة.
+        public static CryptBuildResult BuildCrypt(Transform parent, WorldTheme theme)
+        {
+            float chapelFloorY = WorldHeightmap.MarshFloorY;
+            float floorY = CryptFloorY;
+            Color stone = new Color(theme.caveColor.r + 0.04f, theme.caveColor.g + 0.04f,
+                theme.caveColor.b + 0.05f);
+            Color bronze = new Color(0.45f, 0.35f, 0.2f);
+
+            // الختم: كتلة تسد فم السلم خلف المذبح — تغوص عند AshPlaced (الغلاف يعطلها)
+            Vector3 sealPosition = new Vector3(120f, chapelFloorY + 0.5f, 94f);
+            var seal = GameBootstrap.CreateBox("CryptSeal", sealPosition,
+                new Vector3(4.2f, 1f, 3f), new Color(0.3f, 0.28f, 0.33f));
+            seal.transform.SetParent(parent, true);
+
+            // السلم: 10 درجات تهبط 10م من z=95 إلى z=114 بعرض 4م + جدران وسقف
+            for (int i = 0; i < 10; i++)
+            {
+                float z = 95f + 1.9f * i + 0.95f;
+                float y = chapelFloorY - (i + 1) * 1.0f;
+                ChapelBox(parent, $"CryptStair_{i}",
+                    new Vector3(120f, y, z), new Vector3(4f, 1f, 2.1f), stone);
+            }
+            ChapelBox(parent, "CryptStairWall_W",
+                new Vector3(117.5f, chapelFloorY - 4f, 105f), new Vector3(1f, 14f, 22f), stone);
+            ChapelBox(parent, "CryptStairWall_E",
+                new Vector3(122.5f, chapelFloorY - 4f, 105f), new Vector3(1f, 14f, 22f), stone);
+            ChapelBox(parent, "CryptStairCeiling",
+                new Vector3(120f, chapelFloorY + 2.5f, 105f), new Vector3(6f, 1f, 22f), stone);
+
+            // ممر الوصل من أسفل السلم (z=114) حتى فتحة القاعة (z=121)
+            ChapelBox(parent, "CryptLanding",
+                new Vector3(120f, floorY - 0.5f, 118f), new Vector3(6f, 1f, 8f), stone);
+
+            // القاعة 26×34 متمركزة (120, 134): أرضية وجدران كاملة وسقف على 8م
+            ChapelBox(parent, "CryptHallFloor",
+                new Vector3(120f, floorY - 0.5f, 134f), new Vector3(26f, 1f, 34f), stone);
+            ChapelBox(parent, "CryptHallWall_N",
+                new Vector3(120f, floorY + 4f, 151.5f), new Vector3(28f, 8f, 1f), stone);
+            ChapelBox(parent, "CryptHallWall_W",
+                new Vector3(106.5f, floorY + 4f, 134f), new Vector3(1f, 8f, 34f), stone);
+            ChapelBox(parent, "CryptHallWall_E",
+                new Vector3(133.5f, floorY + 4f, 134f), new Vector3(1f, 8f, 34f), stone);
+            // الجدار الجنوبي بفتحة 4م للبوابة (120±2 عند z=117)
+            ChapelBox(parent, "CryptHallWall_S_W",
+                new Vector3(111.5f, floorY + 4f, 117f), new Vector3(11f, 8f, 1f), stone);
+            ChapelBox(parent, "CryptHallWall_S_E",
+                new Vector3(128.5f, floorY + 4f, 117f), new Vector3(11f, 8f, 1f), stone);
+            ChapelBox(parent, "CryptHallCeiling",
+                new Vector3(120f, floorY + 8.5f, 134f), new Vector3(28f, 1f, 36f), stone);
+
+            // صفا أعمدة نحو عرش الأجراس
+            for (int i = 0; i < 3; i++)
+            {
+                float z = 126f + i * 8f;
+                ChapelBox(parent, $"CryptColumn_W{i}",
+                    new Vector3(113f, floorY + 3f, z), new Vector3(1f, 6f, 1f), stone);
+                ChapelBox(parent, $"CryptColumn_E{i}",
+                    new Vector3(127f, floorY + 3f, z), new Vector3(1f, 6f, 1f), stone);
+            }
+
+            // أربعة أجراس برونزية ساقطة مائلة قرب الجدران
+            var bellSpots = new[]
+            {
+                (new Vector3(110f, floorY + 1.4f, 146f), new Vector3(3.2f, 3.6f, 3.2f), 65f),
+                (new Vector3(130f, floorY + 1.2f, 143f), new Vector3(2.8f, 3.2f, 2.8f), -75f),
+                (new Vector3(109f, floorY + 1.0f, 126f), new Vector3(2.4f, 2.8f, 2.4f), 80f),
+                (new Vector3(131f, floorY + 1.3f, 129f), new Vector3(3.0f, 3.4f, 3.0f), -60f)
+            };
+            for (int i = 0; i < bellSpots.Length; i++)
+            {
+                var (position, scale, tilt) = bellSpots[i];
+                var bell = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+                bell.name = $"FallenBell_{i}";
+                bell.transform.position = position;
+                bell.transform.localScale = scale;
+                bell.transform.rotation = Quaternion.Euler(tilt, i * 90f, 0f);
+                GameBootstrap.Tint(bell, bronze);
+                bell.transform.SetParent(parent, true);
+            }
+
+            return new CryptBuildResult
+            {
+                BossSpawn = new Vector3(120f, floorY + 1.8f, 140f),
+                GracePosition = new Vector3(120f, floorY + 1.1f, 116f),
+                SealPosition = sealPosition,
+                Seal = seal,
+                GateCenter = new Vector3(120f, floorY + 2f, 121.5f),
+                GuardPositions = new[]
+                {
+                    new Vector3(116f, floorY + 1.1f, 120f),
+                    new Vector3(124f, floorY + 1.1f, 122f)
+                }
+            };
+        }
     }
 }
