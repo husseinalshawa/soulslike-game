@@ -83,10 +83,10 @@ namespace SoulsGame.Tests
             brain.Activate();
             brain.Tick(Dt, 2f);
             brain.NotifyHealthRatio(0.4f); // طور 2 + ترنح هدية
-            TickFor(brain, 1.05f, 2f);     // خروج من الهدية
 
             var attacks = new System.Collections.Generic.List<EchoAttack>();
-            brain.AttackChosen += a => attacks.Add(a);
+            brain.AttackChosen += a => attacks.Add(a); // قبل الخروج — نلتقط كل الاختيارات
+            TickFor(brain, 1.05f, 2f);     // خروج من الهدية
 
             // ثلاث هجمات: الثالثة موجة مفروضة (مسافة 2 ≤ 5)
             for (int i = 0; i < 3; i++)
