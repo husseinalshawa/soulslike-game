@@ -18,6 +18,8 @@ namespace SoulsGame.Enemies
         private const float StaggerPoiseMultiplier = 1.5f;
         private const float StaggerPoiseWindowSeconds = 10f;
 
+        public static readonly Color PhaseTwoTint = new Color(0.35f, 0.65f, 1f);
+
         public CharacterStats stats;
         public Hitbox weaponHitbox;
         public Transform player;
@@ -36,6 +38,9 @@ namespace SoulsGame.Enemies
         private Vector3 spawnPosition;
         private Quaternion spawnRotation;
         private float poiseWindowRemaining;
+        private Feel.HitFlash flash;
+        private Renderer bodyRenderer;
+        private Color baseTint = Color.white;
 
         private void Awake()
         {
@@ -57,12 +62,21 @@ namespace SoulsGame.Enemies
             Damageable.Died += OnDied;
 
             // وميض الإصابة كبقية الأعداء — بلون الصدى الشاحب
-            var flash = gameObject.AddComponent<Feel.HitFlash>();
-            var echoRenderer = GetComponent<Renderer>();
-            flash.target = echoRenderer;
-            flash.baseColor = echoRenderer != null ? echoRenderer.material.color : Color.white;
+            flash = gameObject.AddComponent<Feel.HitFlash>();
+            bodyRenderer = GetComponent<Renderer>();
+            if (bodyRenderer != null) baseTint = bodyRenderer.material.color;
+            flash.target = bodyRenderer;
             flash.owner = Damageable;
+            SetTint(baseTint);
             Damageable.Damaged += _ => flash.Begin();
+            Brain.PhaseChanged += () => SetTint(PhaseTwoTint);
+        }
+
+        // لون الجسد ولون عودة الوميض معاً — وإلا محا أول وميض توهج الطور.
+        private void SetTint(Color tint)
+        {
+            flash.baseColor = tint;
+            if (bodyRenderer != null) bodyRenderer.material.color = tint;
         }
 
         private (float damage, float poise) PacketFor(EchoAttack attack) => attack switch
@@ -113,6 +127,7 @@ namespace SoulsGame.Enemies
             if (DefeatedForever)
                 return;
             Brain.ResetFight();
+            SetTint(baseTint);
             Damageable.ResetToFull();
             Damageable.Poise.SetThresholdMultiplier(1f);
             poiseWindowRemaining = 0f;

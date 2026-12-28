@@ -222,10 +222,11 @@ namespace SoulsGame.Core
 
             // بوابة الضباب على مدخل القاعة (نمط بوابة الحارس)
             var triggerGo = new GameObject("CryptFogTrigger");
-            triggerGo.transform.position = cryptResult.GateCenter + new Vector3(0f, 0f, 1f);
+            // خلف الحاجز بما يكفي كي لا يُغلق فوق اللاعب لحظة اللمس
+            triggerGo.transform.position = cryptResult.GateCenter + new Vector3(0f, 0f, 1.8f);
             var trigger = triggerGo.AddComponent<BoxCollider>();
             trigger.isTrigger = true;
-            trigger.size = new Vector3(4f, 4f, 1.5f);
+            trigger.size = new Vector3(5f, 4f, 1f);
             var fogVisual = CreateBox("CryptFogVisual", cryptResult.GateCenter,
                 new Vector3(4f, 4f, 0.3f), new Color(0.45f, 0.55f, 0.75f));
             var fogVisualCollider = fogVisual.GetComponent<Collider>();

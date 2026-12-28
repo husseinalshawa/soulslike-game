@@ -60,8 +60,8 @@ namespace SoulsGame.Tests
             Assert.AreEqual(94f, crypt.SealPosition.z, 0.001f, "الختم خلف المذبح");
             Assert.AreEqual(121.5f, crypt.GateCenter.z, 0.001f, "بوابة الضباب على مدخل القاعة");
             Assert.AreEqual(2, crypt.GuardPositions.Length);
-            Assert.AreEqual(new Vector3(116f, floorY + 1.1f, 120f), crypt.GuardPositions[0]);
-            Assert.AreEqual(new Vector3(124f, floorY + 1.1f, 122f), crypt.GuardPositions[1]);
+            Assert.AreEqual(new Vector3(116f, floorY + 1.1f, 119f), crypt.GuardPositions[0]);
+            Assert.AreEqual(new Vector3(124f, floorY + 1.1f, 119f), crypt.GuardPositions[1]);
             Assert.IsNotNull(crypt.Seal, "كتلة الختم موجودة");
             Assert.IsTrue(crypt.Seal.activeSelf, "ومفعلة قبل الخاتمة");
         }

@@ -220,6 +220,7 @@ namespace SoulsGame.Core
                 foreach (var enemy in enemies)
                     if (enemy != null)
                         enemy.ResetToSpawn();
+            ResetActiveBossFights();
 
             toast?.Show("Rested at grace");
             levelUpMenu?.Open();
@@ -342,13 +343,17 @@ namespace SoulsGame.Core
                     if (enemy != null)
                         enemy.ResetToSpawn();
 
-            // موت أثناء معركة البوس: البوس يعود كاملاً والبوابة تفتح من جديد
+            ResetActiveBossFights();
+        }
+
+        // موت أو راحة أثناء معركة: البوس يعود كاملاً (وبطوره الأول) والبوابة تفتح.
+        private void ResetActiveBossFights()
+        {
             if (boss != null && !boss.DefeatedForever && boss.FightActive)
             {
                 boss.ResetFight();
                 fogGate?.Reopen();
             }
-            // ومعركة الصدى كذلك — بكامل صحته وطوره الأول
             if (echo != null && !echo.DefeatedForever && echo.FightActive)
             {
                 echo.ResetFight();
