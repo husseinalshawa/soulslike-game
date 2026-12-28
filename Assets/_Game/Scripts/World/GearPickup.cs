@@ -17,6 +17,7 @@ namespace SoulsGame.World
         public Toast toast;
 
         private bool collected;
+        public bool Collected => collected;
 
         public string DisplayName => weapon != null ? weapon.weaponName
             : armor != null ? armor.armorName : "Gear";

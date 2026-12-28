@@ -43,11 +43,34 @@ namespace SoulsGame.Core
         public static readonly Vector3 Camp1Center = new Vector3(60f, 0f, -60f);
         public static readonly Vector3 Camp2Center = new Vector3(-70f, 0f, -130f);
 
+        // حلبات زعماء العالم المفتوح — بترتيب BossLibrary.OpenWorld
+        public static readonly Vector3[] BossGrounds =
+        {
+            new Vector3(90f, 0f, -86f),    // ملك المعسكرات: خلف المعسكر الشرقي
+            new Vector3(-112f, 0f, -14f),  // المطارد الأعمى: خارج الكهف
+            new Vector3(150f, 0f, -145f),  // عملاق الجمر: أطلال الجنوب الشرقي
+            new Vector3(100f, 0f, 60f),    // الفارس الغارق: حافة المستنقع
+            new Vector3(-150f, 0f, -145f), // ملك العظام: مقبرة الجنوب الغربي
+            new Vector3(-118f, 0f, 146f),  // العتيق الأجوف: عمق الغابة
+            new Vector3(26f, 0f, 160f)     // سيد الرماد: أقصى الشمال
+        };
+        public const float BossGroundRadius = 14f;
+
+        // أسلحة ملقاة في أطراف العالم — بترتيب GearLibrary.WorldFinds
+        public static readonly Vector3[] WeaponSpots =
+        {
+            new Vector3(-44f, 0f, -73f), new Vector3(77f, 0f, 36f), new Vector3(63f, 0f, -56f),
+            new Vector3(-73f, 0f, -127f), new Vector3(-86f, 0f, 116f)
+        };
+
         public PlayerAvatar Player { get; private set; }
         public EnemyAvatar Enemy { get; private set; }
         public EnemyAvatar Enemy2 { get; private set; }
         public EnemyAvatar[] AllEnemies { get; private set; }
         public BossAvatar Boss { get; private set; }
+        public BossAvatar[] WorldBosses { get; private set; }
+        public GearPickup[] WorldWeapons { get; private set; }
+        public WeaponEffects PlayerEffects { get; private set; }
         public HorseAvatar Horse { get; private set; }
         public SoulsCache Cache { get; private set; }
         public GearPickup[] Pickups { get; private set; }
@@ -59,6 +82,7 @@ namespace SoulsGame.Core
         public GameObject MarshWater { get; private set; }
 
         private UI.Toast victoryBanner;
+        private UI.BossBar bossBar;
         private WorldTheme workingTheme;
         private Light cachedSun;
         private Camera cachedCamera;
@@ -132,6 +156,14 @@ namespace SoulsGame.Core
                 Camp1Center, Camp2Center                         // المعسكران
             };
             var exclusionRadii = new[] { 48f, 6f, 6f, 14f, 8f, 8f };
+            int baseCount = exclusionCenters.Length;
+            System.Array.Resize(ref exclusionCenters, baseCount + BossGrounds.Length);
+            System.Array.Resize(ref exclusionRadii, baseCount + BossGrounds.Length);
+            for (int i = 0; i < BossGrounds.Length; i++)
+            {
+                exclusionCenters[baseCount + i] = BossGrounds[i];
+                exclusionRadii[baseCount + i] = BossGroundRadius;
+            }
             TerrainChunkCount = WorldBuilder.Build(worldTheme, exclusionCenters, exclusionRadii);
 
             float fy = WorldHeightmap.FortPlateauHeight; // الحصن كله فوق الهضبة
@@ -162,9 +194,11 @@ namespace SoulsGame.Core
 
             BuildHudAndGameLoop();
             BuildBossArea(fy);
+            BuildWorldBosses();
             BuildSoulsCache();
             BuildHorse();
             BuildGearPickups();
+            BuildWorldWeapons();
             BuildChapelAndStory();
             WireFeel();
             BuildTitleScreen();
@@ -187,27 +221,36 @@ namespace SoulsGame.Core
         {
             var rig = Player.cameraRig;
             // موضع الرقم فوق رأس الهدف: الجندي +1.6، البوس (ضعف الطول) +3.8
-            System.Action<Vector3, float> onEnemyHit = (numberSpawnPosition, amount) =>
+            System.Action<Vector3, DamagePacket> onEnemyHit = (numberSpawnPosition, packet) =>
             {
+                Feel.DamageNumber.Spawn(numberSpawnPosition, packet.HealthDamage);
+                if (packet.PoiseDamage <= 0f)
+                    return; // نبضة حرق أو انفجار نزيف: رقم فقط، بلا تجميد للزمن
                 var state = Player.Brain.CurrentState;
                 bool heavy = state == PlayerStateId.AttackHeavy || state == PlayerStateId.Skill;
                 HitStop.Request(heavy ? 0.09f : 0.06f);
                 if (heavy && rig != null)
                     rig.Shake.Shake(0.15f, 0.25f);
-                Feel.DamageNumber.Spawn(numberSpawnPosition, amount);
             };
             foreach (var enemy in AllEnemies)
                 if (enemy != null)
                 {
                     var self = enemy; // التقاط النسخة لا متغير الحلقة
                     self.Damageable.Damaged += packet =>
-                        onEnemyHit(self.transform.position + Vector3.up * 1.6f, packet.HealthDamage);
+                        onEnemyHit(self.transform.position + Vector3.up * 1.6f, packet);
                 }
-            if (Boss != null)
+            foreach (var boss in Loop.AllBosses())
             {
-                Boss.Damageable.Damaged += packet =>
-                    onEnemyHit(Boss.transform.position + Vector3.up * 3.8f, packet.HealthDamage);
-                Boss.SlamLanded += () => rig?.Shake.Shake(0.35f, 0.4f);
+                var self = boss;
+                float top = self.transform.localScale.y * 2.1f;
+                self.Damageable.Damaged += packet =>
+                    onEnemyHit(self.transform.position + Vector3.up * top, packet);
+                self.SlamLanded += () => rig?.Shake.Shake(0.35f, 0.4f);
+                self.Brain.PhaseTwoStarted += () =>
+                {
+                    rig?.Shake.Shake(0.4f, 0.9f);
+                    Loop.toast?.Show($"{self.DisplayName} is enraged");
+                };
             }
             Loop.fadeOverlay = UI.HudBuilder.BuildFadeOverlay();
             Player.Damageable.Damaged += _ => HitStop.Request(0.05f);
@@ -572,7 +615,8 @@ namespace SoulsGame.Core
             CreateBox("Corridor_W", new Vector3(1.5f, fy + 2f, 20.9f), new Vector3(1f, 4f, 1.8f), new Color(0.18f, 0.18f, 0.2f));
             CreateBox("Corridor_E", new Vector3(6.5f, fy + 2f, 20.9f), new Vector3(1f, 4f, 1.8f), new Color(0.18f, 0.18f, 0.2f));
 
-            Boss = BuildBoss(new Vector3(0f, fy + 1.8f, 33f));
+            Boss = BuildBoss(new Vector3(0f, fy + 1.8f, 33f), "ArenaWarden", bossStats,
+                BossLibrary.ArenaWarden(bossStats), new Color(0.4f, 0.15f, 0.3f));
 
             // جدار الضباب المرئي في الفتحة (x 2..6 عند z=20.5) — عبوره حر، بلا تصادم
             var fogVisual = CreateBox("FogVisual", new Vector3(4f, fy + 2f, 20.5f), new Vector3(4f, 4f, 0.3f), new Color(0.55f, 0.45f, 0.7f));
@@ -596,10 +640,11 @@ namespace SoulsGame.Core
             Loop.fogGate = gate;
 
             victoryBanner = UI.HudBuilder.BuildBanner();
-            UI.HudBuilder.BuildBossBar(Boss);
+            bossBar = UI.HudBuilder.BuildBossBar(Boss);
             Boss.Defeated += () =>
             {
                 Player.Wallet.Add(bossStats.soulsReward);
+                DropWeapon(GearLibrary.TitanMaul(), Boss.transform.position);
                 gate.Seal(false);
                 // الضباب يختفي مع النصر (المواصفة §5)
                 var fogRenderer = fogVisual.GetComponent<Renderer>();
@@ -609,13 +654,60 @@ namespace SoulsGame.Core
             };
         }
 
-        private BossAvatar BuildBoss(Vector3 position)
+        // زعماء العالم المفتوح: يستيقظون بالاقتراب، وكل منهم يسقط سلاحه مرة واحدة
+        private void BuildWorldBosses()
+        {
+            var profiles = BossLibrary.OpenWorld();
+            var drops = GearLibrary.BossDrops();
+            WorldBosses = new BossAvatar[profiles.Count];
+            for (int i = 0; i < profiles.Count; i++)
+            {
+                var profile = profiles[i];
+                var drop = drops[i];
+                var ground = WorldBuilder.OnGround(BossGrounds[i].x, BossGrounds[i].z, profile.Scale + 0.1f);
+                var boss = BuildBoss(ground, $"Boss_{profile.Id}", BossLibrary.StatsFor(profile), profile,
+                    new Color(0.2f, 0.12f, 0.14f));
+                WorldBosses[i] = boss;
+                boss.Defeated += () =>
+                {
+                    Player.Wallet.Add(profile.Souls);
+                    DropWeapon(drop, boss.transform.position);
+                    if (victoryBanner != null)
+                        victoryBanner.Show("GREAT ENEMY FELLED");
+                };
+            }
+            Loop.worldBosses = WorldBosses;
+            if (bossBar != null) bossBar.others = WorldBosses;
+        }
+
+        private void BuildWorldWeapons()
+        {
+            var finds = GearLibrary.WorldFinds();
+            WorldWeapons = new GearPickup[finds.Length];
+            for (int i = 0; i < finds.Length; i++)
+                WorldWeapons[i] = BuildGearPickup(finds[i], null,
+                    WorldBuilder.OnGround(WeaponSpots[i].x, WeaponSpots[i].z, 0.6f));
+        }
+
+        // حدث للعرض: التقاط بُني بعد بداية اللعبة (غنيمة) ويحتاج شكله
+        public event System.Action<GearPickup> WeaponDropped;
+
+        private void DropWeapon(WeaponData weaponData, Vector3 bossPosition)
+        {
+            // على الأرض عند قدم اللاعب، لا عند مركز الزعيم العملاق
+            float ground = WorldHeightmap.GetHeight(bossPosition.x, bossPosition.z);
+            var pickup = BuildGearPickup(weaponData, null, new Vector3(bossPosition.x, ground + 0.6f, bossPosition.z));
+            WeaponDropped?.Invoke(pickup);
+        }
+
+        private BossAvatar BuildBoss(Vector3 position, string objectName, CharacterStats stats,
+            BossProfile profile, Color tint)
         {
             var go = GameObject.CreatePrimitive(PrimitiveType.Capsule);
-            go.name = "ArenaWarden";
+            go.name = objectName;
             go.transform.position = position;
-            go.transform.localScale = new Vector3(1.8f, 1.8f, 1.8f);
-            Tint(go, new Color(0.4f, 0.15f, 0.3f));
+            go.transform.localScale = Vector3.one * profile.Scale;
+            Tint(go, tint);
 
             go.SetActive(false); // نمط «اربط ثم فعّل»
 
@@ -626,7 +718,7 @@ namespace SoulsGame.Core
             controller.center = Vector3.zero;
 
             var damageable = go.AddComponent<Damageable>();
-            damageable.stats = bossStats;
+            damageable.stats = stats;
 
             var hurtboxGo = new GameObject("Hurtbox");
             hurtboxGo.transform.SetParent(go.transform, false);
@@ -642,6 +734,8 @@ namespace SoulsGame.Core
             weaponGo.transform.SetParent(go.transform, false);
             weaponGo.transform.localPosition = new Vector3(0f, 0.2f, 1.1f);
             weaponGo.transform.localScale = new Vector3(0.35f, 0.35f, 1.4f);
+            if (profile.Id != BossLibrary.Warden)
+                ShapeBossHitbox(weaponGo.transform, profile);
             Tint(weaponGo, new Color(0.3f, 0.22f, 0.2f));
             var weaponCollider = weaponGo.GetComponent<Collider>();
             weaponCollider.isTrigger = true;
@@ -651,13 +745,28 @@ namespace SoulsGame.Core
             hitbox.ignoreOwner = damageable;
 
             var boss = go.AddComponent<BossAvatar>();
-            boss.stats = bossStats;
+            boss.stats = stats;
+            boss.profile = profile;
             boss.weaponHitbox = hitbox;
             boss.player = Player.transform;
             boss.playerDamageable = Player.Damageable;
 
             go.SetActive(true);
             return boss;
+        }
+
+        // الزعيم الضخم مركزه فوق رأس اللاعب: منطقة ضربته تنزل إلى ارتفاع اللاعب
+        // وتمتد إلى أبعد مدى في جدول ضربات السلاح — ما يُعلَن هو ما يُصيب.
+        public static void ShapeBossHitbox(Transform weapon, BossProfile profile)
+        {
+            float reach = 0f;
+            foreach (var move in profile.Moves)
+                if (move.Radius <= 0f && move.Projectiles == 0 && move.MinRange <= 0f)
+                    reach = Mathf.Max(reach, move.MaxRange);
+            const float near = 0.4f, playerHeight = 1f;
+            float s = profile.Scale;
+            weapon.localPosition = new Vector3(0f, (playerHeight - s) / s, (near + reach) * 0.5f / s);
+            weapon.localScale = new Vector3(1.6f / s, 1.7f / s, (reach - near) / s);
         }
 
         private GraceSiteMarker BuildGraceMarker(int siteId, Vector3 position, bool lit)
@@ -847,6 +956,10 @@ namespace SoulsGame.Core
             avatar.spellBuff = buffSpellData;
 
             go.SetActive(true); // الآن تجري Awake وكل الحقول مضبوطة
+            PlayerEffects = go.AddComponent<WeaponEffects>();
+            PlayerEffects.hitbox = hitbox;
+            PlayerEffects.owner = damageable;
+            PlayerEffects.currentWeapon = () => avatar.Brain.CurrentWeapon;
             return avatar;
         }
 

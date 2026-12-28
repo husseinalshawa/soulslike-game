@@ -26,6 +26,7 @@ namespace SoulsGame.Visuals
             BuildVolume();
             EnablePostOnCamera();
             LightCampfires();
+            StageDirector.Install(FindAnyObjectByType<GameBootstrap>(), CharacterCatalog.Load());
         }
 
         private void BuildVolume()

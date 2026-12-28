@@ -12,7 +12,6 @@ namespace SoulsGame.Enemies
     public class BossAvatar : MonoBehaviour, ITargetable
     {
         private const float TurnSpeedDegrees = 180f;
-        private const float SlamRadius = 4f;
         private const float StaggerPoiseMultiplier = 1.5f;
         private const float StaggerPoiseWindowSeconds = 10f;
 
@@ -21,7 +20,9 @@ namespace SoulsGame.Enemies
         public Transform player;
         public Damageable playerDamageable;
 
-        public BossBrain Brain { get; } = new BossBrain();
+        public BossProfile profile; // null = حارس الساحة بجدوله الأصلي
+        public BossBrain Brain { get; private set; }
+        public string DisplayName => profile != null ? profile.DisplayName : "ARENA WARDEN";
         public Damageable Damageable { get; private set; }
         public bool DefeatedForever { get; private set; }
         public bool FightActive =>
@@ -29,11 +30,13 @@ namespace SoulsGame.Enemies
 
         public event Action Defeated;
         public event Action SlamLanded; // الأرضية الدائرية أصابت فعلاً — اهتزاز كبير
+        public event Action<BossMove> MoveReleased; // لحظة خروج الضربة — مؤثرات العرض
 
         private CharacterController controller;
         private Vector3 spawnPosition;
         private Quaternion spawnRotation;
         private float poiseWindowRemaining;
+        private Vector3 leapTarget;
 
         private void Awake()
         {
@@ -41,8 +44,14 @@ namespace SoulsGame.Enemies
             controller = GetComponent<CharacterController>();
             spawnPosition = transform.position;
             spawnRotation = transform.rotation;
+            Brain = new BossBrain(profile);
 
             Brain.HitboxOpen += OnHitboxOpen;
+            Brain.StateChanged += state =>
+            {
+                // القفزة تلتزم بموضع اللاعب لحظة الانطلاق — التفادي بعدها ينجح
+                if (state == BossStateId.Active && player != null) leapTarget = player.position;
+            };
             Brain.HitboxClose += () =>
             {
                 if (weaponHitbox != null) weaponHitbox.Deactivate();
@@ -57,27 +66,31 @@ namespace SoulsGame.Enemies
             flash.target = bossRenderer;
             flash.baseColor = bossRenderer != null ? bossRenderer.material.color : Color.white;
             flash.owner = Damageable;
-            Damageable.Damaged += _ => flash.Begin();
+            Damageable.Damaged += _ =>
+            {
+                flash.Begin();
+                Brain.NotifyHealth(Damageable.Health.Current / Damageable.Health.Max);
+            };
         }
-
-        private (float damage, float poise) PacketFor(BossAttack attack) => attack switch
-        {
-            BossAttack.Smash => (40f, 40f),
-            BossAttack.Sweep => (25f, 25f),
-            _ => (35f, 30f) // Slam
-        };
 
         private void OnHitboxOpen(BossAttack attack)
         {
-            var (damage, poise) = PacketFor(attack);
-            var packet = new DamagePacket(damage, poise, transform.position);
+            var move = Brain.CurrentMove;
+            var packet = new DamagePacket(move.Damage * Brain.DamageMultiplier, move.Poise, transform.position);
+            MoveReleased?.Invoke(move);
 
-            if (attack == BossAttack.Slam)
+            if (move.Projectiles > 0)
+            {
+                LaunchVolley(move, packet);
+                return;
+            }
+
+            if (move.Radius > 0f)
             {
                 // نصف قطرية: الابتعاد هو النجاة — لكنها تمر عبر ApplyDamage
                 // فتحترم i-frames والصد ككل ضربة أخرى
                 if (playerDamageable != null && player != null &&
-                    Vector3.Distance(transform.position, player.position) <= SlamRadius)
+                    Vector3.Distance(transform.position, player.position) <= move.Radius)
                 {
                     float before = playerDamageable.Health.Current;
                     playerDamageable.ApplyDamage(packet);
@@ -89,6 +102,19 @@ namespace SoulsGame.Enemies
 
             if (weaponHitbox != null)
                 weaponHitbox.Activate(packet);
+        }
+
+        private void LaunchVolley(BossMove move, DamagePacket packet)
+        {
+            Vector3 forward = transform.forward;
+            Vector3 origin = transform.position + forward * (0.8f * transform.localScale.z);
+            if (player != null) origin.y = player.position.y + 0.1f;
+            for (int i = 0; i < move.Projectiles; i++)
+            {
+                float angle = (i - (move.Projectiles - 1) * 0.5f) * move.SpreadDegrees;
+                BossProjectile.Launch(profile != null ? profile.Id : BossLibrary.Warden, origin,
+                    Quaternion.Euler(0f, angle, 0f) * forward, move.ProjectileSpeed, 26f, packet, player, playerDamageable);
+            }
         }
 
         private void OnDied()
@@ -147,6 +173,7 @@ namespace SoulsGame.Enemies
 
             Vector3 toPlayer = player.position - transform.position;
             toPlayer.y = 0f;
+            TickOpenWorld(toPlayer.magnitude);
             Brain.Tick(dt, toPlayer.magnitude);
 
             switch (Brain.CurrentState)
@@ -163,8 +190,43 @@ namespace SoulsGame.Enemies
                 case BossStateId.Windup:
                     FaceTowards(toPlayer, dt); // الإعلان يتعقب بالدوران فقط
                     break;
-                // Active/Recovery/Stagger/Dead: ملتزم
+                case BossStateId.Active:
+                    DashDuringActive(dt);
+                    break;
+                // Recovery/Stagger/Dead: ملتزم
             }
+        }
+
+        // زعماء العالم المفتوح: يستيقظون بالاقتراب، ويعودون كاملين إن ابتعد اللاعب
+        private void TickOpenWorld(float distance)
+        {
+            if (profile == null || profile.AggroRange <= 0f || DefeatedForever)
+                return;
+            bool playerDead = playerDamageable != null && playerDamageable.Health.IsDead;
+            if (!FightActive)
+            {
+                if (distance <= profile.AggroRange && !EnemyAvatar.AggroSuppressed && !playerDead)
+                    BeginFight();
+                return;
+            }
+            Vector3 home = player.position - spawnPosition;
+            home.y = 0f;
+            if (!playerDead && home.magnitude > profile.LeashRange)
+                ResetFight();
+        }
+
+        // الاندفاع والقفزة: الجسد يتحرك مع الضربة، ويتوقف عند جسد اللاعب
+        private void DashDuringActive(float dt)
+        {
+            var move = Brain.CurrentMove;
+            if (move.Dash <= 0f || controller == null || !controller.enabled)
+                return;
+            Vector3 to = (move.Attack == BossAttack.Leap ? leapTarget : transform.position + transform.forward * 5f) - transform.position;
+            to.y = 0f;
+            float speed = move.Dash / move.ActivePhase;
+            if (move.Attack == BossAttack.Leap && to.magnitude < speed * dt + 0.2f)
+                return;
+            controller.SimpleMove(to.normalized * speed);
         }
 
         private void FaceTowards(Vector3 direction, float dt)

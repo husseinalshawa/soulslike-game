@@ -199,6 +199,12 @@ namespace SoulsGame.Visuals
                 float dx = p.x - a.x, dz = p.z - a.z;
                 if (dx * dx + dz * dz < 11f * 11f) return true;
             }
+            foreach (var g in GameBootstrap.BossGrounds)
+            {
+                float dx = p.x - g.x, dz = p.z - g.z;
+                float clear = GameBootstrap.BossGroundRadius + 1f;
+                if (dx * dx + dz * dz < clear * clear) return true;
+            }
             return false;
         }
 

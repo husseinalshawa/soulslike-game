@@ -10,6 +10,9 @@ namespace SoulsGame.Combat
     {
         private const float TargetRadius = 0.8f;
 
+        // طبقة العرض تلبس القذيفة شكلها
+        public static event System.Action<ProjectileAvatar> Spawned;
+
         private ProjectileLogic logic;
         private DamagePacket packet;
 

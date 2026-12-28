@@ -44,6 +44,8 @@ namespace SoulsGame.Player
 
         public PlayerStateId CurrentState { get; private set; } = PlayerStateId.Locomotion;
         public bool IsBlocking => CurrentState == PlayerStateId.Block;
+        // رقم الضربة القادمة في التسلسل لحظة StateChanged — تختار به طبقة العرض الحركة
+        public int ComboStep { get; private set; }
         public WeaponData CurrentWeapon => weapon;
         public SkillData CurrentSkill => weapon.skill;
 
@@ -197,6 +199,7 @@ namespace SoulsGame.Player
                         return false;
                     }
                     int nextCombo = CurrentState == PlayerStateId.AttackLight ? comboIndex + 1 : 0;
+                    ComboStep = nextCombo;
                     Enter(PlayerStateId.AttackLight);
                     comboIndex = nextCombo;
                     return true;

@@ -21,6 +21,7 @@ namespace SoulsGame.Core
         public LevelUpMenu levelUpMenu;
         public GraceSiteMarker[] graceMarkers;
         public BossAvatar boss;
+        public BossAvatar[] worldBosses; // زعماء العالم المفتوح
         public FogGate fogGate;
         public SoulsCache cache;
 
@@ -33,6 +34,23 @@ namespace SoulsGame.Core
         public TitleScreen titleScreen;
         public const float AltarRadius = 2.5f;
         public const int AltarReward = 3000;
+
+        // كل الزعماء الموجودين: حارس الساحة ثم العالم المفتوح
+        public System.Collections.Generic.IEnumerable<BossAvatar> AllBosses()
+        {
+            if (boss != null) yield return boss;
+            if (worldBosses == null) yield break;
+            foreach (var b in worldBosses)
+                if (b != null) yield return b;
+        }
+
+        private void ResetWorldBosses()
+        {
+            if (worldBosses == null) return;
+            foreach (var b in worldBosses)
+                if (b != null && !b.DefeatedForever && b.FightActive)
+                    b.ResetFight();
+        }
 
         public BloodstainLedger Ledger { get; } = new BloodstainLedger();
         public GraceSystem Graces { get; } = new GraceSystem();
@@ -127,6 +145,9 @@ namespace SoulsGame.Core
         // لا حوار والسيوف مشهورة: قفل الإدخال وسط مطاردة = موت بلا دفاع.
         private bool AnyHostileEnemyNearby()
         {
+            foreach (var b in AllBosses())
+                if (b.FightActive)
+                    return true;
             if (enemies == null)
                 return false;
             foreach (var enemy in enemies)
@@ -210,6 +231,8 @@ namespace SoulsGame.Core
                 foreach (var enemy in enemies)
                     if (enemy != null)
                         enemy.ResetToSpawn();
+
+            ResetWorldBosses();
 
             toast?.Show("Rested at grace");
             levelUpMenu?.Open();
@@ -338,6 +361,7 @@ namespace SoulsGame.Core
                 boss.ResetFight();
                 fogGate?.Reopen();
             }
+            ResetWorldBosses();
         }
     }
 }

@@ -110,6 +110,64 @@ namespace SoulsGame.Tests.Sim
             return arena.Result(!bossHealth.IsDead ? false : !arena.PlayerDead);
         }
 
+        // نزال ضد زعيم بملف (BossProfile): اللاعب النظيف يتفادى كل نافذة ضرر على
+        // حدة ويعاقب في الاستراحة. bonus* = تقدم اللاعب المتوقع عند تلك المنطقة.
+        public static DuelResult PlayerVsProfile(WeaponData weapon, ArmorData armor, BossProfile profile,
+            float bonusDamage = 0f, float bonusHealth = 0f)
+        {
+            var arena = new Arena(weapon, armor, bonusHealth);
+            var boss = new BossBrain(profile);
+            var bossHealth = new HealthPool(profile.MaxHealth);
+            var bossPoise = new PoiseMeter(profile.MaxPoise, 10f);
+            var impacts = new System.Collections.Generic.Queue<float>();
+
+            arena.OnPlayerHitLands = (damage, poise) =>
+            {
+                if (bossHealth.IsDead) return;
+                bossHealth.TakeDamage(damage + bonusDamage);
+                if (bossHealth.IsDead) { boss.NotifyDied(); return; }
+                boss.NotifyHealth(bossHealth.Current / bossHealth.Max);
+                if (bossPoise.TakePoiseDamage(poise)) boss.NotifyPoiseBroken();
+            };
+            boss.HitboxOpen += _ => arena.EnemyStrikes(boss.CurrentMove.Damage * boss.DamageMultiplier);
+            boss.AttackChosen += _ =>
+            {
+                impacts.Clear();
+                foreach (var window in boss.CurrentMove.Windows)
+                    impacts.Enqueue(arena.Time + boss.WindupTime + window.open);
+            };
+            boss.StateChanged += state =>
+            {
+                if (state == BossStateId.Stagger) impacts.Clear();
+            };
+
+            foreach (var move in profile.Moves)
+                arena.Reserve = Mathf.Max(arena.Reserve, DodgeReserve * move.Windows.Length);
+            // أقصر إعلان قد يلي الاستراحة (في الغضب) — ميزانية العقاب الآمنة
+            float shortestWindup = float.MaxValue;
+            foreach (var move in profile.Moves)
+                shortestWindup = Mathf.Min(shortestWindup, move.Windup * profile.PhaseTwoTempo);
+
+            boss.Activate();
+            var tracker = new PunishTracker();
+            while (!bossHealth.IsDead && !arena.PlayerDead && arena.Time < TimeCap)
+            {
+                if (impacts.Count > 0 && impacts.Peek() - arena.Time <= DodgeLead)
+                {
+                    // متأخرة بسبب تفادٍ سابق ما زال جارياً: تُحاول كل تكّة حتى الصدمة
+                    if (arena.TryDodge() || impacts.Peek() <= arena.Time) impacts.Dequeue();
+                }
+                float remaining = tracker.Remaining(arena.Time,
+                    boss.CurrentState == BossStateId.Recovery, boss.RecoveryTime,
+                    boss.CurrentState == BossStateId.Stagger, 0.8f);
+                arena.Step(remaining, shortestWindup);
+                boss.Tick(Dt, 2f);
+                bossPoise.Tick(Dt);
+            }
+
+            return arena.Result(!arena.PlayerDead && bossHealth.IsDead);
+        }
+
         // تتبع نافذة العقاب: متى بدأت وكم بقي منها.
         private class PunishTracker
         {
@@ -149,12 +207,14 @@ namespace SoulsGame.Tests.Sim
             public float Time { get; private set; }
             public bool PlayerDead => health.IsDead;
             public bool TradeMode { get; set; }
+            // ستامينا لا يمسها الهجوم: تفادٍ واحد افتراضاً، وتفادٍ لكل ضربة ضد السلاسل
+            public float Reserve { get; set; } = DodgeReserve;
             public System.Action<float, float> OnPlayerHitLands;
 
             private int hitsTaken;
             private int staminaStalls;
 
-            public Arena(WeaponData playerWeapon, ArmorData playerArmor)
+            public Arena(WeaponData playerWeapon, ArmorData playerArmor, float bonusHealth = 0f)
             {
                 weapon = playerWeapon;
                 armor = playerArmor;
@@ -163,7 +223,7 @@ namespace SoulsGame.Tests.Sim
                     stats.staminaRegenDelay, stats.blockingRegenMultiplier);
                 brain = new PlayerBrain(stamina, playerWeapon, stats, new FocusPool(60f));
                 brain.SetDodgeProfile(playerArmor.dodgeDurationMultiplier);
-                health = new HealthPool(stats.maxHealth);
+                health = new HealthPool(stats.maxHealth + bonusHealth);
 
                 brain.InvulnerabilityChanged += v => invulnerable = v;
                 brain.HitboxOpen += type =>
@@ -173,6 +233,8 @@ namespace SoulsGame.Tests.Sim
                     OnPlayerHitLands?.Invoke(damage, poise);
                 };
             }
+
+            public bool TryDodge() => brain.RequestDodge();
 
             // ضربة خصم تصل الآن: i-frames تنجّي، وإلا ضرر مخفض بالدرع.
             public void EnemyStrikes(float damage)
@@ -232,7 +294,7 @@ namespace SoulsGame.Tests.Sim
                     : (idle && punishWindow && weapon.light.Total <= budget) || comboing;
                 if (wantsAttack)
                 {
-                    if (stamina.Current >= weapon.lightStaminaCost + DodgeReserve)
+                    if (stamina.Current >= weapon.lightStaminaCost + Reserve)
                     {
                         brain.RequestLightAttack();
                         if (comboing)

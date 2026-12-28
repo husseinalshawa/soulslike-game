@@ -251,7 +251,7 @@ namespace SoulsGame.UI
             var name = new GameObject("Name");
             name.transform.SetParent(background.transform, false);
             var nameText = name.AddComponent<Text>();
-            nameText.text = "ARENA WARDEN";
+            nameText.text = boss != null ? boss.DisplayName : "";
             nameText.fontSize = 16;
             nameText.alignment = TextAnchor.LowerCenter;
             nameText.color = new Color(0.85f, 0.8f, 0.65f);
@@ -261,7 +261,7 @@ namespace SoulsGame.UI
             nameRect.anchorMax = new Vector2(0.5f, 1f);
             nameRect.pivot = new Vector2(0.5f, 0f);
             nameRect.anchoredPosition = new Vector2(0f, 4f);
-            nameRect.sizeDelta = new Vector2(400f, 22f);
+            nameRect.sizeDelta = new Vector2(640f, 22f);
 
             var controllerGo = new GameObject("BossBarController");
             controllerGo.transform.SetParent(canvas.transform, false);

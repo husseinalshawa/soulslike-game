@@ -10,6 +10,9 @@ namespace SoulsGame.Combat
         // مالك السلاح — لا يُصاب بسلاحه.
         public Damageable ignoreOwner;
 
+        // ضربة نقصت صحة الهدف فعلاً — تأثيرات السلاح (نار، امتصاص) والعرض
+        public event System.Action<Damageable, DamagePacket> Landed;
+
         private readonly HitRegistry registry = new HitRegistry();
         private Collider hitCollider;
         private DamagePacket packet;
@@ -41,7 +44,10 @@ namespace SoulsGame.Combat
             if (!registry.TryRegister(hurtbox.owner))
                 return;
 
+            float before = hurtbox.owner.Health.Current;
             hurtbox.owner.ApplyDamage(packet);
+            if (hurtbox.owner.Health.Current < before)
+                Landed?.Invoke(hurtbox.owner, packet);
         }
     }
 }

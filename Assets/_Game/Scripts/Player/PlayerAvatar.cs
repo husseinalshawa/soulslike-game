@@ -180,6 +180,9 @@ namespace SoulsGame.Player
             var skill = Brain.CurrentSkill;
             var packet = new DamagePacket(CurrentSkillDamage(), skill.poiseDamage, transform.position);
 
+            if (skill.waveSpeed > 0f)
+                LaunchBlade(skill, packet);
+
             if (skill.radius > 0f)
             {
                 // ضربة دائرية حول اللاعب (نفس مسار ضربة البوس الأرضية)
@@ -200,6 +203,24 @@ namespace SoulsGame.Player
 
             if (weaponHitbox != null)
                 weaponHitbox.Activate(packet);
+        }
+
+        // موجة النصل: قذيفة واسعة تخرج مع الضربة نفسها، نحو هدف القفل أو للأمام
+        private void LaunchBlade(SkillData skill, DamagePacket packet)
+        {
+            Vector3 origin = transform.position + Vector3.up * 0.3f + transform.forward * 0.6f;
+            Vector3 direction = transform.forward;
+            if (lockOn != null && lockOn.CurrentTarget != null)
+                direction = (lockOn.CurrentTarget.Position - origin).normalized;
+            var go = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+            go.name = "BladeWave";
+            go.transform.localScale = new Vector3(1.6f, 0.2f, 0.5f);
+            go.transform.rotation = Quaternion.LookRotation(direction);
+            var waveCollider = go.GetComponent<Collider>();
+            if (waveCollider != null) waveCollider.enabled = false;
+            var waveRenderer = go.GetComponent<Renderer>();
+            if (waveRenderer != null) waveRenderer.material.color = new Color(0.55f, 0.8f, 1f);
+            go.AddComponent<ProjectileAvatar>().Launch(origin, direction, skill.waveSpeed, 18f, packet);
         }
 
         public void EquipCurrentWeapon()

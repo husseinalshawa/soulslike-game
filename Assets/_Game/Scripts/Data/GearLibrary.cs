@@ -127,6 +127,120 @@ namespace SoulsGame.Data
             return w;
         }
 
+        // ---- أسلحة العالم الموسّع ----
+        // ملتقطة: بدائل جانبية بنفس الجدارة. غنائم الزعماء: أقوى قليلاً وبأثر.
+
+        private static WeaponData Make(string name, float reach, float width, int combo,
+            (float damage, float poise, float stamina) light, AttackTimeline lightTime,
+            (float damage, float poise, float stamina) heavy, AttackTimeline heavyTime,
+            SkillData skill, WeaponEffect effect = WeaponEffect.None, float effectPower = 0f)
+        {
+            var w = ScriptableObject.CreateInstance<WeaponData>();
+            w.name = name;
+            w.weaponName = name;
+            w.reach = reach;
+            w.hitboxWidth = width;
+            w.comboLength = combo;
+            w.lightDamage = light.damage; w.lightPoiseDamage = light.poise; w.lightStaminaCost = light.stamina;
+            w.light = lightTime;
+            w.heavyDamage = heavy.damage; w.heavyPoiseDamage = heavy.poise; w.heavyStaminaCost = heavy.stamina;
+            w.heavy = heavyTime;
+            w.skill = skill;
+            w.effect = effect;
+            w.effectPower = effectPower;
+            return w;
+        }
+
+        private static SkillData Skill(string name, float fp, AttackTimeline time, float damage, float poise,
+            float dash = 0f, float radius = 0f, int hits = 1, float wave = 0f) => new SkillData
+        {
+            skillName = name, fpCost = fp, timeline = time, damage = damage, poiseDamage = poise,
+            dashDistance = dash, radius = radius, hitCount = hits, waveSpeed = wave
+        };
+
+        public static WeaponData Katana() => Make("Nightfall Katana", 1.7f, 0.22f, 4,
+            (22f, 11f, 13f), new AttackTimeline(0.22f, 0.16f, 0.38f, 0.46f),
+            (48f, 26f, 27f), new AttackTimeline(0.50f, 0.20f, 0.65f, 0.85f),
+            Skill("Moonless Draw", 18f, new AttackTimeline(0.40f, 0.18f, 0.60f, 0.90f), 62f, 35f, dash: 5f),
+            WeaponEffect.Bleed, 22f);
+
+        public static WeaponData Estoc() => Make("Mourner's Estoc", 2.0f, 0.14f, 4,
+            (19f, 9f, 11f), new AttackTimeline(0.20f, 0.14f, 0.36f, 0.42f),
+            (40f, 24f, 22f), new AttackTimeline(0.45f, 0.18f, 0.55f, 0.75f),
+            Skill("Triple Lament", 16f, new AttackTimeline(0.25f, 0.60f, 0.50f, 1.05f), 20f, 12f, dash: 2f, hits: 3));
+
+        public static WeaponData Saber() => Make("Raider Saber", 1.5f, 0.25f, 5,
+            (18f, 9f, 11f), new AttackTimeline(0.18f, 0.15f, 0.32f, 0.38f),
+            (38f, 22f, 22f), new AttackTimeline(0.42f, 0.22f, 0.52f, 0.72f),
+            Skill("Dust Devil", 18f, new AttackTimeline(0.30f, 0.60f, 0.55f, 1.10f), 18f, 14f, radius: 3f, hits: 3));
+
+        public static WeaponData Mace() => Make("Penitent Mace", 1.3f, 0.35f, 3,
+            (30f, 30f, 17f), new AttackTimeline(0.34f, 0.20f, 0.55f, 0.65f),
+            (58f, 55f, 32f), new AttackTimeline(0.65f, 0.25f, 0.85f, 1.05f),
+            Skill("Vow of Iron", 20f, new AttackTimeline(0.45f, 0.20f, 0.75f, 1.00f), 45f, 80f, radius: 3f));
+
+        public static WeaponData BattleAxe() => Make("Woodcutter's Axe", 1.5f, 0.38f, 3,
+            (33f, 24f, 18f), new AttackTimeline(0.38f, 0.22f, 0.58f, 0.70f),
+            (68f, 48f, 34f), new AttackTimeline(0.70f, 0.25f, 0.90f, 1.10f),
+            Skill("Felling Leap", 20f, new AttackTimeline(0.50f, 0.22f, 0.80f, 1.05f), 65f, 50f, dash: 3.5f));
+
+        // ---- غنائم الزعماء ----
+
+        public static WeaponData TitanMaul() => Make("Warden's Titan Maul", 2.0f, 0.55f, 2,
+            (58f, 55f, 28f), new AttackTimeline(0.58f, 0.28f, 0.85f, 1.00f),
+            (110f, 95f, 44f), new AttackTimeline(1.00f, 0.30f, 1.20f, 1.50f),
+            Skill("Warden's Verdict", 28f, new AttackTimeline(0.80f, 0.25f, 1.00f, 1.35f), 85f, 110f, radius: 4f));
+
+        public static WeaponData GrakhCleaver() => Make("Grakh's Cleaver", 1.7f, 0.42f, 3,
+            (36f, 26f, 19f), new AttackTimeline(0.36f, 0.24f, 0.55f, 0.68f),
+            (72f, 48f, 34f), new AttackTimeline(0.68f, 0.26f, 0.88f, 1.08f),
+            Skill("Camp King's Hunger", 22f, new AttackTimeline(0.45f, 0.70f, 0.70f, 1.30f), 34f, 28f, dash: 3f, hits: 2),
+            WeaponEffect.Leech, 0.08f);
+
+        public static WeaponData GraveTwins() => Make("Grave Twins", 1.3f, 0.24f, 6,
+            (17f, 7f, 8f), new AttackTimeline(0.14f, 0.12f, 0.24f, 0.29f),
+            (34f, 18f, 18f), new AttackTimeline(0.34f, 0.22f, 0.44f, 0.60f),
+            Skill("Eyeless Frenzy", 22f, new AttackTimeline(0.25f, 0.90f, 0.50f, 1.25f), 16f, 9f, dash: 2f, hits: 5),
+            WeaponEffect.Bleed, 14f);
+
+        public static WeaponData InfernalBlade() => Make("Infernal Blade", 1.9f, 0.36f, 3,
+            (36f, 24f, 19f), new AttackTimeline(0.36f, 0.24f, 0.56f, 0.70f),
+            (74f, 46f, 34f), new AttackTimeline(0.68f, 0.28f, 0.90f, 1.10f),
+            Skill("Cinder Ring", 26f, new AttackTimeline(0.60f, 0.25f, 0.85f, 1.15f), 78f, 60f, radius: 4.5f),
+            WeaponEffect.Burn, 4f);
+
+        public static WeaponData MoonlightElegy() => Make("Moonlight Elegy", 2.0f, 0.34f, 3,
+            (35f, 22f, 19f), new AttackTimeline(0.36f, 0.24f, 0.56f, 0.70f),
+            (70f, 44f, 34f), new AttackTimeline(0.66f, 0.28f, 0.88f, 1.08f),
+            Skill("Elegy Wave", 20f, new AttackTimeline(0.45f, 0.20f, 0.70f, 0.95f), 60f, 40f, wave: 22f),
+            WeaponEffect.Frost, 24f);
+
+        public static WeaponData OssuaryAxe() => Make("Ossuary Greataxe", 2.1f, 0.5f, 2,
+            (52f, 42f, 25f), new AttackTimeline(0.50f, 0.28f, 0.75f, 0.90f),
+            (100f, 74f, 40f), new AttackTimeline(0.88f, 0.30f, 1.05f, 1.35f),
+            Skill("Bone Harvest", 26f, new AttackTimeline(0.55f, 0.70f, 0.80f, 1.40f), 45f, 40f, radius: 3.6f, hits: 2),
+            WeaponEffect.Leech, 0.06f);
+
+        public static WeaponData ThornMaul() => Make("Rotroot Thornmaul", 1.8f, 0.5f, 2,
+            (56f, 50f, 27f), new AttackTimeline(0.52f, 0.28f, 0.80f, 0.95f),
+            (105f, 86f, 42f), new AttackTimeline(0.92f, 0.30f, 1.10f, 1.42f),
+            Skill("Rootquake", 28f, new AttackTimeline(0.70f, 0.25f, 0.95f, 1.25f), 90f, 100f, radius: 5f),
+            WeaponEffect.Bleed, 34f);
+
+        public static WeaponData DragonFang() => Make("Sovereign's Dragonfang", 2.4f, 0.5f, 3,
+            (50f, 38f, 23f), new AttackTimeline(0.44f, 0.28f, 0.66f, 0.80f),
+            (98f, 66f, 38f), new AttackTimeline(0.78f, 0.30f, 0.98f, 1.25f),
+            Skill("Ashen Dominion", 30f, new AttackTimeline(0.60f, 0.25f, 0.90f, 1.20f), 95f, 80f, wave: 20f),
+            WeaponEffect.Burn, 6f);
+
+        // بترتيب زعماء العالم المفتوح في BossLibrary.OpenWorld
+        public static WeaponData[] BossDrops() => new[]
+        {
+            GrakhCleaver(), GraveTwins(), InfernalBlade(), MoonlightElegy(), OssuaryAxe(), ThornMaul(), DragonFang()
+        };
+
+        public static WeaponData[] WorldFinds() => new[] { Katana(), Estoc(), Saber(), Mace(), BattleAxe() };
+
         // ---- الدروع ----
 
         public static ArmorData Cloth()
