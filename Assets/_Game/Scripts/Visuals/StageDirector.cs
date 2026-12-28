@@ -147,8 +147,8 @@ namespace SoulsGame.Visuals
                 bool statue = i % 2 == 0 && catalog.statue != null;
                 var prefab = statue ? catalog.statue : catalog.lantern;
                 if (prefab == null) continue;
-                var go = Instantiate(prefab, p, Quaternion.LookRotation(new Vector3(c.x - p.x, 0f, c.z - p.z)), transform);
-                Fit(go, statue ? 4.6f : 0.75f, p);
+                var go = Instantiate(prefab, p, Quaternion.LookRotation(new Vector3(c.x - p.x, 0f, c.z - p.z)) * prefab.transform.rotation, transform);
+                Fit(go, statue ? 4.6f : 1.1f, p);
                 foreach (var col in go.GetComponentsInChildren<Collider>()) Destroy(col);
                 if (statue)
                 {

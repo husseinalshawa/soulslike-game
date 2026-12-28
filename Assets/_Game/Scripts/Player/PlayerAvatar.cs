@@ -247,7 +247,7 @@ namespace SoulsGame.Player
             var a = Armors.Current;
             if (a == null) return;
             Damageable.DamageTransform = packet => new DamagePacket(
-                packet.HealthDamage * (1f - a.damageReduction), packet.PoiseDamage, packet.SourcePosition);
+                packet.HealthDamage * (1f - a.damageReduction), packet.PoiseDamage, packet.SourcePosition, packet.IsEffect);
             Brain.SetDodgeProfile(a.dodgeDurationMultiplier);
             motor.DodgeDistanceMultiplier = a.dodgeDistanceMultiplier;
             motor.DodgeDurationMultiplier = a.dodgeDurationMultiplier;

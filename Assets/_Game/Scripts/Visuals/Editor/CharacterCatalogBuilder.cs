@@ -67,12 +67,18 @@ namespace SoulsGame.Visuals.EditorTools
         private static void ImportHumanoid(string path)
         {
             var imp = (ModelImporter)AssetImporter.GetAtPath(path);
-            if (imp.animationType != ModelImporterAnimationType.Human || imp.humanDescription.human.Length == 0)
+            // ملفات الحركات: وضعها الافتراضي أول إطار من أول حركة لا وضع T، فيُبنى
+            // المرجع من هيكل ساكن مجاور تُفرد أطرافه يدوياً.
+            string restPath = path.Replace(".fbx", "_Rest.fbx");
+            bool hasRest = File.Exists(restPath);
+            if (hasRest || imp.animationType != ModelImporterAnimationType.Human || imp.humanDescription.human.Length == 0)
             {
                 imp.animationType = ModelImporterAnimationType.Generic;
                 imp.avatarSetup = ModelImporterAvatarSetup.NoAvatar;
                 imp.SaveAndReimport();
-                var transforms = Load(path).GetComponentsInChildren<Transform>(true);
+                GameObject rest = hasRest ? Object.Instantiate(Load(restPath)) : null;
+                if (rest != null) { rest.name = Path.GetFileNameWithoutExtension(path); Straighten(rest.transform); }
+                var transforms = (rest != null ? rest : Load(path)).GetComponentsInChildren<Transform>(true);
                 var human = new List<HumanBone>();
                 foreach (var name in HumanTrait.BoneName)
                 {
@@ -90,9 +96,36 @@ namespace SoulsGame.Visuals.EditorTools
                     upperArmTwist = 0.5f, lowerArmTwist = 0.5f, upperLegTwist = 0.5f, lowerLegTwist = 0.5f,
                     armStretch = 0.05f, legStretch = 0.05f, feetSpacing = 0f, hasTranslationDoF = false
                 };
+                if (rest != null) Object.DestroyImmediate(rest);
             }
             SetClips(imp);
             imp.SaveAndReimport();
+        }
+
+        // وضع T: كل طرف يُدار بأقصر قوس إلى محوره — يحفظ لفة العظم الأصلية
+        private static void Straighten(Transform root)
+        {
+            var all = root.GetComponentsInChildren<Transform>(true).GroupBy(t => t.name).ToDictionary(g => g.Key, g => g.First());
+            void Aim(string from, string to, Vector3 direction)
+            {
+                if (!all.TryGetValue(from, out var a) || !all.TryGetValue(to, out var b)) return;
+                a.rotation = Quaternion.FromToRotation(b.position - a.position, direction) * a.rotation;
+            }
+            float right = Mathf.Sign(all["RightUpperArm"].position.x - all["LeftUpperArm"].position.x);
+            foreach (var side in new[] { "Right", "Left" })
+            {
+                Vector3 outward = Vector3.right * (side == "Right" ? right : -right);
+                Aim(side + "UpperArm", side + "LowerArm", outward);
+                Aim(side + "LowerArm", side + "Hand", outward);
+                Aim(side + "Hand", side + "MiddleProximal", outward);
+                foreach (var finger in new[] { "Index", "Middle", "Ring", "Little" })
+                {
+                    Aim(side + finger + "Proximal", side + finger + "Intermediate", outward);
+                    Aim(side + finger + "Intermediate", side + finger + "Distal", outward);
+                }
+                Aim(side + "UpperLeg", side + "LowerLeg", Vector3.down);
+                Aim(side + "LowerLeg", side + "Foot", Vector3.down);
+            }
         }
 
         private static void ImportGeneric(string path)
@@ -214,7 +247,7 @@ namespace SoulsGame.Visuals.EditorTools
                 string diff = diffs.Length == 0 ? null : diffs[Mathf.Min(k++, diffs.Length - 1)];
                 var normal = diff == null ? null : AssetDatabase.LoadAssetAtPath<Texture2D>(diff.Replace("_diff", "_nor_gl"));
                 Make("W_" + src.name.Substring(2), diff == null ? null : AssetDatabase.LoadAssetAtPath<Texture2D>(diff), normal,
-                    Color.white, 0.55f, 0.5f);
+                    Color.white, 0.3f, 0.45f);
             }
             imp.animationType = ModelImporterAnimationType.None;
             imp.SaveAndReimport();
@@ -258,23 +291,23 @@ namespace SoulsGame.Visuals.EditorTools
             Texture2D coarse = Surface("rust_coarse_01_diff"), coarseN = Surface("rust_coarse_01_nor_gl");
             Texture2D hide = Surface("brown_leather_albedo"), hideN = Surface("brown_leather_nor_gl");
 
-            Make("Steel", worn, wornN, new Color(0.62f, 0.65f, 0.72f), 0.6f, 0.5f);
+            Make("Steel", worn, wornN, new Color(1.25f, 1.3f, 1.42f), 0.3f, 0.48f);
             Make("RustSteel", rust, rustN, new Color(0.75f, 0.68f, 0.62f), 0.35f, 0.3f);
-            Make("Trim", plate, plateN, new Color(0.8f, 0.55f, 0.27f), 0.6f, 0.55f);
-            Make("Leather", hide, hideN, new Color(0.45f, 0.38f, 0.34f), 0f, 0.3f);
-            Make("Chain", plate, plateN, new Color(0.28f, 0.29f, 0.33f), 0.5f, 0.4f);
-            Make("Skin", hide, hideN, new Color(0.42f, 0.36f, 0.33f), 0f, 0.25f);
+            Make("Trim", plate, plateN, new Color(0.8f, 0.55f, 0.27f), 0.35f, 0.5f);
+            Make("Leather", hide, hideN, new Color(0.8f, 0.66f, 0.56f), 0f, 0.3f);
+            Make("Chain", plate, plateN, new Color(0.6f, 0.62f, 0.7f), 0.25f, 0.4f);
+            Make("Skin", hide, hideN, new Color(0.7f, 0.58f, 0.5f), 0f, 0.25f);
             TwoSided(Make("Cloth", hide, hideN, new Color(0.5f, 0.08f, 0.07f), 0f, 0.1f));
             Make("Horn", coarse, coarseN, new Color(0.32f, 0.28f, 0.26f), 0.1f, 0.4f);
             Make("Bone", coarse, coarseN, new Color(1.35f, 1.3f, 1.12f), 0f, 0.25f, desaturate: true);
             Glow(Make("Glow", null, null, Color.black, 0f, 0f), new Color(1f, 0.35f, 0.08f) * 5f, null);
-            Make("Blade", worn, wornN, new Color(0.85f, 0.88f, 0.95f), 0.7f, 0.62f);
+            Make("Blade", worn, wornN, new Color(0.85f, 0.88f, 0.95f), 0.4f, 0.6f);
             Make("Grip", hide, hideN, new Color(0.4f, 0.3f, 0.24f), 0f, 0.3f);
 
             var flesh = Make("Flesh", CharTex("Ghoul", "Ghoul_diff.png"), CharTex("Ghoul", "Ghoul_nor.jpg"), new Color(0.95f, 0.88f, 0.85f), 1f, 1f);
             flesh.SetTexture("_MetallicGlossMap", CharTex("Ghoul", "Ghoul_ms.png"));
             flesh.EnableKeyword("_METALLICSPECGLOSSMAP");
-            Glow(Make("Golem", CharTex("Golem", "Golem_diff.png"), null, Color.white, 0f, 0.25f), Color.white * 3.5f, CharTex("Golem", "Golem_emit.png"));
+            Glow(Make("Golem", CharTex("Golem", "Golem_diff.png"), null, Color.white, 0f, 0.25f), new Color(1f, 0.55f, 0.25f) * 1.7f, CharTex("Golem", "Golem_emit.png"));
             Glow(Make("Goblin", CharTex("Goblin", "Goblin_diff.png"), CharTex("Goblin", "Goblin_nor.png"), new Color(0.75f, 0.78f, 0.7f), 0f, 0.35f),
                 Color.white * 2.5f, CharTex("Goblin", "Goblin_emit.png"));
             Make("Treant", CharTex("Treant", "Treant_diff.png"), CharTex("Treant", "Treant_nor.png"), new Color(0.7f, 0.7f, 0.66f), 0f, 0.2f);

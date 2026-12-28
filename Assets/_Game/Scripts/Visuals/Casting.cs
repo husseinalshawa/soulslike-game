@@ -30,7 +30,7 @@ namespace SoulsGame.Visuals
         public static Look Hero() => new Look
         {
             height = 1.92f, left = "KiteShield", parts = "Cape",
-            tint = { ["Cloth"] = new Color(0.36f, 0.05f, 0.05f) }, accent = Fx.Soul, fleshy = true
+            tint = { ["Cloth"] = new Color(0.75f, 0.08f, 0.06f) }, accent = Fx.Soul, fleshy = true
         };
 
         public static Look Enemy(EnemyAvatar e, int index)
@@ -40,7 +40,7 @@ namespace SoulsGame.Visuals
                 return new Look
                 {
                     height = 2.5f, right = index % 2 == 0 ? "Cleaver" : "GreatAxe", parts = "Cape EyeGlow Horns",
-                    tint = { ["Steel"] = Grey(0.16f), ["Trim"] = Grey(0.12f), ["Cloth"] = Grey(0.05f), ["Leather"] = Grey(0.12f), ["Chain"] = Grey(0.1f) },
+                    tint = { ["Steel"] = Grey(0.3f), ["Trim"] = Grey(0.12f), ["Cloth"] = Grey(0.05f), ["Leather"] = Grey(0.12f), ["Chain"] = Grey(0.1f) },
                     accent = new Color(0.75f, 0.2f, 1f), aura = 0.25f
                 };
             if (n.StartsWith("DrownedChanter"))
@@ -103,13 +103,13 @@ namespace SoulsGame.Visuals
                     return new Look
                     {
                         height = h, right = "DragonFang", parts = "Cape EyeGlow Horns Crown Spikes_Left Spikes_Right", aura = 1.4f,
-                        tint = { ["Steel"] = Grey(0.13f), ["Trim"] = new Color(0.75f, 0.42f, 0.14f), ["Cloth"] = new Color(0.16f, 0.02f, 0.01f), ["Leather"] = Grey(0.12f), ["Chain"] = Grey(0.1f) }
+                        tint = { ["Steel"] = Grey(0.3f), ["Trim"] = new Color(0.75f, 0.42f, 0.14f), ["Cloth"] = new Color(0.16f, 0.02f, 0.01f), ["Leather"] = Grey(0.12f), ["Chain"] = Grey(0.1f) }
                     };
                 default: // حارس الساحة
                     return new Look
                     {
                         height = h, right = "TitanMaul", parts = "Cape EyeGlow Horns Spikes_Left Spikes_Right", aura = 0.7f,
-                        tint = { ["Steel"] = Grey(0.3f), ["Cloth"] = new Color(0.12f, 0.04f, 0.14f) }, accent = new Color(1f, 0.25f, 0.2f)
+                        tint = { ["Steel"] = Grey(0.42f), ["Cloth"] = new Color(0.12f, 0.04f, 0.14f) }, accent = new Color(1f, 0.25f, 0.2f)
                     };
             }
         }
@@ -161,9 +161,9 @@ namespace SoulsGame.Visuals
         {
             switch (model)
             {
-                case "Moonlight": return Fx.Moon * 2.2f;
-                case "DragonFang": return Fx.Ember * 0.55f;
-                case "Infernal": return Fx.Ember * 0.7f;
+                case "Moonlight": return Fx.Moon * 0.45f;
+                case "DragonFang": return Fx.Ember * 0.1f;
+                case "Infernal": return Fx.Ember * 0.14f;
                 default: return null;
             }
         }

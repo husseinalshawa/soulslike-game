@@ -21,6 +21,7 @@ namespace SoulsGame.Combat
             logic = new ProjectileLogic(origin, direction, speed, maxRange);
             packet = damagePacket;
             transform.position = origin;
+            Spawned?.Invoke(this);
         }
 
         // أهداف القذائف الصالحة: الأحياء المسجلون في الـ lock-on — ما عدا البوس

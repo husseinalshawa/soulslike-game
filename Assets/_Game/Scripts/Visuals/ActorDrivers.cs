@@ -29,7 +29,7 @@ namespace SoulsGame.Visuals
                 body.Flash();
                 Vector3 away = transform.position - packet.SourcePosition;
                 away.y = 0f;
-                if (packet.PoiseDamage > 0f)
+                if (!packet.IsEffect)
                     Fx.Instance?.Hit(body.Chest - away.normalized * 0.3f, away.normalized, body.Look.fleshy,
                         packet.PoiseDamage >= 35f, body.Look.accent);
                 else
@@ -171,6 +171,7 @@ namespace SoulsGame.Visuals
             if (body == null) return;
             var d = player.gameObject.AddComponent<PlayerDriver>();
             d.player = player;
+            body.AlwaysAnimate();
             d.Init(catalog, body, player.Damageable);
             player.Brain.StateChanged += d.OnState;
             player.Brain.HitboxOpen += _ => body.Slashing = true;
@@ -223,7 +224,7 @@ namespace SoulsGame.Visuals
                     Swing("Sword_Attack", w.heavy);
                     break;
                 case PlayerStateId.Skill:
-                    Swing(w.skill.radius > 0f ? "Sword_Attack" : w.skill.hitCount > 1 ? "Sword_Combo"
+                    Swing(w.skill.radius > 0f ? "Sword_Attack" : w.skill.hitCount > 1 ? "Sword_Regular_Combo"
                         : w.skill.dashDistance > 0f ? "Sword_Dash_RM" : "Sword_Regular_C", w.skill.timeline);
                     break;
                 case PlayerStateId.Dodge:
@@ -296,7 +297,7 @@ namespace SoulsGame.Visuals
                 }
             }
 
-            if (player.Buff.IsActive && body.RightWeapon != null)
+            if (player.Buff.IsActive && body.RightWeapon != null && Random.value < dt * 60f)
                 Fx.Instance?.Rise(body.RightWeapon.position + body.RightWeapon.forward * Random.Range(0.2f, 1.1f), Fx.Moon * 1.8f, 0.08f, 0.5f);
             else if (shown != null && shown.effect == WeaponEffect.Burn && body.RightWeapon != null && Random.value < dt * 40f)
                 Fx.Instance?.Rise(body.RightWeapon.position + body.RightWeapon.forward * Random.Range(0.2f, 1.2f), Fx.Ember * 1.8f, 0.09f, 0.6f);
@@ -387,6 +388,7 @@ namespace SoulsGame.Visuals
             if (body == null) return;
             var d = boss.gameObject.AddComponent<BossDriver>();
             d.boss = boss;
+            body.AlwaysAnimate();
             d.Init(catalog, body, boss.Damageable);
             boss.Brain.StateChanged += d.OnState;
             boss.Brain.HitboxClose += () => body.Slashing = false;
@@ -519,7 +521,7 @@ namespace SoulsGame.Visuals
 
             var s = boss.Brain.CurrentState;
             if (s != BossStateId.Approach && s != BossStateId.Dormant) return;
-            if (body.Look.style == Style.Sword) Locomote(Human(s == BossStateId.Dormant ? "Idle_Loop" : "Sword_Idle"));
+            if (body.Look.style == Style.Sword) Locomote(Human("Sword_Idle"));
             else LocomoteBeast();
         }
 

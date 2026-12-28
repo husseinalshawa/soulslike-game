@@ -58,7 +58,7 @@ namespace SoulsGame.Combat
             if (!burst) return;
             float damage = Mathf.Min(BleedMaxDamage, target.Health.Max * BleedHealthFraction);
             target.ApplyDamage(w.effect == WeaponEffect.Bleed
-                ? new DamagePacket(damage, 0f, transform.position)
+                ? new DamagePacket(damage, 0f, transform.position, true)
                 : new DamagePacket(damage * 0.5f, FrostPoiseDamage, transform.position));
         }
 
@@ -76,7 +76,7 @@ namespace SoulsGame.Combat
                 float burn = state.Tick(dt);
                 // العدو عاد كاملاً (راحة/إحياء): لا يحترق من نزال سابق
                 if (burn > 0f && target.Health.Current >= target.Health.Max) { active.Remove(target); continue; }
-                if (burn > 0f) target.ApplyDamage(new DamagePacket(burn, 0f, transform.position));
+                if (burn > 0f) target.ApplyDamage(new DamagePacket(burn, 0f, transform.position, true));
                 if (state.Idle) active.Remove(target);
             }
         }

@@ -88,7 +88,8 @@ namespace SoulsGame.Visuals
             if (renderer == null || filter == null || material == null) return;
             Vector3 s = t.lossyScale;
             Vector3 key = new Vector3(Mathf.Round(s.x * 10f), Mathf.Round(s.y * 10f), Mathf.Round(s.z * 10f));
-            if (!tiledCubes.TryGetValue(key, out var mesh))
+            // التشغيل بلا إعادة تحميل يُبقي القاموس ويُتلف الشبكات — فحص الإتلاف ضروري
+            if (!tiledCubes.TryGetValue(key, out var mesh) || mesh == null)
             {
                 mesh = Object.Instantiate(filter.sharedMesh);
                 var verts = mesh.vertices;

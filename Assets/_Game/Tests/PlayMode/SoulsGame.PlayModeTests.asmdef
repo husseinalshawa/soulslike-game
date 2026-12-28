@@ -3,6 +3,7 @@
     "rootNamespace": "SoulsGame.Tests",
     "references": [
         "SoulsGame",
+        "SoulsGame.Visuals",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner"
     ],

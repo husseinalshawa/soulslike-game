@@ -16,6 +16,8 @@ namespace SoulsGame.Visuals
         public ClipPlayer Clips { get; private set; }
         public Transform Model { get; private set; }
         public float WorldScale { get; private set; }
+        // اللاعب والزعماء: عظامهم تتحرك ولو لم ترهم الكاميرا (أثر النصل يقرأها)
+        public void AlwaysAnimate() => GetComponent<Animator>().cullingMode = AnimatorCullingMode.AlwaysAnimate;
         public Vector3 Feet => host.position - Vector3.up * footDrop;
         public Vector3 Chest => Feet + Vector3.up * (Look.height * 0.62f);
         public Transform RightWeapon { get; private set; }
@@ -178,7 +180,7 @@ namespace SoulsGame.Visuals
         private Color TrailColor(string id)
         {
             var glow = Casting.BladeGlow(id);
-            return glow != null ? glow.Value * 1.6f : Color.Lerp(new Color(0.8f, 0.85f, 1f), Look.accent, 0.45f) * 0.9f;
+            return glow != null ? glow.Value * 5f : Color.Lerp(new Color(0.8f, 0.85f, 1f), Look.accent, 0.45f) * 0.9f;
         }
 
         public static GameObject BuildWeapon(CharacterCatalog catalog, string id)

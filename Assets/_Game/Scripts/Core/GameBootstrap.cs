@@ -224,7 +224,7 @@ namespace SoulsGame.Core
             System.Action<Vector3, DamagePacket> onEnemyHit = (numberSpawnPosition, packet) =>
             {
                 Feel.DamageNumber.Spawn(numberSpawnPosition, packet.HealthDamage);
-                if (packet.PoiseDamage <= 0f)
+                if (packet.IsEffect)
                     return; // نبضة حرق أو انفجار نزيف: رقم فقط، بلا تجميد للزمن
                 var state = Player.Brain.CurrentState;
                 bool heavy = state == PlayerStateId.AttackHeavy || state == PlayerStateId.Skill;
@@ -242,7 +242,7 @@ namespace SoulsGame.Core
             foreach (var boss in Loop.AllBosses())
             {
                 var self = boss;
-                float top = self.transform.localScale.y * 2.1f;
+                float top = self.transform.localScale.y * 2f + 0.2f;
                 self.Damageable.Damaged += packet =>
                     onEnemyHit(self.transform.position + Vector3.up * top, packet);
                 self.SlamLanded += () => rig?.Shake.Shake(0.35f, 0.4f);

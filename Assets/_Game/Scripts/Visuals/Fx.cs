@@ -243,6 +243,7 @@ namespace SoulsGame.Visuals
         private const int MaxSamples = 24;
         private const int Smooth = 4;
         private const float Life = 0.2f;
+        private const float Interval = 1f / 100f;
 
         public Transform blade;
         public float root = 0.3f, tip = 1.2f; // متر العالم على طول النصل
@@ -281,7 +282,12 @@ namespace SoulsGame.Visuals
             if (Emitting && blade.gameObject.activeInHierarchy)
             {
                 Vector3 d = blade.forward;
-                samples.Add((blade.position + d * root, blade.position + d * tip, now));
+                var sample = (blade.position + d * root, blade.position + d * tip, now);
+                // عينات بالزمن لا بالإطار: القوس نفسه على 60 أو 500 إطار في الثانية.
+                // آخر عينة تلاحق النصل حتى يمر الفاصل ثم تثبت.
+                int n = samples.Count;
+                if (n >= 2 && now - samples[n - 2].t < Interval) samples[n - 1] = sample;
+                else samples.Add(sample);
                 if (samples.Count > MaxSamples) samples.RemoveAt(0);
             }
             if (samples.Count < 2) { if (view.enabled) { mesh.Clear(); view.enabled = false; } return; }

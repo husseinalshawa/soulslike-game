@@ -26,6 +26,7 @@ namespace SoulsGame.Visuals
             BuildVolume();
             EnablePostOnCamera();
             LightCampfires();
+            CameraLights.Install();
             StageDirector.Install(FindAnyObjectByType<GameBootstrap>(), CharacterCatalog.Load());
         }
 
@@ -37,9 +38,9 @@ namespace SoulsGame.Visuals
             tone.mode.value = TonemappingMode.ACES;
 
             var color = profile.Add<ColorAdjustments>(true);
-            color.postExposure.value = 0.35f;     // ACES يعتّم — نعوّض قليلاً كي يبقى القتال مقروءاً
+            color.postExposure.value = 0.7f;     // ACES يعتّم — نعوّض قليلاً كي يبقى القتال مقروءاً
             color.contrast.value = 18f;
-            color.saturation.value = -35f;        // ألوان مستنزفة، عالم يحتضر
+            color.saturation.value = -22f;        // ألوان مستنزفة، عالم يحتضر
             color.colorFilter.value = new Color(0.86f, 0.9f, 1f);
 
             var bloom = profile.Add<Bloom>(true);
@@ -94,6 +95,41 @@ namespace SoulsGame.Visuals
         private void OnDestroy()
         {
             if (profile != null) Destroy(profile);
+        }
+    }
+
+    // حافة قمرية باردة خلف كل جسد وضوء خافت من جهة الكاميرا: الصورة تبقى ليلاً
+    // لكن الدروع والوحوش تنفصل عن الخلفية من أي زاوية نظر.
+    public class CameraLights : MonoBehaviour
+    {
+        private Transform view, rim, fill;
+
+        public static void Install()
+        {
+            if (Camera.main == null) return;
+            var c = new GameObject("CameraLights").AddComponent<CameraLights>();
+            c.view = Camera.main.transform;
+            c.rim = c.Make("Rim", new Color(0.55f, 0.72f, 1f), 1.1f);
+            c.fill = c.Make("Fill", new Color(1f, 0.88f, 0.75f), 0.6f);
+        }
+
+        private Transform Make(string label, Color color, float intensity)
+        {
+            var light = new GameObject(label).AddComponent<Light>();
+            light.transform.SetParent(transform, false);
+            light.type = LightType.Directional;
+            light.color = color;
+            light.intensity = intensity;
+            light.shadows = LightShadows.None;
+            return light.transform;
+        }
+
+        private void LateUpdate()
+        {
+            if (view == null) return;
+            float yaw = view.eulerAngles.y;
+            rim.rotation = Quaternion.Euler(28f, yaw + 152f, 0f);
+            fill.rotation = Quaternion.Euler(24f, yaw + 32f, 0f);
         }
     }
 
