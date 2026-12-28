@@ -99,9 +99,18 @@ namespace UnityEngine
         public Vector3 right = Vector3.right;
         public Vector3 up = Vector3.up;
         public Transform parent;
+        private readonly System.Collections.Generic.List<Transform> children
+            = new System.Collections.Generic.List<Transform>();
+        public int childCount => children.Count;
+        public Transform GetChild(int index) => children[index];
         public void SetAsLastSibling() { }
-        public void SetParent(Transform parent) { this.parent = parent; }
-        public void SetParent(Transform parent, bool worldPositionStays) { this.parent = parent; }
+        public void SetParent(Transform parent) => SetParent(parent, true);
+        public void SetParent(Transform parent, bool worldPositionStays)
+        {
+            this.parent?.children.Remove(this);
+            this.parent = parent;
+            parent?.children.Add(this);
+        }
         public void LookAt(Vector3 worldPosition) { }
         public void Rotate(Vector3 eulers) { }
     }

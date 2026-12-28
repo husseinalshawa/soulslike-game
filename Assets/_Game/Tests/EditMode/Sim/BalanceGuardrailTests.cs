@@ -11,7 +11,7 @@ namespace SoulsGame.Tests.Sim
         private static WeaponData[] AllWeapons() => new[]
         {
             GearLibrary.Longsword(), GearLibrary.Greatsword(), GearLibrary.TwinDaggers(),
-            GearLibrary.Spear(), GearLibrary.Warhammer()
+            GearLibrary.Spear(), GearLibrary.Warhammer(), GearLibrary.CantorsBlade()
         };
 
         private static CharacterStats SoldierStats()
@@ -93,6 +93,17 @@ namespace SoulsGame.Tests.Sim
                 "4 ضربات مرتّل");
             Assert.AreEqual(3, CombatSim.HitsToDie(40f, GearLibrary.Cloth()),
                 "3 ساحقات بوس");
+            Assert.AreEqual(4, CombatSim.HitsToDie(28f, GearLibrary.Cloth()),
+                "4 طعنات من الصدى");
+        }
+
+        [Test]
+        public void Guardrail6_EchoTTK_Longsword_60to300s()
+        {
+            var result = CombatSim.PlayerVsEcho(GearLibrary.Longsword(), GearLibrary.Cloth());
+            Assert.IsTrue(result.PlayerWon, "اللعب النظيف يقهر الصدى");
+            Assert.GreaterOrEqual(result.Seconds, 60f, "بوس ثانٍ — أصعب من الحارس");
+            Assert.LessOrEqual(result.Seconds, 300f, "ولا حائط مللٍ");
         }
 
         [Test]

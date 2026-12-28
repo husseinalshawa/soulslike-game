@@ -43,6 +43,45 @@ namespace SoulsGame.Tests
         }
 
         [Test]
+        public void Crypt_GeometryPinned()
+        {
+            var theme = ScriptableObject.CreateInstance<WorldTheme>();
+            var parent = new GameObject("CryptParent");
+
+            var crypt = WorldBuilder.BuildCrypt(parent.transform, theme);
+
+            float floorY = WorldBuilder.CryptFloorY;
+            Assert.AreEqual(WorldHeightmap.MarshFloorY - 10f, floorY, 0.001f,
+                "أرضية السرداب 10م تحت أرضية المستنقع");
+
+            Assert.AreEqual(new Vector3(120f, floorY + 1.8f, 140f), crypt.BossSpawn);
+            Assert.AreEqual(new Vector3(120f, floorY + 1.1f, 116f), crypt.GracePosition,
+                "راحة إعادة المحاولة أسفل السلم");
+            Assert.AreEqual(94f, crypt.SealPosition.z, 0.001f, "الختم خلف المذبح");
+            Assert.AreEqual(121.5f, crypt.GateCenter.z, 0.001f, "بوابة الضباب على مدخل القاعة");
+            Assert.AreEqual(2, crypt.GuardPositions.Length);
+            Assert.AreEqual(new Vector3(116f, floorY + 1.1f, 119f), crypt.GuardPositions[0]);
+            Assert.AreEqual(new Vector3(124f, floorY + 1.1f, 119f), crypt.GuardPositions[1]);
+            Assert.IsNotNull(crypt.Seal, "كتلة الختم موجودة");
+            Assert.IsTrue(crypt.Seal.activeSelf, "ومفعلة قبل الخاتمة");
+        }
+
+        [Test]
+        public void Crypt_FourFallenBells()
+        {
+            var theme = ScriptableObject.CreateInstance<WorldTheme>();
+            var parent = new GameObject("CryptParent2");
+
+            WorldBuilder.BuildCrypt(parent.transform, theme);
+
+            int bells = 0;
+            for (int i = 0; i < parent.transform.childCount; i++)
+                if (parent.transform.GetChild(i).gameObject.name.StartsWith("FallenBell"))
+                    bells++;
+            Assert.AreEqual(4, bells, "أربعة أجراس برونزية ساقطة في القاعة");
+        }
+
+        [Test]
         public void BuildChapel_ReturnsAltarAndWater()
         {
             var theme = ScriptableObject.CreateInstance<WorldTheme>();

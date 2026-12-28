@@ -27,6 +27,9 @@ namespace SoulsGame.Core
         // المرحلة 5: الشخصيات والمذبح ولوحة الحوار (يسندها البناء)
         public NpcAvatar[] npcs;
         public Vector3? altarPosition;
+        public Vector3? cryptSealPosition; // ختم السرداب — رسالة قبل الخاتمة
+        public EchoAvatar echo;
+        public FogGate cryptGate;
         public DialoguePanel dialoguePanel;
         public Toast banner;
         public FadeOverlay fadeOverlay;
@@ -91,6 +94,13 @@ namespace SoulsGame.Core
                     Vector3.Distance(player.transform.position, altarPosition.Value) <= AltarRadius)
                 {
                     InteractAltar();
+                    return;
+                }
+                // ختم السرداب: قبل الخاتمة يجيب فقط — بعدها يختفي أصلاً
+                if (cryptSealPosition.HasValue && !Story.IsSet(StoryFlag.AshPlaced) &&
+                    Vector3.Distance(player.transform.position, cryptSealPosition.Value) <= AltarRadius)
+                {
+                    toast?.Show("The seal holds fast.");
                     return;
                 }
             }
@@ -210,6 +220,7 @@ namespace SoulsGame.Core
                 foreach (var enemy in enemies)
                     if (enemy != null)
                         enemy.ResetToSpawn();
+            ResetActiveBossFights();
 
             toast?.Show("Rested at grace");
             levelUpMenu?.Open();
@@ -332,11 +343,21 @@ namespace SoulsGame.Core
                     if (enemy != null)
                         enemy.ResetToSpawn();
 
-            // موت أثناء معركة البوس: البوس يعود كاملاً والبوابة تفتح من جديد
+            ResetActiveBossFights();
+        }
+
+        // موت أو راحة أثناء معركة: البوس يعود كاملاً (وبطوره الأول) والبوابة تفتح.
+        private void ResetActiveBossFights()
+        {
             if (boss != null && !boss.DefeatedForever && boss.FightActive)
             {
                 boss.ResetFight();
                 fogGate?.Reopen();
+            }
+            if (echo != null && !echo.DefeatedForever && echo.FightActive)
+            {
+                echo.ResetFight();
+                cryptGate?.Reopen();
             }
         }
     }

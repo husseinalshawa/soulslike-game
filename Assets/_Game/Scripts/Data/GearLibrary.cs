@@ -127,6 +127,33 @@ namespace SoulsGame.Data
             return w;
         }
 
+        // جائزة قهر «صدى الجوقة» (المرحلة 7): أسرع سيف طويل في اللعبة،
+        // ومهارته موجة جرس من سلاح البوس نفسه.
+        public static WeaponData CantorsBlade()
+        {
+            var w = ScriptableObject.CreateInstance<WeaponData>();
+            w.weaponName = "Cantor's Blade";
+            w.reach = 2.0f;
+            w.hitboxWidth = 0.12f;
+            w.lightDamage = 28f; w.lightPoiseDamage = 12f; w.lightStaminaCost = 13f;
+            w.light = new AttackTimeline(0.22f, 0.15f, 0.35f, 0.42f);
+            w.heavyDamage = 55f; w.heavyPoiseDamage = 30f; w.heavyStaminaCost = 24f;
+            w.heavy = new AttackTimeline(0.5f, 0.2f, 0.6f, 0.8f);
+            w.comboLength = 4;
+            w.skill = new SkillData
+            {
+                skillName = "Blade Toll",
+                fpCost = 20f,
+                timeline = new AttackTimeline(0.4f, 0.2f, 0.5f, 0.9f),
+                damage = 60f,
+                poiseDamage = 40f,
+                dashDistance = 0f,
+                radius = 4f,
+                hitCount = 1
+            };
+            return w;
+        }
+
         // ---- الدروع ----
 
         public static ArmorData Cloth()

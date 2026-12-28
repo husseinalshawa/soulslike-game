@@ -12,7 +12,8 @@ namespace SoulsGame.Story
         BellFound,
         BellReturned,
         AshCarried,
-        AshPlaced
+        AshPlaced,
+        EchoDefeated // المرحلة 7: نوم «صدى الجوقة»
     }
 
     // مخزن الأعلام: الأنظمة ترفع، خطوط المهام تقرأ، والحدث يُعلم المهتمين.

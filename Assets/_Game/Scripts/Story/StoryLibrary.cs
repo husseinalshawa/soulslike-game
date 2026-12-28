@@ -155,6 +155,15 @@ namespace SoulsGame.Story
                         "Listen… color. I told you I see it all.",
                         "The chanter rests, the choir is whole, and the meadow — the meadow remembers its song. As do I, at last."
                     }
+                },
+                new QuestStage
+                {
+                    Condition = (s, i) => s.IsSet(StoryFlag.EchoDefeated),
+                    Lines = new[]
+                    {
+                        "Even the echo sleeps now. The hymn is finished, truly finished.",
+                        "No more voices under the water, child. The meadow is yours."
+                    }
                 }
             }
         };
