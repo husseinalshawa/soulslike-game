@@ -73,7 +73,11 @@ namespace UnityEngine
             if (f.sqrMagnitude < 0.5f) return identity;
             float yaw = MathF.Atan2(f.x, f.z) * Mathf.Rad2Deg;
             float pitch = -MathF.Asin(Math.Clamp(f.y, -1f, 1f)) * Mathf.Rad2Deg;
-            return Euler(pitch, yaw, 0f); // up دائماً للأعلى في اللعبة
+            Quaternion level = Euler(pitch, yaw, 0f);
+            if (up.x == 0f && up.z == 0f) return level; // الحالة الغالبة: up عمودي
+            // دوران حول محور النظر حتى يقع up في مستوى (forward, up) المطلوب
+            float roll = MathF.Atan2(-Vector3.Dot(up, level * Vector3.right), Vector3.Dot(up, level * Vector3.up));
+            return level * AngleAxis(roll * Mathf.Rad2Deg, Vector3.forward);
         }
 
         public static float Dot(Quaternion a, Quaternion b) => a.x * b.x + a.y * b.y + a.z * b.z + a.w * b.w;

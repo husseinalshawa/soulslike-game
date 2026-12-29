@@ -29,6 +29,7 @@ namespace SoulsGame.Enemies
 
         public EnemyBrain Brain { get; private set; }
         public Damageable Damageable { get; private set; }
+        public KnockbackLogic Knockback { get; } = new KnockbackLogic();
 
         private Vector3 spawnPosition;
         private Quaternion spawnRotation;
@@ -68,7 +69,13 @@ namespace SoulsGame.Enemies
             flash.target = GetComponent<Renderer>();
             flash.baseColor = baseTint;
             flash.owner = Damageable;
-            Damageable.Damaged += _ => flash.Begin();
+            Damageable.Damaged += packet =>
+            {
+                flash.Begin();
+                if (!Damageable.Health.IsDead) // الجثة لا تنزلق
+                    Knockback.Push(transform.position - packet.SourcePosition,
+                        KnockbackLogic.DistanceFor(packet.PoiseDamage));
+            };
         }
 
         private void OnEnable() => LockOnSystem.Register(this);
@@ -108,6 +115,19 @@ namespace SoulsGame.Enemies
             Vector3 fromHome = spawnPosition - transform.position;
             fromHome.y = 0f;
             Brain.Tick(dt, distance, angle, fromHome.magnitude);
+
+            // الدفعة تحل محل خطى المطاردة لحظتها، ولا توقف إعلان الهجوم ولا دورانه
+            if (Knockback.Active && Brain.CurrentState != EnemyStateId.Dead)
+            {
+                Vector3 push = Knockback.Tick(dt);
+                if (controller != null && controller.enabled)
+                    controller.SimpleMove(push);
+                else
+                    transform.position += push * dt;
+                if (Brain.CurrentState == EnemyStateId.AttackWindup)
+                    FaceTowards(toPlayer, dt);
+                return;
+            }
 
             switch (Brain.CurrentState)
             {
@@ -180,6 +200,7 @@ namespace SoulsGame.Enemies
             if (bodyCollider != null) bodyCollider.enabled = true;
 
             currentPatrolGoal = patrolB;
+            Knockback.Clear();
             Damageable.ResetToFull();
             Brain.ResetToPatrol();
             if (weaponHitbox != null) weaponHitbox.Deactivate();

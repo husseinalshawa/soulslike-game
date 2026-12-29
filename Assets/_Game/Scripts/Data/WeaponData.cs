@@ -57,5 +57,9 @@ namespace SoulsGame.Data
         public AttackTimeline heavy = new AttackTimeline(0.60f, 0.25f, 0.80f, 1.00f);
 
         public int comboLength = 3;
+
+        // تقدم الجسد مع الضربة بالأمتار (يقف قبل الهدف المقفول)
+        public float lightStep = 0.7f;
+        public float heavyStep = 1.1f;
     }
 }

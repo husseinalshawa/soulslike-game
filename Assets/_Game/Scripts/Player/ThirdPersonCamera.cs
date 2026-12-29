@@ -35,6 +35,10 @@ namespace SoulsGame.Player
         private float yaw;
         private float pitch = 15f;
 
+        // لحاق سريع بأقصر دورة: القفل وتبديل الهدف لا يقفزان بالصورة.
+        public static float EaseYaw(float current, float target, float dt) =>
+            current + Mathf.DeltaAngle(current, target) * (1f - 1f / (1f + 16f * dt));
+
         private void LateUpdate()
         {
             if (followTarget == null)
@@ -45,7 +49,7 @@ namespace SoulsGame.Player
             {
                 // أثناء القفل: الكاميرا خلف اللاعب على محور اللاعب→الهدف
                 Vector3 toTarget = lockTarget.Position - followTarget.position;
-                yaw = Mathf.Atan2(toTarget.x, toTarget.z) * Mathf.Rad2Deg;
+                yaw = EaseYaw(yaw, Mathf.Atan2(toTarget.x, toTarget.z) * Mathf.Rad2Deg, Time.deltaTime);
                 pitch = Mathf.Lerp(pitch, LockOnPitch, Time.deltaTime * FollowLerp);
             }
             else

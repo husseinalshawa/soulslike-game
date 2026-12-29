@@ -260,6 +260,10 @@ namespace SoulsGame.Player
                 motor.State = state;
                 if (state == PlayerStateId.Dodge)
                     motor.BeginDodge();
+                if (state == PlayerStateId.AttackLight)
+                    motor.BeginAttack(Brain.CurrentWeapon.lightStep, Brain.CurrentWeapon.light);
+                if (state == PlayerStateId.AttackHeavy)
+                    motor.BeginAttack(Brain.CurrentWeapon.heavyStep, Brain.CurrentWeapon.heavy);
                 // تبديل/التقاط رُفض أثناء التزام: المخزون تقدم والعقل لا —
                 // العودة للمحايد تلحق العقل والـ hitbox بالمخزون
                 if ((state == PlayerStateId.Locomotion || state == PlayerStateId.Block) &&
@@ -274,7 +278,9 @@ namespace SoulsGame.Player
             // — ولا اعتراض إطلاقاً على السرج (لا صد ولا i-frames راكباً)
             Damageable.DamageInterceptor = packet => !IsRiding && Brain.NotifyBlockedHit(packet);
             Damageable.PoiseBroken += () => Brain.NotifyDamaged(poiseBroken: true);
-            Damageable.Damaged += _ =>
+            Brain.HitBlocked += packet => motor.Push(transform.position - packet.SourcePosition,
+                KnockbackLogic.DistanceFor(packet.PoiseDamage) * 0.7f);
+            Damageable.Damaged += packet =>
             {
                 // ضربة على السرج = ترجّل إجباري (الضرر طُبّق كاملاً قبل هذا الحدث)
                 if (Mount.NotifyRiderHit())
@@ -283,6 +289,9 @@ namespace SoulsGame.Player
                     if (horse != null)
                         horse.DismountRider();
                 }
+                if (!Damageable.Health.IsDead) // Died يسبق Damaged: الجثة لا تنزلق
+                    motor.Push(transform.position - packet.SourcePosition,
+                        KnockbackLogic.DistanceFor(packet.PoiseDamage));
             };
             Damageable.Died += () =>
             {

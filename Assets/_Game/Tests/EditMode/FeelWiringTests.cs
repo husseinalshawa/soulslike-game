@@ -15,18 +15,18 @@ namespace SoulsGame.Tests
         }
 
         [Test]
-        public void EnemyHit_TriggersHitStop_TierByPlayerState()
+        public void EnemyHit_TriggersHitStop_TierByBlowWeight()
         {
             var bootstrap = Build();
 
-            bootstrap.Enemy.Damageable.ApplyDamage(new DamagePacket(10f, 0f, Vector3.zero));
+            bootstrap.Enemy.Damageable.ApplyDamage(new DamagePacket(10f, 15f, Vector3.zero));
             Assert.IsTrue(bootstrap.HitStop.Active, "إصابة العدو تطلب تجميداً");
             bootstrap.HitStop.Tick(0.07f);
             Assert.IsFalse(bootstrap.HitStop.Active, "خفيفة = 60ms");
 
-            // ثقيلة: عقل اللاعب في AttackHeavy لحظة الإصابة
-            Assert.IsTrue(bootstrap.Player.Brain.RequestHeavyAttack());
-            bootstrap.Enemy.Damageable.ApplyDamage(new DamagePacket(10f, 0f, Vector3.zero));
+            // ثقيلة: وزنها من ضرر التوازن الذي تحمله الضربة نفسها
+            // (على الحارس: توازن الجندي ينكسر بها فيطول التجميد إلى لحظة الكسر)
+            bootstrap.Boss.Damageable.ApplyDamage(new DamagePacket(10f, 35f, Vector3.zero));
             bootstrap.HitStop.Tick(0.07f);
             Assert.IsTrue(bootstrap.HitStop.Active, "ثقيلة = 90ms — ما زال مجمداً بعد 70ms");
             bootstrap.HitStop.Tick(0.03f);

@@ -8,6 +8,10 @@ namespace SoulsGame.Feel
 
         private float remaining;
 
+        // الوزن من ضرر التوازن: سيف خفيفة 60ms وثقيلة 90ms، والخناجر أقصر والمطرقة أطول.
+        public static float ForPoise(float poiseDamage) =>
+            UnityEngine.Mathf.Clamp(0.0375f + 0.0015f * poiseDamage, 0.04f, 0.13f);
+
         public bool Active => remaining > 0f;
         public float CurrentScale => Active ? StopScale : 1f;
 

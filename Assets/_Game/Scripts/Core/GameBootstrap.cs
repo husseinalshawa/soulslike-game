@@ -64,6 +64,7 @@ namespace SoulsGame.Core
         private WorldBuilder.CryptBuildResult cryptResult;
         public ThemeShift ActiveThemeShift { get; private set; }
         public Feel.HitStopLogic HitStop { get; } = new Feel.HitStopLogic();
+        public Feel.CombatEffects Effects { get; private set; }
         public UI.EnemyHealthBar LockOnBar { get; private set; }
         public GameObject MarshWater { get; private set; }
 
@@ -336,40 +337,88 @@ namespace SoulsGame.Core
         private void WireFeel()
         {
             var rig = Player.cameraRig;
-            // موضع الرقم فوق رأس الهدف: الجندي +1.6، البوس (ضعف الطول) +3.8
-            System.Action<Vector3, float> onEnemyHit = (numberSpawnPosition, amount) =>
-            {
-                var state = Player.Brain.CurrentState;
-                bool heavy = state == PlayerStateId.AttackHeavy || state == PlayerStateId.Skill;
-                HitStop.Request(heavy ? 0.09f : 0.06f);
-                if (heavy && rig != null)
-                    rig.Shake.Shake(0.15f, 0.25f);
-                Feel.DamageNumber.Spawn(numberSpawnPosition, amount);
-            };
+            Effects = new GameObject("CombatEffects").AddComponent<Feel.CombatEffects>();
+            var playerFigure = Player.GetComponent<Feel.FigureVisual>();
+            playerFigure.Effects = Effects;
+
+            // numberHeight: فوق رأس الهدف — الجندي +1.6، البوس (ضعف الطول) +3.8
             foreach (var enemy in AllEnemies)
                 if (enemy != null)
-                {
-                    var self = enemy; // التقاط النسخة لا متغير الحلقة
-                    self.Damageable.Damaged += packet =>
-                        onEnemyHit(self.transform.position + Vector3.up * 1.6f, packet.HealthDamage);
-                }
+                    WireEnemyFeel(enemy.Damageable, rig, numberHeight: 1.6f, chestHeight: 0.4f, flinch: 1f);
             if (Boss != null)
             {
-                Boss.Damageable.Damaged += packet =>
-                    onEnemyHit(Boss.transform.position + Vector3.up * 3.8f, packet.HealthDamage);
+                WireEnemyFeel(Boss.Damageable, rig, numberHeight: 3.8f, chestHeight: 0.6f, flinch: 0.35f);
                 Boss.SlamLanded += () => rig?.Shake.Shake(0.35f, 0.4f);
             }
             if (Echo != null)
             {
-                Echo.Damageable.Damaged += packet =>
-                    onEnemyHit(Echo.transform.position + Vector3.up * 2.4f, packet.HealthDamage);
+                WireEnemyFeel(Echo.Damageable, rig, numberHeight: 2.4f, chestHeight: 0.5f, flinch: 0.5f);
                 Echo.WaveLanded += () => rig?.Shake.Shake(0.3f, 0.35f);
             }
             Loop.fadeOverlay = UI.HudBuilder.BuildFadeOverlay();
-            Player.Damageable.Damaged += _ => HitStop.Request(0.05f);
+            Player.Damageable.Damaged += packet =>
+            {
+                HitStop.Request(0.05f);
+                float share = packet.HealthDamage / Player.Damageable.Health.Max;
+                rig?.Shake.Shake(Mathf.Min(0.08f + 0.35f * share, 0.4f), 0.28f);
+                Vector3 away = Player.transform.position - packet.SourcePosition;
+                playerFigure.Flinch(away, 1f);
+                Effects.Sparks(Player.transform.position + Vector3.up * 0.4f, away, HurtSparks, 7);
+            };
+            // الصد الناجح: ضربة على الحديد لا على الجسد — شرر للخارج ورجّة قصيرة
+            Player.Brain.HitBlocked += packet =>
+            {
+                HitStop.Request(0.045f);
+                rig?.Shake.Shake(0.07f, 0.16f);
+                Vector3 toAttacker = packet.SourcePosition - Player.transform.position;
+                toAttacker.y = 0f;
+                playerFigure.Flinch(toAttacker * -1f, 0.45f);
+                Effects.Sparks(Player.transform.position + Vector3.up * 0.5f + toAttacker.normalized * 0.6f,
+                    toAttacker, SteelSparks, 10, 5.5f);
+            };
             Player.Brain.GuardBroken += () => rig?.Shake.Shake(0.25f, 0.3f);
             // إشعار تبديل العتاد (Tab/G/V) باسم القطعة
             Player.GearChanged += message => Loop.toast?.Show(message);
+        }
+
+        public const float HeavyPoise = 30f;
+        private static readonly Color SteelSparks = new Color(1f, 0.86f, 0.5f);
+        private static readonly Color HurtSparks = new Color(0.62f, 0.12f, 0.1f);
+
+        // ضربة على عدو: التجميد من وزن السلاح، والاهتزاز درجات (خفيفة/ثقيلة/كسر توازن/قتل).
+        private void WireEnemyFeel(Damageable target, ThirdPersonCamera rig,
+            float numberHeight, float chestHeight, float flinch)
+        {
+            var figure = target.GetComponent<Feel.FigureVisual>();
+            if (figure != null) figure.Effects = Effects;
+
+            target.Damaged += packet =>
+            {
+                bool heavy = packet.PoiseDamage >= HeavyPoise; // وزن الضربة نفسها: السحر لا يرث وزن السلاح
+                bool killed = target.Health.IsDead;
+
+                HitStop.Request(killed ? 0.13f : Feel.HitStopLogic.ForPoise(packet.PoiseDamage));
+                if (heavy || killed) rig?.Shake.Shake(0.15f, 0.25f);
+                else rig?.Shake.Shake(0.045f, 0.12f);
+
+                Vector3 position = target.transform.position;
+                Vector3 away = position - Player.transform.position;
+                away.y = 0f;
+                if (figure != null) figure.Flinch(away, heavy ? flinch * 1.4f : flinch);
+                // من سطح الجسد باتجاه اللاعب: لا تولد داخل الحارس ولا يخفيها خلفه
+                float surface = 0.45f * target.transform.localScale.x + 0.05f;
+                Effects.Sparks(position + Vector3.up * chestHeight - away.normalized * surface,
+                    away * -1f, SteelSparks, heavy || killed ? 14 : 7, heavy ? 6f : 4.5f);
+                Feel.DamageNumber.Spawn(position + Vector3.up * numberHeight, packet.HealthDamage);
+            };
+            // كسر التوازن = فرصة العقاب: أوضح لحظة في القتال
+            target.PoiseBroken += () =>
+            {
+                HitStop.Request(0.12f);
+                rig?.Shake.Shake(0.18f, 0.28f);
+                Effects.Sparks(target.transform.position + Vector3.up * chestHeight,
+                    target.transform.position - Player.transform.position, Color.white, 16, 6.5f);
+            };
         }
 
         // الكنيسة الغارقة والقصة: البناء، موقع الراحة الرابع، الماء الضحل،
@@ -700,7 +749,8 @@ namespace SoulsGame.Core
         private void BuildBossArea(float fy)
         {
             // غرفة البوس 22×22 شمال الساحة خلف الفتحة — كلها فوق هضبة الحصن
-            CreateBox("BossFloor", new Vector3(0f, fy - 0.5f, 31f), new Vector3(22f, 1f, 22f), new Color(0.22f, 0.2f, 0.26f));
+            // 4سم فوق سطح الهضبة: سطحان متطابقان يتنازعان الرسم فتومض الأرض
+            CreateBox("BossFloor", new Vector3(0f, fy - 0.46f, 31f), new Vector3(22f, 1f, 22f), new Color(0.22f, 0.2f, 0.26f));
             CreateBox("BossWall_N", new Vector3(0f, fy + 2f, 41.5f), new Vector3(24f, 4f, 1f), new Color(0.18f, 0.18f, 0.2f));
             CreateBox("BossWall_W", new Vector3(-10.5f, fy + 2f, 31f), new Vector3(1f, 4f, 22f), new Color(0.18f, 0.18f, 0.2f));
             CreateBox("BossWall_E", new Vector3(10.5f, fy + 2f, 31f), new Vector3(1f, 4f, 22f), new Color(0.18f, 0.18f, 0.2f));
@@ -991,7 +1041,9 @@ namespace SoulsGame.Core
             go.SetActive(true); // الآن تجري Awake وكل الحقول مضبوطة
             var figure = Feel.FigureVisual.Attach(go, weaponGo, Feel.FigureStyle.Wanderer);
             figure.IsRiding = () => avatar.IsRiding;
-            avatar.Brain.StateChanged += state => figure.Play(Feel.FigurePose.From(state));
+            avatar.Brain.StateChanged += state => figure.Play(Feel.FigurePose.From(state),
+                state == PlayerStateId.AttackLight ? Feel.FigurePose.ComboSwing(avatar.Brain.ComboIndex)
+                : state == PlayerStateId.AttackHeavy ? Feel.SwingStyle.Heavy : Feel.SwingStyle.Default);
             avatar.Brain.HitboxOpen += _ => figure.Play(Feel.FigureAction.Strike);
             avatar.Brain.HitboxClose += () => figure.Play(Feel.FigureAction.Recover);
             avatar.Brain.SkillWindowOpen += () => figure.Play(Feel.FigureAction.Strike);

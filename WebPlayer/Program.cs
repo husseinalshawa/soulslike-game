@@ -21,7 +21,17 @@ public static partial class WebGame
     private static void WireSounds()
     {
         var player = bootstrap.Player;
-        player.Brain.HitboxOpen += type => Web.Bridge.JsSound(type == SoulsGame.Combat.AttackType.Heavy ? "heavy" : "swing");
+        // السلاح الثقيل يُسمع ثقيلاً حتى في ضربته الخفيفة
+        bool Weighty() => player.Brain.CurrentWeapon.lightPoiseDamage >= 30f;
+        player.Brain.HitboxOpen += type =>
+            Web.Bridge.JsSound(type == SoulsGame.Combat.AttackType.Heavy || Weighty() ? "heavy" : "swing");
+        player.Brain.HitBlocked += _ => Web.Bridge.JsSound("block");
+        void Struck(SoulsGame.Combat.Damageable target)
+        {
+            target.Damaged += hit => Web.Bridge.JsSound(target.Health.IsDead ? "kill"
+                : hit.PoiseDamage >= GameBootstrap.HeavyPoise ? "hitHeavy" : "hit");
+            target.PoiseBroken += () => Web.Bridge.JsSound("crack");
+        }
         player.Brain.SkillWindowOpen += () => Web.Bridge.JsSound("heavy");
         player.Brain.SpellReleased += _ => Web.Bridge.JsSound("cast");
         player.Brain.GuardBroken += () => Web.Bridge.JsSound("slam");
@@ -30,17 +40,17 @@ public static partial class WebGame
             if (state == SoulsGame.Player.PlayerStateId.Dodge) Web.Bridge.JsSound("dodge");
             if (state == SoulsGame.Player.PlayerStateId.Death) Web.Bridge.JsSound("death");
         };
-        player.Damageable.Damaged += _ => Web.Bridge.JsSound(player.Brain.IsBlocking ? "block" : "hurt");
+        player.Damageable.Damaged += _ => Web.Bridge.JsSound("hurt");
         foreach (var enemy in bootstrap.AllEnemies)
         {
-            enemy.Damageable.Damaged += _ => Web.Bridge.JsSound("hit");
+            Struck(enemy.Damageable);
             enemy.Brain.HitboxOpen += () => Web.Bridge.JsSound("swing");
         }
-        bootstrap.Boss.Damageable.Damaged += _ => Web.Bridge.JsSound("hit");
+        Struck(bootstrap.Boss.Damageable);
         bootstrap.Boss.Brain.HitboxOpen += _ => Web.Bridge.JsSound("heavy");
         bootstrap.Boss.SlamLanded += () => Web.Bridge.JsSound("slam");
         bootstrap.Boss.Defeated += () => Web.Bridge.JsSound("fell");
-        bootstrap.Echo.Damageable.Damaged += _ => Web.Bridge.JsSound("hit");
+        Struck(bootstrap.Echo.Damageable);
         bootstrap.Echo.Brain.HitboxOpen += _ => Web.Bridge.JsSound("swing");
         bootstrap.Echo.WaveLanded += () => Web.Bridge.JsSound("bell");
         bootstrap.Echo.Defeated += () => Web.Bridge.JsSound("fell");
@@ -54,6 +64,8 @@ public static partial class WebGame
         Web.Bridge.Sync();
     }
 
+    // إعداد النظام «تقليل الحركة» يطفئ اهتزاز الكاميرا
+    [JSExport] internal static void ReducedMotion(bool on) => bootstrap.Player.cameraRig.Shake.Strength = on ? 0f : 1f;
     [JSExport] internal static void Key(string path, bool down) => Devices.Set(path, down);
     [JSExport] internal static void ReleaseKeys() => Devices.ReleaseAll();
     [JSExport] internal static void MouseDelta(double x, double y) => Devices.Mouse += new Vector2((float)x, (float)y);
@@ -93,8 +105,10 @@ public static partial class WebGame
         var p = bootstrap.Player;
         var t = p.transform.position;
         string locked = p.lockOn.CurrentTarget is UnityEngine.Component c ? c.gameObject.name : "";
+        Vector3 to = p.lockOn.CurrentTarget is UnityEngine.Component aim ? aim.transform.position - t : Vector3.zero;
+        to.y = 0f;
         return FormattableString.Invariant(
-            $"{{\"x\":{t.x:0.00},\"y\":{t.y:0.00},\"z\":{t.z:0.00},\"state\":\"{p.Brain.CurrentState}\",\"hp\":{p.Damageable.Health.Current:0},\"hpMax\":{p.Damageable.Health.Max:0},\"stamina\":{p.Stamina.Current:0},\"souls\":{p.Wallet.Current},\"locked\":\"{locked}\",\"riding\":{(p.IsRiding ? "true" : "false")},\"boss\":\"{bootstrap.Boss.Brain.CurrentState}\",\"bossHp\":{bootstrap.Boss.Damageable.Health.Current:0},\"echo\":\"{bootstrap.Echo.Brain.CurrentState}\",\"echoHp\":{bootstrap.Echo.Damageable.Health.Current:0},\"grounded\":{(p.GetComponent<CharacterController>().isGrounded ? "true" : "false")}}}");
+            $"{{\"gap\":{to.magnitude:0.00},\"aim\":{Vector3.Angle(p.transform.forward, to):0},\"x\":{t.x:0.00},\"y\":{t.y:0.00},\"z\":{t.z:0.00},\"state\":\"{p.Brain.CurrentState}\",\"hp\":{p.Damageable.Health.Current:0},\"hpMax\":{p.Damageable.Health.Max:0},\"stamina\":{p.Stamina.Current:0},\"souls\":{p.Wallet.Current},\"locked\":\"{locked}\",\"riding\":{(p.IsRiding ? "true" : "false")},\"boss\":\"{bootstrap.Boss.Brain.CurrentState}\",\"bossHp\":{bootstrap.Boss.Damageable.Health.Current:0},\"echo\":\"{bootstrap.Echo.Brain.CurrentState}\",\"echoHp\":{bootstrap.Echo.Damageable.Health.Current:0},\"grounded\":{(p.GetComponent<CharacterController>().isGrounded ? "true" : "false")}}}");
     }
 
     [JSExport]

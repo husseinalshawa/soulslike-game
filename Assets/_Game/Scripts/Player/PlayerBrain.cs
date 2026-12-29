@@ -43,6 +43,7 @@ namespace SoulsGame.Player
         private float bufferRemaining;
 
         public PlayerStateId CurrentState { get; private set; } = PlayerStateId.Locomotion;
+        public int ComboIndex => comboIndex;
         public bool IsBlocking => CurrentState == PlayerStateId.Block;
         public WeaponData CurrentWeapon => weapon;
         public SkillData CurrentSkill => weapon.skill;
@@ -53,6 +54,7 @@ namespace SoulsGame.Player
         public event Action<bool> InvulnerabilityChanged;
         public event Action StaminaRejected;
         public event Action GuardBroken; // صد بلا ستامينا كافية — اهتزاز الكاميرا يستهلكه
+        public event Action<DamagePacket> HitBlocked; // صد ناجح دفع ثمنه بالستامينا
         public event Action FocusRejected;
         public event Action<SpellData> SpellReleased;
         public event Action SkillWindowOpen;
@@ -197,8 +199,8 @@ namespace SoulsGame.Player
                         return false;
                     }
                     int nextCombo = CurrentState == PlayerStateId.AttackLight ? comboIndex + 1 : 0;
+                    comboIndex = nextCombo; // قبل الدخول: مستمعو StateChanged يقرؤون رقم الضربة
                     Enter(PlayerStateId.AttackLight);
-                    comboIndex = nextCombo;
                     return true;
                 }
 
@@ -250,7 +252,10 @@ namespace SoulsGame.Player
                 return false;
 
             if (stamina.TryConsume(hit.HealthDamage))
+            {
+                HitBlocked?.Invoke(hit);
                 return true;
+            }
 
             Enter(PlayerStateId.Stagger); // كسر الحرس
             GuardBroken?.Invoke();
