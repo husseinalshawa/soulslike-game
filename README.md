@@ -17,6 +17,17 @@
 بمهارة Blade Toll، وخاتمة سيلا الحقيقية.
 خارطة الطريق والمواصفات في `docs/superpowers/specs/`.
 
+## اللعب في المتصفح (بلا Unity)
+
+```
+./scripts/build-web.sh            # يحتاج dotnet 8 وnpm — الناتج في WebPlayer/dist
+npx serve WebPlayer/dist          # ثم افتح العنوان الذي يظهر
+```
+
+سكربتات اللعبة نفسها (`Assets/_Game/Scripts`) تُجمَّع إلى WebAssembly فوق طبقة
+محرك صغيرة (`WebPlayer/Engine`) ويرسمها three.js (`WebPlayer/wwwroot`). فالقتال
+والأرقام والعالم هي نفسها؛ أما الفيزياء والإضاءة والصوت فبديل تقريبي عن Unity.
+
 ## التشغيل على جهازك (أول مرة)
 
 1. ثبّت **Unity 6 LTS** (عبر Unity Hub).
@@ -71,6 +82,7 @@ Assets/_Game/Scripts/
   Core/     # GameBootstrap (بناء الساحة)، GameLoop (الموت والإعادة)
   UI/       # أشرطة الموارد، شاشة YOU DIED، لوحة الحوار
   Editor/   # قائمة Tools/SoulsGame
+WebPlayer/  # نسخة المتصفح: طبقة المحرك والواجهة
 LocalTests/ # تشغيل الاختبارات خارج Unity (للبيئات بلا محرر)
 docs/       # المواصفات، الخطط، قائمة فحص الإحساس (playtest-checklist.md)
 ```

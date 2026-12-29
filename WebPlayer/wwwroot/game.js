@@ -1,7 +1,7 @@
 // طبقة العرض والإدخال: كود C# للعبة يعمل في WebAssembly ويرسل ما تغير، وهذا الملف يرسمه.
 // Unity يسارية الاتجاه وthree.js يمينية: كل z تُعكس عند العبور.
 import * as THREE from './three.module.min.js';
-import { dotnet } from './_framework/dotnet.js';
+import { dotnet } from './runtime/dotnet.js';
 
 const $ = id => document.getElementById(id);
 const touchDevice = matchMedia('(pointer: coarse)').matches;
