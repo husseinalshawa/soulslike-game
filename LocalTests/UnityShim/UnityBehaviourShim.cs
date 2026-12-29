@@ -103,7 +103,12 @@ namespace UnityEngine
             = new System.Collections.Generic.List<Transform>();
         public int childCount => children.Count;
         public Transform GetChild(int index) => children[index];
-        public void SetAsLastSibling() { }
+        public void SetAsLastSibling()
+        {
+            if (parent == null || !parent.children.Remove(this)) return;
+            parent.children.Add(this);
+        }
+        public int GetSiblingIndex() => parent == null ? 0 : parent.children.IndexOf(this);
         public void SetParent(Transform parent) => SetParent(parent, true);
         public void SetParent(Transform parent, bool worldPositionStays)
         {

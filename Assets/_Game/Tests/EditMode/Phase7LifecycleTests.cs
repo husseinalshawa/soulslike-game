@@ -91,6 +91,8 @@ namespace SoulsGame.Tests
             var echo = bootstrap.Echo;
 
             echo.BeginFight();
+            loop.cryptGate.Seal(true);
+            Assert.IsTrue(bootstrap.CryptGateBarrier.activeSelf, "البوابة مغلقة أثناء النزال");
             echo.Damageable.ApplyDamage(new DamagePacket(800f, 0f, Vector3.zero)); // طور 2
             Assert.IsTrue(echo.Brain.PhaseTwo);
 
@@ -100,8 +102,7 @@ namespace SoulsGame.Tests
             Assert.AreEqual(1400f, echo.Damageable.Health.Current, "صحة الصدى كاملة");
             Assert.IsFalse(echo.Brain.PhaseTwo, "والطور الأول من جديد");
             Assert.AreEqual(EchoStateId.Dormant, echo.Brain.CurrentState);
-            Assert.IsTrue(bootstrap.CryptGateBarrier == null ||
-                          !bootstrap.CryptGateBarrier.activeSelf,
+            Assert.IsFalse(bootstrap.CryptGateBarrier.activeSelf,
                 "بوابة السرداب معاد فتحها — لا احتجاز");
         }
 

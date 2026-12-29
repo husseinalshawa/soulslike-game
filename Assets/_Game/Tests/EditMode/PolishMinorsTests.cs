@@ -3,6 +3,7 @@ using SoulsGame.Combat;
 using SoulsGame.Core;
 using SoulsGame.Data;
 using SoulsGame.Player;
+using SoulsGame.World;
 using UnityEngine;
 
 namespace SoulsGame.Tests
@@ -210,14 +211,15 @@ namespace SoulsGame.Tests
         }
 
         [Test]
-        public void MarshWater_IsCylinder()
+        public void MarshWater_IsRoundAndWithoutCollision()
         {
             var bootstrap = Build();
             var water = bootstrap.MarshWater;
             Assert.IsNotNull(water, "سطح الماء مبني");
-            Assert.IsNotNull(water.GetComponent<CapsuleCollider>(),
-                "أسطوانة لا مكعب — لا زوايا ماء طافية خارج الحوض");
-            Assert.AreEqual(70f, water.transform.localScale.x, 0.001f);
+            Assert.IsNull(water.GetComponent<Collider>());
+            foreach (var vertex in water.GetComponent<MeshFilter>().sharedMesh.vertices)
+                Assert.LessOrEqual(vertex.magnitude, WorldHeightmap.MarshRadius + 0.01f,
+                    "لا زوايا ماء طافية خارج الحوض");
         }
 
         [Test]

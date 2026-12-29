@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>المرج الذابل</title>
+<meta name="claude:search" content="The Withered Meadow (المرج الذابل): a playable third-person souls-like action game in a small open world, in the style of Elden Ring. The player explores a dusk-lit meadow, fort, cave, drowned chapel and crypt, fights soldiers, chanters and two bosses, dodges, blocks, locks on, casts spells, rides a horse and levels up at rest sites. Low-poly 3D look with golden fog, keyboard and mouse, gamepad or touch controls, Arabic menus.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=EB+Garamond:wght@500;600&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="view"></canvas>
+<div id="labels"></div>
+<div id="hud" dir="ltr"></div>
+
+<div id="touch" hidden>
+  <div id="stick"><i></i></div>
+  <div id="pads" dir="ltr"></div>
+</div>
+<button id="pauseButton" type="button" hidden aria-label="إيقاف مؤقت"><i></i><i></i></button>
+
+<main id="menu">
+  <section id="cover">
+    <h1><span lang="en" dir="ltr">The Withered Meadow</span>المرج الذابل</h1>
+    <p id="line">تستيقظ عند بوابة حصن مهجور. الحارس خلف جدار الضباب، وجرس الكنيسة الغارقة لا يزال صامتاً.</p>
+    <div id="loading"><b id="bar"></b><span id="status">يجري التحميل…</span></div>
+    <button id="play" type="button" hidden>ابدأ اللعب</button>
+  </section>
+  <section id="help">
+    <h2>التحكم</h2>
+    <dl id="keys"></dl>
+    <label id="speed">سرعة الكاميرا <input id="sensitivity" type="range" min="0.4" max="2.5" step="0.1" value="1"></label>
+    <div id="travel" hidden>
+      <h2>انتقل مباشرة</h2>
+      <p>للتفرّج على المناطق دون المشي إليها.</p>
+      <div id="places"></div>
+    </div>
+  </section>
+</main>
+<script type="module" src="game.js"></script>
+</body>
+</html>

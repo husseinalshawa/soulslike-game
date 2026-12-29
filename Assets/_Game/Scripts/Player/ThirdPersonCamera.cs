@@ -8,7 +8,9 @@ namespace SoulsGame.Player
     {
         private const float Distance = 5f;
         private const float Height = 2f;
-        private const float AimHeight = 1.5f;
+        public const float AimHeight = 1.5f;
+        public const float PivotHeight = 0.5f; // داخل كبسولة اللاعب
+        public const float NearClip = 0.12f;   // أصغر من كرة الفحص — لا يقص الجدار
         private const float MouseSensitivity = 0.12f;     // درجة لكل بكسل — بلا dt
         private const float StickSensitivityPerSecond = 160f; // درجة/ثانية عند انحراف كامل
         private const float MinPitch = -30f;
@@ -29,6 +31,7 @@ namespace SoulsGame.Player
         public Vector2 MouseLook { get; set; }
         public Vector2 StickLook { get; set; }
 
+        private readonly CameraCollision collision = new CameraCollision();
         private float yaw;
         private float pitch = 15f;
 
@@ -57,9 +60,13 @@ namespace SoulsGame.Player
 
             Quaternion orbit = Quaternion.Euler(pitch, yaw, 0f);
             Vector3 aimPoint = followTarget.position + Vector3.up * AimHeight;
-            transform.position = aimPoint - orbit * Vector3.forward * Distance + Vector3.up * (Height - AimHeight)
+            Vector3 desired = aimPoint - orbit * Vector3.forward * Distance + Vector3.up * (Height - AimHeight)
                 + Shake.Tick(Time.deltaTime);
-            transform.rotation = Quaternion.LookRotation(aimPoint - transform.position, Vector3.up);
+            var view = collision.Resolve(followTarget.position + Vector3.up * PivotHeight,
+                aimPoint, desired, Time.deltaTime, CameraCollision.PhysicsProbe);
+            transform.position = view.Position;
+            // من الموضع المطلوب لا الفعلي: لا يصير صفراً والكاميرا ملتصقة بعائق
+            transform.rotation = Quaternion.LookRotation(aimPoint - desired, Vector3.up);
         }
     }
 }

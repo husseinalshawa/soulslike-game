@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk.WebAssembly">
+  <!-- يشغّل سكربتات Assets نفسها في المتصفح فوق محرك مصغر (Engine/) بدل Unity. -->
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <RuntimeIdentifier>browser-wasm</RuntimeIdentifier>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>SoulsGame.Web</RootNamespace>
+    <LangVersion>12</LangVersion>
+    <Nullable>disable</Nullable>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <PublishTrimmed>true</PublishTrimmed>
+    <TrimMode>full</TrimMode>
+    <NoWarn>CA1416;CS0649;CS0067;CS0108;CS0660;CS0661;CS0414;IL2026;IL2062;IL2070;IL2072;IL2075;IL2090;IL2111</NoWarn>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="Engine/**/*.cs" />
+    <Compile Include="Program.cs" />
+    <Compile Include="../Assets/_Game/Scripts/**/*.cs" Exclude="../Assets/_Game/Scripts/Editor/**/*.cs" />
+    <!-- Update/Awake/OnTriggerEnter تُستدعى بالانعكاس كما في Unity -->
+    <TrimmerRootAssembly Include="SoulsGame.Web" />
+  </ItemGroup>
+</Project>

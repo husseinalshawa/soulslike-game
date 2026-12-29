@@ -10,7 +10,7 @@ namespace SoulsGame.Enemies
     // الـ hitbox، اندفاعة تندفع بالجسد نحو اللاعب، وموجة جرس نصف قطرية
     // (نمط أرضية الحارس: تمر عبر ApplyDamage فتحترم i-frames).
     [RequireComponent(typeof(Damageable))]
-    public class EchoAvatar : MonoBehaviour, ITargetable
+    public class EchoAvatar : MonoBehaviour, ITargetable, IBossFight
     {
         private const float TurnSpeedDegrees = 240f; // أرشق من الحارس
         private const float WaveRadius = 5f;

@@ -17,9 +17,11 @@ namespace SoulsGame.World
             radius = zoneRadius;
         }
 
-        // مقارنة أفقية فقط (xz) — الارتفاع لا يهم في مستنقع.
+        // أفقية (xz) فوق مستوى المركز — ما تحته سرداب جاف لا مستنقع.
         public bool Contains(Vector3 p)
         {
+            if (p.y < center.y)
+                return false;
             float dx = p.x - center.x;
             float dz = p.z - center.z;
             return dx * dx + dz * dz <= radius * radius;

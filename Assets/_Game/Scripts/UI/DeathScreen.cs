@@ -16,7 +16,10 @@ namespace SoulsGame.UI
         public void Show()
         {
             if (panel != null)
+            {
                 panel.SetActive(true);
+                panel.transform.SetAsLastSibling(); // فوق غطاء التعتيم لا تحته
+            }
             remaining = HoldSeconds;
         }
 

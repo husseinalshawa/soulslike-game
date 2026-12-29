@@ -86,6 +86,7 @@ namespace UnityEngine
     {
         public static Camera main => null;
         public float fieldOfView;
+        public float nearClipPlane;
         public CameraClearFlags clearFlags;
         public Color backgroundColor;
     }
@@ -117,6 +118,21 @@ namespace UnityEngine
     {
         public bool isKinematic;
         public bool useGravity;
+    }
+
+    public struct RaycastHit
+    {
+        public float distance { get; set; }
+        public Collider collider => null;
+    }
+
+    public enum QueryTriggerInteraction { UseGlobal, Ignore, Collide }
+
+    public static class Physics
+    {
+        public const int DefaultRaycastLayers = -5;
+        public static int SphereCastNonAlloc(Vector3 origin, float radius, Vector3 direction,
+            RaycastHit[] results, float maxDistance, int layerMask, QueryTriggerInteraction query) => 0;
     }
 
     public class CharacterController : Collider

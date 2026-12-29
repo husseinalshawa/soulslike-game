@@ -25,3 +25,10 @@ LocalTests/obj/
 
 # SDD scratch workspace
 .superpowers/
+
+# Web player (keep sources and project file)
+!WebPlayer/*.csproj
+WebPlayer/bin/
+WebPlayer/obj/
+WebPlayer/dist/
+WebPlayer/vendor/

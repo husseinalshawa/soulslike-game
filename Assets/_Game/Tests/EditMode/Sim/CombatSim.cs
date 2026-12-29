@@ -169,8 +169,7 @@ namespace SoulsGame.Tests.Sim
                     windup - lead);
                 float remaining = window.Remaining(arena.Time,
                     echo.CurrentState == EchoStateId.Recovery, recovery,
-                    echo.CurrentState == EchoStateId.Stagger,
-                    echo.PhaseTwo && echo.CurrentState == EchoStateId.Stagger ? 0.8f : 0.8f);
+                    echo.CurrentState == EchoStateId.Stagger, 0.8f);
                 arena.Step(remaining, 0.45f * scale); // أقصر إعلاناته
                 echo.Tick(Dt, 2f);
                 echoPoise.Tick(Dt);

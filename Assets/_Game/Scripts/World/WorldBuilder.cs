@@ -78,6 +78,44 @@ namespace SoulsGame.World
         public static bool IsCryptStairOpening(float x, float z) =>
             x > StairMinX && x < StairMaxX && z > StairMouthZ && z < StairHutEndZ;
 
+        // قرص الماء حول مركز المستنقع، ناقص فتحة السلم: أشعة من وسط الفتحة
+        // تصل حافتها بمحيط القرص (وبزواياها الأربع كي تبقى الحافة مستقيمة).
+        public static Mesh GenerateMarshWaterMesh()
+        {
+            var hole = new Vector3((StairMinX + StairMaxX) * 0.5f, 0f,
+                (StairMouthZ + StairHutEndZ) * 0.5f) - WorldHeightmap.MarshCenter;
+            float halfX = (StairMaxX - StairMinX) * 0.5f;
+            float halfZ = (StairHutEndZ - StairMouthZ) * 0.5f;
+            float corner = Mathf.Atan2(halfX, halfZ);
+
+            var angles = new List<float> { corner, Mathf.PI - corner, Mathf.PI + corner, 2f * Mathf.PI - corner };
+            for (int i = 0; i < 72; i++)
+                angles.Add(i * 2f * Mathf.PI / 72f);
+            angles.Sort();
+
+            var vertices = new Vector3[angles.Count * 2];
+            var triangles = new List<int>();
+            for (int i = 0; i < angles.Count; i++)
+            {
+                var ray = new Vector3(Mathf.Sin(angles[i]), 0f, Mathf.Cos(angles[i]));
+                float toEdge = Mathf.Min(halfX / Mathf.Max(Mathf.Abs(ray.x), 1e-5f),
+                    halfZ / Mathf.Max(Mathf.Abs(ray.z), 1e-5f));
+                float along = hole.x * ray.x + hole.z * ray.z;
+                float toRim = -along + Mathf.Sqrt(along * along - hole.x * hole.x - hole.z * hole.z +
+                    WorldHeightmap.MarshRadius * WorldHeightmap.MarshRadius);
+                vertices[i * 2] = new Vector3(hole.x + ray.x * toEdge, 0f, hole.z + ray.z * toEdge);
+                vertices[i * 2 + 1] = new Vector3(hole.x + ray.x * toRim, 0f, hole.z + ray.z * toRim);
+
+                int a = i * 2, b = (i + 1) % angles.Count * 2;
+                triangles.Add(a); triangles.Add(a + 1); triangles.Add(b + 1);
+                triangles.Add(a); triangles.Add(b + 1); triangles.Add(b);
+            }
+            var mesh = new Mesh { vertices = vertices, triangles = triangles.ToArray() };
+            mesh.RecalculateNormals();
+            mesh.RecalculateBounds();
+            return mesh;
+        }
+
         public static Mesh GenerateChunkMesh(float originX, float originZ, WorldTheme theme)
         {
             int quads = (int)(ChunkSize / Resolution); // 25
@@ -131,10 +169,14 @@ namespace SoulsGame.World
             var filter = go.AddComponent<MeshFilter>();
             filter.mesh = mesh;
             var renderer = go.AddComponent<MeshRenderer>();
+            renderer.material = LitMaterial(); // MeshRenderer مبني بالكود يبدأ بلا مادة
             renderer.material.color = theme.grassColor;
             var collider = go.AddComponent<MeshCollider>();
             collider.sharedMesh = mesh;
         }
+
+        private static Material LitMaterial() =>
+            new Material(Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard"));
 
         private static Color LerpColor(Color a, Color b, float t) =>
             new Color(a.r + (b.r - a.r) * t, a.g + (b.g - a.g) * t, a.b + (b.b - a.b) * t);
@@ -284,17 +326,13 @@ namespace SoulsGame.World
             ChapelBox(parent, "ChapelAltar", altarPosition, new Vector3(2.4f, 1.2f, 1.2f),
                 new Color(stone.r + 0.08f, stone.g + 0.06f, stone.b + 0.04f));
 
-            // سطح الماء: أسطوانة مفلطحة تطابق دائرة الحوض — لا زوايا مربع
-            // طافية فوق أرض جافة (بصري — بلا تصادم)
-            var water = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-            water.name = "MarshWater";
+            // سطح الماء: قرص يطابق دائرة الحوض وينفتح فوق سلم السرداب
+            // (بصري — بلا تصادم)
+            var water = new GameObject("MarshWater");
+            water.AddComponent<MeshFilter>().sharedMesh = GenerateMarshWaterMesh();
+            water.AddComponent<MeshRenderer>().material = LitMaterial();
             water.transform.position = new Vector3(c.x, WorldHeightmap.MarshWaterY, c.z);
-            // مقياس الأسطوانة: القطر = نصف القطر (المقياس نصف القطرين) — 70 يعطي قطر 70
-            water.transform.localScale = new Vector3(
-                WorldHeightmap.MarshRadius * 2f, 0.02f, WorldHeightmap.MarshRadius * 2f);
             GameBootstrap.Tint(water, new Color(0.25f, 0.4f, 0.42f));
-            var waterCollider = water.GetComponent<Collider>();
-            if (waterCollider != null) waterCollider.enabled = false;
             water.transform.SetParent(parent, true);
 
             // المواصفة: مستوى «شفاف» — إعداد URP Unlit شفاف حيث يتوفر الشيدر
@@ -462,8 +500,8 @@ namespace SoulsGame.World
                 GateCenter = new Vector3(120f, floorY + 2f, 121.5f),
                 GuardPositions = new[]
                 {
-                    new Vector3(116f, floorY + 1.1f, 119f),
-                    new Vector3(124f, floorY + 1.1f, 119f)
+                    new Vector3(109f, floorY + 1.1f, 119f),
+                    new Vector3(131f, floorY + 1.1f, 119f)
                 }
             };
         }

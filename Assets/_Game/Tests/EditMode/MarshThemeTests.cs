@@ -7,6 +7,16 @@ namespace SoulsGame.Tests
 {
     public class MarshThemeTests
     {
+        // الدرج جاف من أول نزلة تحت أرضية الكنيسة، لا من منتصفه.
+        [Test]
+        public void CryptStairs_AreDryFromTheFirstDrop()
+        {
+            var marsh = new GameObject("Bootstrap").AddComponent<Core.GameBootstrap>().Player.marsh;
+            float standing = WorldHeightmap.MarshFloorY + 1.1f;
+            Assert.IsTrue(marsh.Contains(new Vector3(120f, standing, 60f)), "الماء يبطئ");
+            Assert.IsFalse(marsh.Contains(new Vector3(120f, standing - 0.9f, 98f)), "الدرج ليس ماء");
+        }
+
         [Test]
         public void MarshZone_ContainsByPlanarDistance()
         {
