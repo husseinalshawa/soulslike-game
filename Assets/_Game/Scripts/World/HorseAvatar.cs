@@ -17,6 +17,8 @@ namespace SoulsGame.World
 
         public Vector2 MoveInput { get; set; }
         public bool HasRider { get; private set; }
+        public bool IsGrounded => controller != null && controller.enabled && controller.isGrounded;
+        public event System.Action Jumped; // للعرض: وثبة الحصان
 
         private CharacterController controller;
         private PlayerAvatar rider;
@@ -70,7 +72,10 @@ namespace SoulsGame.World
         public void Jump()
         {
             if (HasRider && controller != null && controller.isGrounded)
+            {
                 verticalVelocity = JumpVelocity;
+                Jumped?.Invoke();
+            }
         }
 
         private void Update()

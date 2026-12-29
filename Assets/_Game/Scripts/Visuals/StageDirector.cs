@@ -45,6 +45,7 @@ namespace SoulsGame.Visuals
         {
             Fx.Create(catalog);
             PlayerDriver.Attach(catalog, game.Player, game.PlayerEffects);
+            HorseDriver.Attach(catalog, game.Horse);
             for (int i = 0; i < game.AllEnemies.Length; i++) EnemyDriver.Attach(catalog, game.AllEnemies[i], i);
             foreach (var boss in game.Loop.AllBosses()) BossDriver.Attach(catalog, boss);
             if (game.Loop.npcs != null)
@@ -56,6 +57,7 @@ namespace SoulsGame.Visuals
             ProjectileAvatar.Spawned += OnPlayerShot;
             BossProjectile.Spawned += OnBossShot;
 
+            Keepsakes.Install(game, catalog, ArtLibrary.Load());
             LightGraces();
             for (int i = 0; i < GameBootstrap.BossGrounds.Length; i++) BuildArena(i);
             BuildFog();

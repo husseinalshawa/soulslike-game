@@ -55,38 +55,38 @@ MonoBehaviour:
     footY: -0.13735199
     humanoid: 0
     moves:
-    - id: Attack.001
-      clip: {fileID: 3680201527246846624, guid: 0d635faddabd43e499fa031640af8a4e, type: 3}
-      strikeStart: 0.25925925
-      strikeEnd: 0.2888889
-    - id: Attack.000
-      clip: {fileID: -377511959631028302, guid: 0d635faddabd43e499fa031640af8a4e, type: 3}
-      strikeStart: 0.5208334
-      strikeEnd: 0.59027785
-    - id: Walk
-      clip: {fileID: 8349542763059015795, guid: 0d635faddabd43e499fa031640af8a4e, type: 3}
-      strikeStart: 0
-      strikeEnd: 1.6666667
-    - id: Run
-      clip: {fileID: -7551964380084998518, guid: 0d635faddabd43e499fa031640af8a4e, type: 3}
-      strikeStart: 0.54814816
-      strikeEnd: 0.6666667
     - id: Idle.001
       clip: {fileID: 4106399916549189888, guid: 0d635faddabd43e499fa031640af8a4e, type: 3}
       strikeStart: 2.4583333
       strikeEnd: 2.9166667
+    - id: Attack.001
+      clip: {fileID: 3680201527246846624, guid: 0d635faddabd43e499fa031640af8a4e, type: 3}
+      strikeStart: 0.25925925
+      strikeEnd: 0.2888889
+    - id: Run
+      clip: {fileID: -7551964380084998518, guid: 0d635faddabd43e499fa031640af8a4e, type: 3}
+      strikeStart: 0.54814816
+      strikeEnd: 0.6666667
     - id: Idle.000
       clip: {fileID: -1364958801831451594, guid: 0d635faddabd43e499fa031640af8a4e, type: 3}
       strikeStart: 2.5
       strikeEnd: 2.875
-    - id: Die
-      clip: {fileID: 6059336001588132254, guid: 0d635faddabd43e499fa031640af8a4e, type: 3}
-      strikeStart: 1.3425927
-      strikeEnd: 1.5046297
     - id: Attack.002
       clip: {fileID: 5702659241440815421, guid: 0d635faddabd43e499fa031640af8a4e, type: 3}
       strikeStart: 0.25925925
       strikeEnd: 0.2888889
+    - id: Walk
+      clip: {fileID: 8349542763059015795, guid: 0d635faddabd43e499fa031640af8a4e, type: 3}
+      strikeStart: 0
+      strikeEnd: 1.6666667
+    - id: Die
+      clip: {fileID: 6059336001588132254, guid: 0d635faddabd43e499fa031640af8a4e, type: 3}
+      strikeStart: 1.3425927
+      strikeEnd: 1.5046297
+    - id: Attack.000
+      clip: {fileID: -377511959631028302, guid: 0d635faddabd43e499fa031640af8a4e, type: 3}
+      strikeStart: 0.5208334
+      strikeEnd: 0.59027785
   - id: Treant
     prefab: {fileID: 919132149155446097, guid: 9ab746df4c14fb947b8ba1fba9f1db5c, type: 3}
     height: 30.062737
@@ -97,10 +97,6 @@ MonoBehaviour:
       clip: {fileID: 8349542763059015795, guid: 9ab746df4c14fb947b8ba1fba9f1db5c, type: 3}
       strikeStart: 0.42962965
       strikeEnd: 0.6666667
-    - id: Stand
-      clip: {fileID: -4032558703003846388, guid: 9ab746df4c14fb947b8ba1fba9f1db5c, type: 3}
-      strikeStart: 0
-      strikeEnd: 0.011111111
     - id: Dying
       clip: {fileID: -2181770804931545135, guid: 9ab746df4c14fb947b8ba1fba9f1db5c, type: 3}
       strikeStart: 0.725926
@@ -113,31 +109,97 @@ MonoBehaviour:
       clip: {fileID: 4723146814002874508, guid: 9ab746df4c14fb947b8ba1fba9f1db5c, type: 3}
       strikeStart: 0.4
       strikeEnd: 0.45555556
+    - id: Stand
+      clip: {fileID: -4032558703003846388, guid: 9ab746df4c14fb947b8ba1fba9f1db5c, type: 3}
+      strikeStart: 0
+      strikeEnd: 0.011111111
     - id: Idle
       clip: {fileID: -8945691123924629249, guid: 9ab746df4c14fb947b8ba1fba9f1db5c, type: 3}
       strikeStart: 3.254074
       strikeEnd: 3.6077778
+  - id: Horse
+    prefab: {fileID: 919132149155446097, guid: 398f712cd1509784b91312aa44c2e8d6, type: 3}
+    height: 1.9297086
+    footY: -0.0017393827
+    humanoid: 0
+    moves:
+    - id: Walk
+      clip: {fileID: -7905224425937984524, guid: 398f712cd1509784b91312aa44c2e8d6, type: 3}
+      strikeStart: 0.42000002
+      strikeEnd: 0.6
+    - id: Rear
+      clip: {fileID: 5411817671982576675, guid: 398f712cd1509784b91312aa44c2e8d6, type: 3}
+      strikeStart: 0.49000004
+      strikeEnd: 0.70000005
+    - id: Idle
+      clip: {fileID: 8739523910982552595, guid: 398f712cd1509784b91312aa44c2e8d6, type: 3}
+      strikeStart: 1.4
+      strikeEnd: 2
+    - id: Jump
+      clip: {fileID: -4815282799454527232, guid: 398f712cd1509784b91312aa44c2e8d6, type: 3}
+      strikeStart: 0.30333334
+      strikeEnd: 0.43333337
+    - id: Run_Gallop
+      clip: {fileID: -5767745032819083652, guid: 398f712cd1509784b91312aa44c2e8d6, type: 3}
+      strikeStart: 0.28000003
+      strikeEnd: 0.40000004
+    - id: Run_Trot
+      clip: {fileID: 1622788076132782654, guid: 398f712cd1509784b91312aa44c2e8d6, type: 3}
+      strikeStart: 0.28000003
+      strikeEnd: 0.40000004
   humanMoves:
-  - id: PickUp_Table
-    clip: {fileID: 3814735125948229799, guid: 20aa98f660bb95b4cbd79da76a80c9b5, type: 3}
-    strikeStart: 0.037037037
-    strikeEnd: 0.22222224
-  - id: Spell_Simple_Enter
-    clip: {fileID: 3315090126066932777, guid: 20aa98f660bb95b4cbd79da76a80c9b5, type: 3}
-    strikeStart: 0.029629631
-    strikeEnd: 0.4088889
   - id: Sitting_Idle_Loop
     clip: {fileID: 5153826983400879093, guid: 20aa98f660bb95b4cbd79da76a80c9b5, type: 3}
     strikeStart: 1.0555556
     strikeEnd: 1.5925927
-  - id: Punch_Jab
-    clip: {fileID: 7947417338564511749, guid: 20aa98f660bb95b4cbd79da76a80c9b5, type: 3}
-    strikeStart: 0.13481483
-    strikeEnd: 0.20222224
+  - id: Hit_Chest
+    clip: {fileID: -8329453844697678848, guid: 20aa98f660bb95b4cbd79da76a80c9b5, type: 3}
+    strikeStart: 0.0148148155
+    strikeEnd: 0.08148149
   - id: Idle_Loop
     clip: {fileID: 7722329189416762212, guid: 20aa98f660bb95b4cbd79da76a80c9b5, type: 3}
     strikeStart: 0.75000006
     strikeEnd: 1.1944445
+  - id: Death01
+    clip: {fileID: -230658281027852313, guid: 20aa98f660bb95b4cbd79da76a80c9b5, type: 3}
+    strikeStart: 0.9333334
+    strikeEnd: 1.2
+  - id: Idle_Talking_Loop
+    clip: {fileID: -1889629844812160907, guid: 20aa98f660bb95b4cbd79da76a80c9b5, type: 3}
+    strikeStart: 0.4562963
+    strikeEnd: 0.5214815
+  - id: Walk_Formal_Loop
+    clip: {fileID: -8563523432243596526, guid: 20aa98f660bb95b4cbd79da76a80c9b5, type: 3}
+    strikeStart: 1.0518519
+    strikeEnd: 1.3333334
+  - id: Hit_Head
+    clip: {fileID: -284150613467886740, guid: 20aa98f660bb95b4cbd79da76a80c9b5, type: 3}
+    strikeStart: 0.024074076
+    strikeEnd: 0.0962963
+  - id: Spell_Simple_Exit
+    clip: {fileID: 2810446642369380901, guid: 20aa98f660bb95b4cbd79da76a80c9b5, type: 3}
+    strikeStart: 0.11555556
+    strikeEnd: 0.4044445
+  - id: Spell_Simple_Shoot
+    clip: {fileID: 550157525795382497, guid: 20aa98f660bb95b4cbd79da76a80c9b5, type: 3}
+    strikeStart: 0.016666668
+    strikeEnd: 0.12777779
+  - id: Jog_Fwd_Loop
+    clip: {fileID: -3834710227080905596, guid: 20aa98f660bb95b4cbd79da76a80c9b5, type: 3}
+    strikeStart: 0.031111114
+    strikeEnd: 0.23851854
+  - id: Roll
+    clip: {fileID: -2341027594253812581, guid: 20aa98f660bb95b4cbd79da76a80c9b5, type: 3}
+    strikeStart: 0.016296297
+    strikeEnd: 0.09777778
+  - id: Sword_Idle
+    clip: {fileID: -6998457127780096000, guid: 20aa98f660bb95b4cbd79da76a80c9b5, type: 3}
+    strikeStart: 0.9444445
+    strikeEnd: 1.2777778
+  - id: Walk_Loop
+    clip: {fileID: -2574062485430094906, guid: 20aa98f660bb95b4cbd79da76a80c9b5, type: 3}
+    strikeStart: 0.118518524
+    strikeEnd: 0.5037037
   - id: Sword_Attack
     clip: {fileID: 3204866565866652087, guid: 20aa98f660bb95b4cbd79da76a80c9b5, type: 3}
     strikeStart: 0.34074077
@@ -146,162 +208,130 @@ MonoBehaviour:
     clip: {fileID: 1094607713326964426, guid: 20aa98f660bb95b4cbd79da76a80c9b5, type: 3}
     strikeStart: 0.16666667
     strikeEnd: 0.26666668
-  - id: Idle_Talking_Loop
-    clip: {fileID: -1889629844812160907, guid: 20aa98f660bb95b4cbd79da76a80c9b5, type: 3}
-    strikeStart: 0.4562963
-    strikeEnd: 0.5214815
-  - id: Spell_Simple_Exit
-    clip: {fileID: 2810446642369380901, guid: 20aa98f660bb95b4cbd79da76a80c9b5, type: 3}
-    strikeStart: 0.11555556
-    strikeEnd: 0.4044445
-  - id: Death01
-    clip: {fileID: -230658281027852313, guid: 20aa98f660bb95b4cbd79da76a80c9b5, type: 3}
-    strikeStart: 0.9333334
-    strikeEnd: 1.2
-  - id: Spell_Simple_Shoot
-    clip: {fileID: 550157525795382497, guid: 20aa98f660bb95b4cbd79da76a80c9b5, type: 3}
-    strikeStart: 0.016666668
-    strikeEnd: 0.12777779
-  - id: Hit_Chest
-    clip: {fileID: -8329453844697678848, guid: 20aa98f660bb95b4cbd79da76a80c9b5, type: 3}
-    strikeStart: 0.0148148155
-    strikeEnd: 0.08148149
-  - id: Hit_Head
-    clip: {fileID: -284150613467886740, guid: 20aa98f660bb95b4cbd79da76a80c9b5, type: 3}
-    strikeStart: 0.024074076
-    strikeEnd: 0.0962963
-  - id: Fixing_Kneeling
-    clip: {fileID: -5336638754291784165, guid: 20aa98f660bb95b4cbd79da76a80c9b5, type: 3}
-    strikeStart: 4.3333335
-    strikeEnd: 4.6800003
-  - id: Walk_Formal_Loop
-    clip: {fileID: -8563523432243596526, guid: 20aa98f660bb95b4cbd79da76a80c9b5, type: 3}
-    strikeStart: 1.0518519
-    strikeEnd: 1.3333334
-  - id: Roll
-    clip: {fileID: -2341027594253812581, guid: 20aa98f660bb95b4cbd79da76a80c9b5, type: 3}
-    strikeStart: 0.016296297
-    strikeEnd: 0.09777778
+  - id: Punch_Jab
+    clip: {fileID: 7947417338564511749, guid: 20aa98f660bb95b4cbd79da76a80c9b5, type: 3}
+    strikeStart: 0.13481483
+    strikeEnd: 0.20222224
   - id: Interact
     clip: {fileID: 1701519168366769839, guid: 20aa98f660bb95b4cbd79da76a80c9b5, type: 3}
     strikeStart: 0.022222223
     strikeEnd: 1.0888889
-  - id: Jog_Fwd_Loop
-    clip: {fileID: -3834710227080905596, guid: 20aa98f660bb95b4cbd79da76a80c9b5, type: 3}
-    strikeStart: 0.031111114
-    strikeEnd: 0.23851854
-  - id: Walk_Loop
-    clip: {fileID: -2574062485430094906, guid: 20aa98f660bb95b4cbd79da76a80c9b5, type: 3}
-    strikeStart: 0.118518524
-    strikeEnd: 0.5037037
+  - id: Fixing_Kneeling
+    clip: {fileID: -5336638754291784165, guid: 20aa98f660bb95b4cbd79da76a80c9b5, type: 3}
+    strikeStart: 4.3333335
+    strikeEnd: 4.6800003
   - id: Sprint_Loop
     clip: {fileID: -8149517813294092453, guid: 20aa98f660bb95b4cbd79da76a80c9b5, type: 3}
     strikeStart: 0.34074074
     strikeEnd: 0.51111114
-  - id: Sword_Idle
-    clip: {fileID: -6998457127780096000, guid: 20aa98f660bb95b4cbd79da76a80c9b5, type: 3}
-    strikeStart: 0.9444445
-    strikeEnd: 1.2777778
-  - id: OverhandThrow
-    clip: {fileID: 2459399059993892034, guid: 85e7312f2479e004088842dbf8b54de3, type: 3}
-    strikeStart: 0.32592595
-    strikeEnd: 0.4
-  - id: Melee_Hook
-    clip: {fileID: -6223514587780964034, guid: 85e7312f2479e004088842dbf8b54de3, type: 3}
-    strikeStart: 0.23333335
-    strikeEnd: 0.26444447
-  - id: Zombie_Idle_Loop
-    clip: {fileID: 981768464647567767, guid: 85e7312f2479e004088842dbf8b54de3, type: 3}
-    strikeStart: 0.10370371
-    strikeEnd: 0.60740745
-  - id: Sword_Regular_B
-    clip: {fileID: -8608144336197457821, guid: 85e7312f2479e004088842dbf8b54de3, type: 3}
-    strikeStart: 0.20740741
-    strikeEnd: 0.28444445
-  - id: Sword_Regular_A_Rec
-    clip: {fileID: 520875437616987447, guid: 85e7312f2479e004088842dbf8b54de3, type: 3}
-    strikeStart: 0.19333334
-    strikeEnd: 0.51555556
+  - id: Spell_Simple_Enter
+    clip: {fileID: 3315090126066932777, guid: 20aa98f660bb95b4cbd79da76a80c9b5, type: 3}
+    strikeStart: 0.029629631
+    strikeEnd: 0.4088889
+  - id: PickUp_Table
+    clip: {fileID: 3814735125948229799, guid: 20aa98f660bb95b4cbd79da76a80c9b5, type: 3}
+    strikeStart: 0.037037037
+    strikeEnd: 0.22222224
   - id: Idle_FoldArms_Loop
     clip: {fileID: 6756233553221364717, guid: 85e7312f2479e004088842dbf8b54de3, type: 3}
     strikeStart: 2.1944447
     strikeEnd: 2.5000002
-  - id: Idle_Shield_Loop
-    clip: {fileID: 3947109418977561820, guid: 85e7312f2479e004088842dbf8b54de3, type: 3}
-    strikeStart: 0.72222227
-    strikeEnd: 1.1666667
-  - id: Sword_Regular_B_Rec
-    clip: {fileID: -3643565565006441482, guid: 85e7312f2479e004088842dbf8b54de3, type: 3}
-    strikeStart: 0.057407413
-    strikeEnd: 0.8496297
-  - id: Shield_Dash_RM
-    clip: {fileID: 239406069302166211, guid: 85e7312f2479e004088842dbf8b54de3, type: 3}
-    strikeStart: 0.024444444
-    strikeEnd: 0.08555556
-  - id: Sword_Regular_C
-    clip: {fileID: 6926879671862455652, guid: 85e7312f2479e004088842dbf8b54de3, type: 3}
-    strikeStart: 0.6
-    strikeEnd: 0.6666667
-  - id: NinjaJump_Idle_Loop
-    clip: {fileID: -6480155616347613069, guid: 85e7312f2479e004088842dbf8b54de3, type: 3}
-    strikeStart: 1.3333334
-    strikeEnd: 2
-  - id: Hit_Knockback
-    clip: {fileID: -3141985601088299052, guid: 85e7312f2479e004088842dbf8b54de3, type: 3}
-    strikeStart: 0.15740742
-    strikeEnd: 0.25925928
-  - id: NinjaJump_Land
-    clip: {fileID: 4966461792800281558, guid: 85e7312f2479e004088842dbf8b54de3, type: 3}
-    strikeStart: 0.02814815
-    strikeEnd: 0.1125926
-  - id: Zombie_Walk_Fwd_Loop
-    clip: {fileID: 1163720826624171453, guid: 85e7312f2479e004088842dbf8b54de3, type: 3}
-    strikeStart: 0.16296297
-    strikeEnd: 0.32592595
-  - id: Sword_Block
-    clip: {fileID: 556400680807755030, guid: 85e7312f2479e004088842dbf8b54de3, type: 3}
-    strikeStart: 0.06851852
-    strikeEnd: 0.10962963
-  - id: Sword_Regular_Combo
-    clip: {fileID: -5057426514460065828, guid: 85e7312f2479e004088842dbf8b54de3, type: 3}
-    strikeStart: 1.5000001
-    strikeEnd: 1.5666668
-  - id: Consume
-    clip: {fileID: 4227672768950329193, guid: 85e7312f2479e004088842dbf8b54de3, type: 3}
-    strikeStart: 0.059259262
-    strikeEnd: 0.34074074
-  - id: Sword_Dash_RM
-    clip: {fileID: 1302547661553217724, guid: 85e7312f2479e004088842dbf8b54de3, type: 3}
-    strikeStart: 0.27851853
-    strikeEnd: 0.36555555
-  - id: LayToIdle
-    clip: {fileID: -8717999458707680304, guid: 85e7312f2479e004088842dbf8b54de3, type: 3}
-    strikeStart: 0.51111114
-    strikeEnd: 0.9370371
-  - id: Idle_Lantern_Loop
-    clip: {fileID: 705364259615331474, guid: 85e7312f2479e004088842dbf8b54de3, type: 3}
-    strikeStart: 1.7222223
-    strikeEnd: 2.0555558
-  - id: Zombie_Scratch
-    clip: {fileID: 480935887683019495, guid: 85e7312f2479e004088842dbf8b54de3, type: 3}
-    strikeStart: 0.52000004
-    strikeEnd: 0.66
-  - id: NinjaJump_Start
-    clip: {fileID: 4260623253841504330, guid: 85e7312f2479e004088842dbf8b54de3, type: 3}
-    strikeStart: 0
-    strikeEnd: 0.032222223
-  - id: Sword_Regular_A
-    clip: {fileID: -6525847965483623856, guid: 85e7312f2479e004088842dbf8b54de3, type: 3}
-    strikeStart: 0.18296298
-    strikeEnd: 0.26962966
-  - id: TreeChopping_Loop
-    clip: {fileID: -1990096592572929601, guid: 85e7312f2479e004088842dbf8b54de3, type: 3}
-    strikeStart: 0.08592593
-    strikeEnd: 0.16111112
+  - id: Sword_Regular_A_Rec
+    clip: {fileID: 520875437616987447, guid: 85e7312f2479e004088842dbf8b54de3, type: 3}
+    strikeStart: 0.19333334
+    strikeEnd: 0.51555556
+  - id: Sword_Regular_B
+    clip: {fileID: -8608144336197457821, guid: 85e7312f2479e004088842dbf8b54de3, type: 3}
+    strikeStart: 0.20740741
+    strikeEnd: 0.28444445
   - id: Shield_OneShot
     clip: {fileID: -7583498949256178849, guid: 85e7312f2479e004088842dbf8b54de3, type: 3}
     strikeStart: 0.02777778
     strikeEnd: 0.11111112
+  - id: TreeChopping_Loop
+    clip: {fileID: -1990096592572929601, guid: 85e7312f2479e004088842dbf8b54de3, type: 3}
+    strikeStart: 0.08592593
+    strikeEnd: 0.16111112
+  - id: Zombie_Walk_Fwd_Loop
+    clip: {fileID: 1163720826624171453, guid: 85e7312f2479e004088842dbf8b54de3, type: 3}
+    strikeStart: 0.16296297
+    strikeEnd: 0.32592595
+  - id: NinjaJump_Land
+    clip: {fileID: 4966461792800281558, guid: 85e7312f2479e004088842dbf8b54de3, type: 3}
+    strikeStart: 0.02814815
+    strikeEnd: 0.1125926
+  - id: Hit_Knockback
+    clip: {fileID: -3141985601088299052, guid: 85e7312f2479e004088842dbf8b54de3, type: 3}
+    strikeStart: 0.15740742
+    strikeEnd: 0.25925928
+  - id: Shield_Dash_RM
+    clip: {fileID: 239406069302166211, guid: 85e7312f2479e004088842dbf8b54de3, type: 3}
+    strikeStart: 0.024444444
+    strikeEnd: 0.08555556
+  - id: Sword_Regular_B_Rec
+    clip: {fileID: -3643565565006441482, guid: 85e7312f2479e004088842dbf8b54de3, type: 3}
+    strikeStart: 0.057407413
+    strikeEnd: 0.8496297
+  - id: Zombie_Idle_Loop
+    clip: {fileID: 981768464647567767, guid: 85e7312f2479e004088842dbf8b54de3, type: 3}
+    strikeStart: 0.10370371
+    strikeEnd: 0.60740745
+  - id: OverhandThrow
+    clip: {fileID: 2459399059993892034, guid: 85e7312f2479e004088842dbf8b54de3, type: 3}
+    strikeStart: 0.32592595
+    strikeEnd: 0.4
+  - id: NinjaJump_Idle_Loop
+    clip: {fileID: -6480155616347613069, guid: 85e7312f2479e004088842dbf8b54de3, type: 3}
+    strikeStart: 1.3333334
+    strikeEnd: 2
+  - id: Sword_Regular_C
+    clip: {fileID: 6926879671862455652, guid: 85e7312f2479e004088842dbf8b54de3, type: 3}
+    strikeStart: 0.6
+    strikeEnd: 0.6666667
+  - id: Sword_Regular_A
+    clip: {fileID: -6525847965483623856, guid: 85e7312f2479e004088842dbf8b54de3, type: 3}
+    strikeStart: 0.18296298
+    strikeEnd: 0.26962966
+  - id: NinjaJump_Start
+    clip: {fileID: 4260623253841504330, guid: 85e7312f2479e004088842dbf8b54de3, type: 3}
+    strikeStart: 0
+    strikeEnd: 0.032222223
+  - id: Zombie_Scratch
+    clip: {fileID: 480935887683019495, guid: 85e7312f2479e004088842dbf8b54de3, type: 3}
+    strikeStart: 0.52000004
+    strikeEnd: 0.66
+  - id: Idle_Lantern_Loop
+    clip: {fileID: 705364259615331474, guid: 85e7312f2479e004088842dbf8b54de3, type: 3}
+    strikeStart: 1.7222223
+    strikeEnd: 2.0555558
+  - id: LayToIdle
+    clip: {fileID: -8717999458707680304, guid: 85e7312f2479e004088842dbf8b54de3, type: 3}
+    strikeStart: 0.51111114
+    strikeEnd: 0.9370371
+  - id: Sword_Dash_RM
+    clip: {fileID: 1302547661553217724, guid: 85e7312f2479e004088842dbf8b54de3, type: 3}
+    strikeStart: 0.27851853
+    strikeEnd: 0.36555555
+  - id: Consume
+    clip: {fileID: 4227672768950329193, guid: 85e7312f2479e004088842dbf8b54de3, type: 3}
+    strikeStart: 0.059259262
+    strikeEnd: 0.34074074
+  - id: Sword_Regular_Combo
+    clip: {fileID: -5057426514460065828, guid: 85e7312f2479e004088842dbf8b54de3, type: 3}
+    strikeStart: 1.5000001
+    strikeEnd: 1.5666668
+  - id: Sword_Block
+    clip: {fileID: 556400680807755030, guid: 85e7312f2479e004088842dbf8b54de3, type: 3}
+    strikeStart: 0.06851852
+    strikeEnd: 0.10962963
+  - id: Idle_Shield_Loop
+    clip: {fileID: 3947109418977561820, guid: 85e7312f2479e004088842dbf8b54de3, type: 3}
+    strikeStart: 0.72222227
+    strikeEnd: 1.1666667
+  - id: Melee_Hook
+    clip: {fileID: -6223514587780964034, guid: 85e7312f2479e004088842dbf8b54de3, type: 3}
+    strikeStart: 0.23333335
+    strikeEnd: 0.26444447
   weapons:
   - id: BattleAxe
     prefab: {fileID: 919132149155446097, guid: 4e007dff6191d2a459aa807fa0284af1, type: 3}
@@ -395,8 +425,14 @@ MonoBehaviour:
     material: {fileID: 2100000, guid: 931f2d55b72ed694e800f6c5ea092ac9, type: 2}
   - id: Leaves
     material: {fileID: 2100000, guid: b9ab9119afe4e8c4a860bc8b7e29ba8e, type: 2}
+  - id: Horse
+    material: {fileID: 2100000, guid: b3062e9df26744d428057da511008657, type: 2}
+  - id: HorseHair
+    material: {fileID: 2100000, guid: c4716ee7fd4954040931fee5d6cd6c6e, type: 2}
   - id: FxSoft
     material: {fileID: 2100000, guid: d8217448b88b8604184bc75dede89d1f, type: 2}
+  - id: FxBolt
+    material: {fileID: 2100000, guid: 34602c5fe25ca854ab9d4a3eb802f4f5, type: 2}
   - id: FxSpark
     material: {fileID: 2100000, guid: efae63c762e931f43a09d3bd23c8b8e8, type: 2}
   - id: FxRing

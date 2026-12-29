@@ -110,7 +110,7 @@ namespace SoulsGame.Visuals
                 // الضوء أعلى قليلاً من القرص كي لا تصير الظلال خطوطاً لا نهائية
                 sun.transform.rotation = Quaternion.LookRotation(Quaternion.Euler(-Mathf.Max(34f, m.elevation + 10f), m.azimuth, 0f) * Vector3.back);
                 sun.color = Color.Lerp(m.light, new Color(0.75f, 0.85f, 1f), Mathf.Clamp01(flash));
-                sun.intensity = m.lightPower * (1f - veil * 0.8f) + flash * 2.2f;
+                sun.intensity = m.lightPower * (1f - veil * 0.8f) + flash * 3.4f;
             }
             RenderSettings.fog = true;
             RenderSettings.fogColor = Color.Lerp(m.horizon, Color.white, flash * 0.12f);
@@ -144,14 +144,67 @@ namespace SoulsGame.Visuals
         private void Lightning(float power, float dt)
         {
             flash = Mathf.Max(0f, flash - dt * 3.2f);
+            if (bolts != null)
+                foreach (var b in bolts)
+                {
+                    b.enabled = flash > 0.35f && b.positionCount > 2;
+                    float k = Mathf.InverseLerp(0.35f, 0.8f, flash) * 9f;
+                    b.startColor = b.endColor = new Color(0.75f, 0.88f, 1f, Mathf.Clamp01(k));
+                }
             if (power < 0.5f) return;
             nextBolt -= dt;
             if (nextBolt > 0f) return;
             // ومضة مزدوجة ثم صمت
             bool again = flash < 0.05f && Random.value < 0.6f;
-            flash = Random.Range(0.6f, 1f);
+            Strike();
             nextBolt = again ? 0.16f : Random.Range(5f, 14f);
-            boltDir = Quaternion.Euler(-Random.Range(12f, 40f), Random.Range(0f, 360f), 0f) * Vector3.forward;
+        }
+
+        // صاعقة مرئية على الأفق مع ومضة السماء
+        public void Strike()
+        {
+            flash = Random.Range(0.75f, 1f);
+            var cam = Camera.main;
+            // أغلبها أمام اللاعب: الصاعقة خلفه لا يراها أحد
+            float yaw = (cam != null ? cam.transform.eulerAngles.y : 0f) + Random.Range(-42f, 42f);
+            boltDir = Quaternion.Euler(-Random.Range(12f, 30f), yaw, 0f) * Vector3.forward;
+            if (bolts == null || cam == null) return;
+            Vector3 foot = cam.transform.position + Quaternion.Euler(0f, yaw, 0f) * Vector3.forward * Random.Range(60f, 90f);
+            foot.y = 0f;
+            Vector3 top = foot + new Vector3(Random.Range(-16f, 16f), 58f, Random.Range(-16f, 16f));
+            Fork(bolts[0], top, foot, 18, 3.6f, 0.9f);
+            for (int i = 1; i < bolts.Length; i++)
+            {
+                Vector3 from = bolts[0].GetPosition(Random.Range(5, 12));
+                Fork(bolts[i], from, from + new Vector3(Random.Range(-20f, 20f), Random.Range(-26f, -12f), Random.Range(-8f, 8f)), 9, 2.2f, 0.4f);
+            }
+        }
+
+        private static void Fork(LineRenderer line, Vector3 a, Vector3 b, int count, float jag, float width)
+        {
+            line.positionCount = count;
+            for (int i = 0; i < count; i++)
+            {
+                float t = i / (count - 1f);
+                line.SetPosition(i, Vector3.Lerp(a, b, t) + (i == 0 || i == count - 1 ? Vector3.zero : Random.insideUnitSphere * jag));
+            }
+            line.widthMultiplier = width;
+        }
+
+        private LineRenderer[] bolts;
+
+        private void BuildBolts(Material mat)
+        {
+            bolts = new LineRenderer[4];
+            for (int i = 0; i < bolts.Length; i++)
+            {
+                var l = new GameObject("Bolt").AddComponent<LineRenderer>();
+                l.transform.SetParent(transform, false);
+                l.sharedMaterial = mat; l.useWorldSpace = true; l.textureMode = LineTextureMode.Stretch;
+                l.shadowCastingMode = ShadowCastingMode.Off; l.receiveShadows = false; l.enabled = false;
+                l.widthCurve = AnimationCurve.Linear(0f, 1f, 1f, i == 0 ? 0.6f : 0.1f);
+                bolts[i] = l;
+            }
         }
 
         public static bool Indoors(Vector3 p) => GroundMap.InCave(p.x, p.z);
@@ -161,6 +214,7 @@ namespace SoulsGame.Visuals
             var catalog = CharacterCatalog.Load();
             var mat = catalog != null ? catalog.FindMaterial("FxSoft") : null;
             if (mat == null) return;
+            BuildBolts(catalog.FindMaterial("FxBolt") ?? mat);
             rain = Particles("Rain", mat, 2600);
             var main = rain.main;
             main.startLifetime = 0.62f; main.startSpeed = 0f; main.startSize = new ParticleSystem.MinMaxCurve(0.012f, 0.022f);

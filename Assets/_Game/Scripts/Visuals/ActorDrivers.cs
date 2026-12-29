@@ -60,11 +60,12 @@ namespace SoulsGame.Visuals
             if (Dead) TickDeath(dt);
             else TickAlive(dt);
             body.Tick(dt, Facing);
-            Footsteps(dt);
+            if (Treads) Footsteps(dt);
         }
 
         protected abstract void TickAlive(float dt);
         protected virtual float CorpseSeconds => 3.2f;
+        protected virtual bool Treads => true;
 
         protected void Die(CharacterCatalog.Move clip, float seconds)
         {
@@ -253,6 +254,20 @@ namespace SoulsGame.Visuals
             strikeLeft = t.windup + t.active;
             recoverSeconds = t.recovery;
             body.Clips.Strike(move, t.windup, t.active, recoverMove != null ? 0.12f : t.recovery, 0.07f);
+        }
+
+        // راكباً: الحوافر وحدها تثير الغبار، والجسد يلتصق بالسرج بعد حركته
+        protected override bool Treads => !player.IsRiding;
+        private HorseDriver mount;
+        private RiderPose saddle;
+
+        protected override void LateUpdate()
+        {
+            base.LateUpdate();
+            if (body == null || !player.IsRiding || Dead || player.horse == null) return;
+            if (mount == null && !player.horse.TryGetComponent(out mount)) return;
+            saddle ??= new RiderPose(body);
+            saddle.Sit(mount);
         }
 
         // الهيكل لا يختفي رماداً عند موت اللاعب بسرعة — شاشة الموت تسبقه

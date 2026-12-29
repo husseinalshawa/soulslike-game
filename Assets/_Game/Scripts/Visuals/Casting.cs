@@ -33,6 +33,12 @@ namespace SoulsGame.Visuals
             tint = { ["Cloth"] = new Color(0.75f, 0.08f, 0.06f) }, accent = Fx.Soul, fleshy = true
         };
 
+        public static Look Steed(float height) => new Look
+        {
+            character = "Horse", height = height, parts = "",
+            tint = { ["Cloth"] = new Color(0.45f, 0.05f, 0.05f), ["Leather"] = Grey(0.42f) }, accent = Fx.Soul, fleshy = true
+        };
+
         public static Look Enemy(EnemyAvatar e, int index)
         {
             string n = e.name;

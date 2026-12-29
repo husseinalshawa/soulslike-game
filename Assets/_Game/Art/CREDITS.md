@@ -12,6 +12,7 @@ Models were re-rigged, re-proportioned, retopologised or re-exported in Blender,
 | Characters/Golem | https://opengameart.org/content/lava-golem | gavlig |
 | Characters/Goblin | https://opengameart.org/content/goblin-1 | CDmir (Čestmír Dammer) |
 | Characters/Treant | https://opengameart.org/content/forest-monster | CDmir (Čestmír Dammer); texture derived from textures by Rick Hoppmann |
+| Characters/Horse | https://opengameart.org/content/rigged-horse | Lyndon Daniels, skeleton submitted by ChadM (mesh and textures used; rig, tack and animations made for this project) |
 | Animations/Moves1 | https://opengameart.org/content/universal-animation-library | Quaternius |
 | Animations/Moves2 | https://opengameart.org/content/universal-animation-library-2 | Quaternius |
 | Weapons: Longsword, Greatsword, Cleaver, DragonFang, Moonlight, TwinGrave, Partisan | https://opengameart.org/content/3d-swords-pack | mehrasaur |

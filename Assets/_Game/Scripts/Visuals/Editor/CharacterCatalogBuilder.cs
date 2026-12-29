@@ -17,7 +17,7 @@ namespace SoulsGame.Visuals.EditorTools
         private const string Vfx = Art + "/Vfx";
         private const string CatalogPath = Art + "/Resources/CharacterCatalog.asset";
         private static readonly string[] Humans = { "Knight", "Skeleton", "Ghoul" };
-        private static readonly string[] Beasts = { "Golem", "Goblin", "Treant" };
+        private static readonly string[] Beasts = { "Golem", "Goblin", "Treant", "Horse" };
 
         private static List<CharacterCatalog.NamedMaterial> made;
 
@@ -314,8 +314,14 @@ namespace SoulsGame.Visuals.EditorTools
             var leaves = Make("Leaves", CharTex("Treant", "Leaves_diff.png"), CharTex("Treant", "Leaves_nor.png"), new Color(0.5f, 0.42f, 0.36f), 0f, 0.1f);
             leaves.SetFloat("_AlphaClip", 1f); leaves.SetFloat("_Cutoff", 0.35f); leaves.EnableKeyword("_ALPHATEST_ON"); TwoSided(leaves);
 
+            var coat = Make("Horse", CharTex("Horse", "Horse_diff.jpg"), CharTex("Horse", "Horse_nor.jpg"), new Color(0.27f, 0.26f, 0.3f), 0f, 0.42f);
+            coat.SetTexture("_OcclusionMap", CharTex("Horse", "Horse_ao.jpg")); coat.EnableKeyword("_OCCLUSIONMAP");
+            TwoSided(Make("HorseHair", CharTex("Horse", "HorseHair_diff.jpg"), CharTex("Horse", "HorseHair_nor.jpg"), new Color(0.17f, 0.16f, 0.19f), 0f, 0.35f));
+
             // مؤثرات: خامات مولّدة + مواد جسيمات إضافية/شفافة
             Particle("FxSoft", Paint("soft", 128, (x, y) => Mathf.Pow(Mathf.Clamp01(1f - Mathf.Sqrt(x * x + y * y)), 2f)), true);
+            Particle("FxBolt", Paint("bolt", 64, (x, y) => Mathf.Clamp01(Mathf.Exp(-y * y * 60f) + 0.25f * Mathf.Exp(-y * y * 7f) - 0.02f)), true);
+            made[made.Count - 1].material.SetColor("_BaseColor", new Color(5f, 6f, 8f));
             Particle("FxSpark", Paint("spark", 64, (x, y) => Mathf.Clamp01(1f - Mathf.Abs(x)) * Mathf.Pow(Mathf.Clamp01(1f - Mathf.Abs(y) * 4f), 2f)), true);
             Particle("FxRing", Paint("ring", 512, (x, y) =>
             {
