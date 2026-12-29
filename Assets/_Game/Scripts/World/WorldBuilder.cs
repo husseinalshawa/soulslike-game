@@ -285,8 +285,9 @@ namespace SoulsGame.World
             Vector3 room = CaveRoomCenter;
 
             // أرضية النفق والغرفة (مستوية على ارتفاع الفم)
-            Box("CaveFloor", new Vector3((mouth.x + room.x) * 0.5f, floorY - 0.5f, mouth.z), new Vector3(34f, 1f, 8f), theme.caveColor);
-            Box("CaveRoomFloor", new Vector3(room.x, floorY - 0.5f, room.z), new Vector3(14f, 1f, 14f), theme.caveColor);
+            // أعلى من التضاريس ومن بعضهما بسنتيمترات: لا تنازع رسم
+            Box("CaveFloor", new Vector3((mouth.x + room.x) * 0.5f, floorY - 0.46f, mouth.z), new Vector3(34f, 1f, 8f), theme.caveColor);
+            Box("CaveRoomFloor", new Vector3(room.x, floorY - 0.44f, room.z), new Vector3(14f, 1f, 14f), theme.caveColor);
             // جدران وسقف النفق
             Box("CaveWall_N", new Vector3((mouth.x + room.x) * 0.5f, floorY + 2f, mouth.z + 4.5f), new Vector3(34f, 4f, 1f), theme.caveColor);
             Box("CaveWall_S", new Vector3((mouth.x + room.x) * 0.5f, floorY + 2f, mouth.z - 4.5f), new Vector3(34f, 4f, 1f), theme.caveColor);

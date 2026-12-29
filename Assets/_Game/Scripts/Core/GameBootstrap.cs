@@ -749,7 +749,8 @@ namespace SoulsGame.Core
         private void BuildBossArea(float fy)
         {
             // غرفة البوس 22×22 شمال الساحة خلف الفتحة — كلها فوق هضبة الحصن
-            CreateBox("BossFloor", new Vector3(0f, fy - 0.5f, 31f), new Vector3(22f, 1f, 22f), new Color(0.22f, 0.2f, 0.26f));
+            // 4سم فوق سطح الهضبة: سطحان متطابقان يتنازعان الرسم فتومض الأرض
+            CreateBox("BossFloor", new Vector3(0f, fy - 0.46f, 31f), new Vector3(22f, 1f, 22f), new Color(0.22f, 0.2f, 0.26f));
             CreateBox("BossWall_N", new Vector3(0f, fy + 2f, 41.5f), new Vector3(24f, 4f, 1f), new Color(0.18f, 0.18f, 0.2f));
             CreateBox("BossWall_W", new Vector3(-10.5f, fy + 2f, 31f), new Vector3(1f, 4f, 22f), new Color(0.18f, 0.18f, 0.2f));
             CreateBox("BossWall_E", new Vector3(10.5f, fy + 2f, 31f), new Vector3(1f, 4f, 22f), new Color(0.18f, 0.18f, 0.2f));

@@ -105,8 +105,10 @@ public static partial class WebGame
         var p = bootstrap.Player;
         var t = p.transform.position;
         string locked = p.lockOn.CurrentTarget is UnityEngine.Component c ? c.gameObject.name : "";
+        Vector3 to = p.lockOn.CurrentTarget is UnityEngine.Component aim ? aim.transform.position - t : Vector3.zero;
+        to.y = 0f;
         return FormattableString.Invariant(
-            $"{{\"x\":{t.x:0.00},\"y\":{t.y:0.00},\"z\":{t.z:0.00},\"state\":\"{p.Brain.CurrentState}\",\"hp\":{p.Damageable.Health.Current:0},\"hpMax\":{p.Damageable.Health.Max:0},\"stamina\":{p.Stamina.Current:0},\"souls\":{p.Wallet.Current},\"locked\":\"{locked}\",\"riding\":{(p.IsRiding ? "true" : "false")},\"boss\":\"{bootstrap.Boss.Brain.CurrentState}\",\"bossHp\":{bootstrap.Boss.Damageable.Health.Current:0},\"echo\":\"{bootstrap.Echo.Brain.CurrentState}\",\"echoHp\":{bootstrap.Echo.Damageable.Health.Current:0},\"grounded\":{(p.GetComponent<CharacterController>().isGrounded ? "true" : "false")}}}");
+            $"{{\"gap\":{to.magnitude:0.00},\"aim\":{Vector3.Angle(p.transform.forward, to):0},\"x\":{t.x:0.00},\"y\":{t.y:0.00},\"z\":{t.z:0.00},\"state\":\"{p.Brain.CurrentState}\",\"hp\":{p.Damageable.Health.Current:0},\"hpMax\":{p.Damageable.Health.Max:0},\"stamina\":{p.Stamina.Current:0},\"souls\":{p.Wallet.Current},\"locked\":\"{locked}\",\"riding\":{(p.IsRiding ? "true" : "false")},\"boss\":\"{bootstrap.Boss.Brain.CurrentState}\",\"bossHp\":{bootstrap.Boss.Damageable.Health.Current:0},\"echo\":\"{bootstrap.Echo.Brain.CurrentState}\",\"echoHp\":{bootstrap.Echo.Damageable.Health.Current:0},\"grounded\":{(p.GetComponent<CharacterController>().isGrounded ? "true" : "false")}}}");
     }
 
     [JSExport]
