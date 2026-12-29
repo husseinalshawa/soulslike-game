@@ -54,17 +54,18 @@ const solid = rim => {
   return material;
 };
 class Batch {
-  constructor(geometry, rim) {
+  constructor(geometry, rim, bare) {
     this.geometry = geometry;
     this.rim = rim;
+    this.bare = bare; // مؤثرات: خامة بلا إضاءة ولا ظل
     this.free = [];
     this.count = 0;
     this.grow(256);
   }
   grow(size) {
-    const next = new THREE.InstancedMesh(this.geometry, solid(this.rim), size);
+    const next = new THREE.InstancedMesh(this.geometry, this.bare ?? solid(this.rim), size);
     next.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(size * 3).fill(1), 3);
-    next.castShadow = next.receiveShadow = true;
+    next.castShadow = next.receiveShadow = !this.bare;
     next.frustumCulled = false;
     if (this.mesh) {
       next.instanceMatrix.array.set(this.mesh.instanceMatrix.array);
@@ -93,6 +94,8 @@ const shapes = {
   Cylinder: new THREE.CylinderGeometry(0.5, 0.5, 2, 10),
 };
 const batches = Object.fromEntries(Object.entries(shapes).map(([k, g]) => [k, new Batch(g, k === 'Capsule' || k === 'Sphere')]));
+batches.Spark = new Batch(shapes.Cube, false, new THREE.MeshBasicMaterial());
+batches.Trail = new Batch(shapes.Cube, false, new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.4, depthWrite: false }));
 const things = new Map(); // id → { kind, slot } أو { mesh }
 const matrix = new THREE.Matrix4(), at = new THREE.Vector3();
 const tone = new THREE.Color(), hidden = new THREE.Matrix4().makeScale(0, 0, 0);
@@ -194,6 +197,7 @@ const glows = [0, 1, 2].map(() => { const l = new THREE.PointLight(0xffb060, 0, 
 
 const host = {
   create(id, kind, name) {
+    if (name.startsWith('Combat')) kind = name.slice(6); // CombatSpark / CombatTrail
     const thing = { kind };
     if (/^(Crypt|Wall_|BossWall_)/.test(name)) thing.lift = 1.8; // حجر يُقرأ أمامه المقاتل
     if (/Fog(Visual|Barrier)$/.test(name) || /^Grace_\d/.test(name)) {
@@ -259,7 +263,7 @@ const host = {
       return;
     }
     if (thing.lift) { r = Math.min(1, r * thing.lift); g = Math.min(1, g * thing.lift); b = Math.min(1, b * thing.lift); }
-    if (transparent && !thing.mesh) detach(id, thing);
+    if (transparent && !thing.mesh && thing.kind !== 'Trail') detach(id, thing);
     if (!thing.mesh) return batches[thing.kind].paint(thing.slot, paint(r, g, b));
     const material = thing.mesh.material;
     material.color.copy(material.vertexColors ? tone.set(0xffffff) : paint(r, g, b));
@@ -553,14 +557,14 @@ function wakeAudio() {
 function hiss(from, to, seconds, volume, delay = 0) {
   const s = audio.createBufferSource(), f = audio.createBiquadFilter(), g = audio.createGain(), t = audio.currentTime + delay;
   s.buffer = noise; f.type = 'bandpass'; f.Q.value = 1.1;
-  f.frequency.setValueAtTime(from, t); f.frequency.exponentialRampToValueAtTime(to, t + seconds);
+  f.frequency.setValueAtTime(from * pitch, t); f.frequency.exponentialRampToValueAtTime(to * pitch, t + seconds);
   g.gain.setValueAtTime(volume, t); g.gain.exponentialRampToValueAtTime(0.001, t + seconds);
   s.connect(f).connect(g).connect(audio.destination);
   s.start(t, Math.random()); s.stop(t + seconds);
 }
 function tonal(from, to, seconds, volume, type = 'sine', delay = 0) {
   const o = audio.createOscillator(), g = audio.createGain(), t = audio.currentTime + delay;
-  o.type = type; o.frequency.setValueAtTime(from, t); o.frequency.exponentialRampToValueAtTime(to, t + seconds);
+  o.type = type; o.frequency.setValueAtTime(from * pitch, t); o.frequency.exponentialRampToValueAtTime(to * pitch, t + seconds);
   g.gain.setValueAtTime(volume, t); g.gain.exponentialRampToValueAtTime(0.001, t + seconds);
   o.connect(g).connect(audio.destination);
   o.start(t); o.stop(t + seconds);
@@ -569,6 +573,9 @@ const bell = base => [1, 2.01, 2.76, 5.4].forEach((k, i) => tonal(base * k, base
 const sounds = {
   swing: () => hiss(900, 2600, 0.16, 0.16),
   heavy: () => hiss(420, 1500, 0.28, 0.26),
+  hitHeavy: () => { hiss(1900, 260, 0.2, 0.5); tonal(125, 38, 0.3, 0.6); },
+  crack: () => { hiss(4200, 700, 0.16, 0.4); tonal(520, 70, 0.4, 0.4, 'triangle', 0.02); },
+  kill: () => { hiss(1500, 160, 0.34, 0.5); tonal(105, 32, 0.5, 0.6); },
   hit: () => { hiss(2400, 500, 0.12, 0.4); tonal(170, 60, 0.16, 0.4); },
   hurt: () => { hiss(700, 200, 0.2, 0.4); tonal(120, 45, 0.28, 0.45); },
   block: () => { tonal(1250, 900, 0.22, 0.14, 'triangle'); hiss(3200, 1800, 0.1, 0.22); },
@@ -579,7 +586,13 @@ const sounds = {
   fell: () => { bell(98); bell(147); },
   death: () => { tonal(110, 41, 1.8, 0.4, 'sawtooth'); hiss(400, 90, 1.6, 0.25); },
 };
-function play(name) { if (audio && running) sounds[name]?.(); }
+// تفاوت طفيف في الطبقة كل مرة: الكومبو لا يبدو تسجيلاً مكرراً
+let pitch = 1;
+function play(name) {
+  if (!audio || !running) return;
+  pitch = name === 'bell' || name === 'fell' ? 1 : 0.93 + Math.random() * 0.14;
+  sounds[name]?.();
+}
 
 // ---------- القائمة ----------
 const keyRows = touchDevice
@@ -644,6 +657,9 @@ try {
   $('status').textContent = 'يُبنى العالم…';
   await new Promise(requestAnimationFrame);
   game.Boot();
+  const still = matchMedia('(prefers-reduced-motion: reduce)');
+  game.ReducedMotion(still.matches);
+  still.addEventListener?.('change', () => game.ReducedMotion(still.matches));
   for (const place of JSON.parse(game.Places())) {
     const b = document.createElement('button');
     b.type = 'button'; b.textContent = place.name;

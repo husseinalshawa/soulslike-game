@@ -6,6 +6,9 @@ namespace SoulsGame.Feel
 {
     public enum FigureAction { Idle, Windup, Strike, Recover, Block, Dodge, Cast, Stagger, Dead }
 
+    // شكل القوس: ضربات الكومبو الثلاث والثقيلة؛ Default للأعداء والمهارات.
+    public enum SwingStyle { Default, Slash, Backhand, Overhead, Heavy }
+
     // وضعيات الهيئة: زوايا الذراع والسلاح وميل الجسد لكل فعل، وسرعة الانتقال إليها.
     // منطق خالص يترجم حالات العقول الأربعة — الهيئة لا تقرر شيئاً في القتال.
     public struct FigurePose
@@ -14,7 +17,51 @@ namespace SoulsGame.Feel
         public float ArmYaw;
         public float BladePitch; // موجب = النصل يرتفع عن امتداد الساعد
         public float Lean;       // موجب = الجسد يميل للأمام
+        public float Twist;      // التفاف الجذع مع الضربة، موجب = يميناً
         public float Sharpness;  // سرعة الالتحاق بالوضعية (1/ث)
+
+        // يمين→يسار، ثم رجوع يسار→يمين، ثم هوية من الأعلى — والخناجر تعيد الدورة.
+        public static SwingStyle ComboSwing(int comboIndex) =>
+            comboIndex % 3 == 0 ? SwingStyle.Slash : comboIndex % 3 == 1 ? SwingStyle.Backhand : SwingStyle.Overhead;
+
+        public static FigurePose For(FigureAction action, SwingStyle swing)
+        {
+            if (swing == SwingStyle.Default)
+                return For(action);
+            if (action == FigureAction.Recover)
+            {
+                // المتابعة: نصف الطريق من آخر الضربة إلى الراحة
+                FigurePose end = For(FigureAction.Strike, swing), rest = For(FigureAction.Recover);
+                return new FigurePose
+                {
+                    ArmPitch = (end.ArmPitch + rest.ArmPitch) * 0.5f, ArmYaw = (end.ArmYaw + rest.ArmYaw) * 0.5f,
+                    BladePitch = (end.BladePitch + rest.BladePitch) * 0.5f, Lean = (end.Lean + rest.Lean) * 0.5f,
+                    Twist = end.Twist * 0.4f, Sharpness = 5f
+                };
+            }
+            bool strike = action == FigureAction.Strike;
+            if (!strike && action != FigureAction.Windup)
+                return For(action);
+            switch (swing)
+            {
+                case SwingStyle.Slash:
+                    return strike
+                        ? new FigurePose { ArmPitch = -58f, ArmYaw = -52f, BladePitch = -18f, Lean = 16f, Twist = -28f, Sharpness = 26f }
+                        : new FigurePose { ArmPitch = -128f, ArmYaw = 58f, BladePitch = 30f, Lean = -6f, Twist = 26f, Sharpness = 10f };
+                case SwingStyle.Backhand:
+                    return strike
+                        ? new FigurePose { ArmPitch = -76f, ArmYaw = 52f, BladePitch = -6f, Lean = 12f, Twist = 26f, Sharpness = 26f }
+                        : new FigurePose { ArmPitch = -84f, ArmYaw = -88f, BladePitch = 12f, Lean = 4f, Twist = -34f, Sharpness = 12f };
+                case SwingStyle.Overhead:
+                    return strike
+                        ? new FigurePose { ArmPitch = -34f, ArmYaw = -8f, BladePitch = -30f, Lean = 28f, Sharpness = 28f }
+                        : new FigurePose { ArmPitch = -186f, ArmYaw = 4f, BladePitch = 40f, Lean = -14f, Sharpness = 10f };
+                default:
+                    return strike
+                        ? new FigurePose { ArmPitch = -28f, ArmYaw = -16f, BladePitch = -34f, Lean = 34f, Twist = -14f, Sharpness = 24f }
+                        : new FigurePose { ArmPitch = -200f, ArmYaw = 16f, BladePitch = 50f, Lean = -20f, Twist = 18f, Sharpness = 6f };
+            }
+        }
 
         public static FigurePose For(FigureAction action)
         {

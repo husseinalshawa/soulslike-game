@@ -31,6 +31,7 @@ namespace SoulsGame.Data
         {
             var w = ScriptableObject.CreateInstance<WeaponData>();
             w.weaponName = "Greatsword";
+            w.lightStep = 0.8f; w.heavyStep = 1.3f;
             w.reach = 2.0f;
             w.hitboxWidth = 0.4f;
             w.lightDamage = 45f; w.lightPoiseDamage = 35f; w.lightStaminaCost = 22f;
@@ -56,6 +57,7 @@ namespace SoulsGame.Data
         {
             var w = ScriptableObject.CreateInstance<WeaponData>();
             w.weaponName = "Twin Daggers";
+            w.lightStep = 0.55f; w.heavyStep = 0.9f;
             w.reach = 1.0f;
             w.hitboxWidth = 0.18f;
             w.lightDamage = 16f; w.lightPoiseDamage = 6f; w.lightStaminaCost = 8f; // موازنة المرحلة 6: 12 كانت تتخلف في كل نزال
@@ -81,6 +83,7 @@ namespace SoulsGame.Data
         {
             var w = ScriptableObject.CreateInstance<WeaponData>();
             w.weaponName = "Spear";
+            w.lightStep = 0.6f; w.heavyStep = 1.2f;
             w.reach = 2.4f; // شحنة المهارة 2.4 + المدى 2.4 = 4.8م الموعودة (موازنة المرحلة 6)
             w.hitboxWidth = 0.15f;
             w.lightDamage = 22f; w.lightPoiseDamage = 12f; w.lightStaminaCost = 14f;
@@ -106,6 +109,7 @@ namespace SoulsGame.Data
         {
             var w = ScriptableObject.CreateInstance<WeaponData>();
             w.weaponName = "Warhammer";
+            w.lightStep = 0.7f; w.heavyStep = 1.1f;
             w.reach = 1.5f;
             w.hitboxWidth = 0.45f;
             w.lightDamage = 50f; w.lightPoiseDamage = 45f; w.lightStaminaCost = 26f;

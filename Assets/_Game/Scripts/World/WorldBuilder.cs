@@ -175,6 +175,24 @@ namespace SoulsGame.World
             collider.sharedMesh = mesh;
         }
 
+        // URP Unlit شفاف، أو null حيث لا يتوفر الشيدر (الاختبارات) فيبقى اللون المصمت.
+        public static Material TransparentUnlit(Color color)
+        {
+            var shader = Shader.Find("Universal Render Pipeline/Unlit");
+            if (shader == null)
+                return null;
+            var material = new Material(shader);
+            material.SetFloat("_Surface", 1f); // Transparent
+            material.SetOverrideTag("RenderType", "Transparent");
+            material.SetFloat("_SrcBlend", 5f);  // SrcAlpha
+            material.SetFloat("_DstBlend", 10f); // OneMinusSrcAlpha
+            material.SetFloat("_ZWrite", 0f);
+            material.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+            material.renderQueue = 3000;
+            material.SetColor("_BaseColor", color);
+            return material;
+        }
+
         private static Material LitMaterial() =>
             new Material(Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard"));
 
@@ -338,20 +356,9 @@ namespace SoulsGame.World
             // المواصفة: مستوى «شفاف» — إعداد URP Unlit شفاف حيث يتوفر الشيدر
             // (بيئة الاختبار ومشاريع بلا URP تبقى على اللون المصمت بأمان)
             var waterRenderer = water.GetComponent<Renderer>();
-            var transparentShader = Shader.Find("Universal Render Pipeline/Unlit");
-            if (waterRenderer != null && transparentShader != null)
-            {
-                var waterMaterial = new Material(transparentShader);
-                waterMaterial.SetFloat("_Surface", 1f); // Transparent
-                waterMaterial.SetOverrideTag("RenderType", "Transparent");
-                waterMaterial.SetFloat("_SrcBlend", 5f);  // SrcAlpha
-                waterMaterial.SetFloat("_DstBlend", 10f); // OneMinusSrcAlpha
-                waterMaterial.SetFloat("_ZWrite", 0f);
-                waterMaterial.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
-                waterMaterial.renderQueue = 3000;
-                waterMaterial.SetColor("_BaseColor", new Color(0.25f, 0.4f, 0.42f, 0.55f));
+            var waterMaterial = TransparentUnlit(new Color(0.25f, 0.4f, 0.42f, 0.55f));
+            if (waterRenderer != null && waterMaterial != null)
                 waterRenderer.material = waterMaterial;
-            }
 
             return new ChapelBuildResult { AltarPosition = altarPosition, WaterPlane = water };
         }

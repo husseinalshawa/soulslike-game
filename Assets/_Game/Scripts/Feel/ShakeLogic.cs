@@ -10,6 +10,10 @@ namespace SoulsGame.Feel
         private float duration;
         private float elapsed;
 
+        // 0 = بلا اهتزاز (تقليل الحركة)، 1 = كامل
+        public float Strength { get; set; } = 1f;
+        public float Amplitude => amplitude;
+
         public bool Active => duration > 0f && elapsed < duration;
 
         public void Shake(float shakeAmplitude, float shakeDuration)
@@ -35,7 +39,7 @@ namespace SoulsGame.Feel
             }
 
             float falloff = 1f - elapsed / duration; // تضاؤل خطي
-            float a = amplitude * falloff;
+            float a = amplitude * falloff * Strength;
             return new Vector3(
                 Mathf.Sin(elapsed * 47f) * a,
                 Mathf.Sin(elapsed * 61f + 1.3f) * a,

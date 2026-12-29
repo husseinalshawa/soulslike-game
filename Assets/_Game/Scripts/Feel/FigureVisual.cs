@@ -36,6 +36,13 @@ namespace SoulsGame.Feel
         private float walked;
         private float speed;
         private float dodgeTime;
+        private SwingStyle swing;
+        private Transform tip;       // طرف النصل — مصدر أثر الضربة
+        private Vector3 lastArm, lastTip, lastEdge;
+        private bool tipKnown;
+
+        public CombatEffects Effects { get; set; }   // بلا مؤثرات = بلا أثر (NPC والاختبارات)
+        public Vector2 Jolt { get; private set; }    // درجات: x ميل للأمام، y ميل جانبي
 
         public System.Func<bool> IsRiding { get; set; } // يجلس بدل أن يمشي على ظهر الحصان
 
@@ -50,11 +57,25 @@ namespace SoulsGame.Feel
             return figure;
         }
 
-        public void Play(FigureAction action)
+        public void Play(FigureAction action) => Play(action, swing);
+
+        public void Play(FigureAction action, SwingStyle style)
         {
             Action = action;
+            swing = action == FigureAction.Windup || action == FigureAction.Strike || action == FigureAction.Recover
+                ? style : SwingStyle.Default;
             if (action == FigureAction.Dodge)
                 dodgeTime = 0f;
+        }
+
+        // ارتداد مضاف فوق أي وضعية: لا يقطع إعلان العدو ولا يغيّر توقيته.
+        public void Flinch(Vector3 worldDirection, float strength)
+        {
+            worldDirection.y = 0f;
+            if (Action == FigureAction.Dead || worldDirection.sqrMagnitude < 0.0001f)
+                return;
+            Vector3 d = worldDirection.normalized;
+            Jolt = new Vector2(Vector3.Dot(d, transform.forward), -Vector3.Dot(d, transform.right)) * (24f * strength);
         }
 
         private void Build(GameObject body, GameObject weaponGo, FigureStyle style)
@@ -114,6 +135,7 @@ namespace SoulsGame.Feel
                     Add(PrimitiveType.Cube, blade, new Vector3(0f, 0f, 0.18f), new Vector3(0.26f, 0.05f, 0.05f), 0.55f, true);
                     Add(PrimitiveType.Cube, blade, new Vector3(0f, 0f, 0.6f), new Vector3(0.03f, 0.075f, 0.8f), 1.15f, true);
                 }
+                tip = Pivot("Tip", blade, new Vector3(0f, 0f, 1f));
             }
 
             current = FigurePose.For(FigureAction.Idle);
@@ -207,26 +229,75 @@ namespace SoulsGame.Feel
             walked += moved;
             speed = Mathf.Lerp(speed, moved / dt, 10f * dt);
 
-            FigurePose target = FigurePose.For(Action);
+            FigurePose target = FigurePose.For(Action, swing);
             float k = 1f - 1f / (1f + target.Sharpness * dt);
             current.ArmPitch = Mathf.Lerp(current.ArmPitch, target.ArmPitch, k);
             current.ArmYaw = Mathf.Lerp(current.ArmYaw, target.ArmYaw, k);
             current.BladePitch = Mathf.Lerp(current.BladePitch, target.BladePitch, k);
             current.Lean = Mathf.Lerp(current.Lean, target.Lean, k);
+            current.Twist = Mathf.Lerp(current.Twist, target.Twist, k);
             dodgeTime += dt;
+            Jolt = Jolt * (1f / (1f + 10f * dt));
 
             Paint(false);
             Apply();
+            DrawTrail();
+        }
+
+        // شريط على القوس بين موضعي النصل في إطارين؛ يُقسَّم كي يبقى منحنياً مع الضربة السريعة.
+        private void DrawTrail()
+        {
+            if (Effects == null || tip == null || (Action != FigureAction.Strike && Action != FigureAction.Windup))
+            {
+                tipKnown = false;
+                return;
+            }
+            Vector3 shoulder = arm.position, point = tip.position, edge = point - blade.position;
+            if (tipKnown && Action == FigureAction.Strike)
+            {
+                float sweep = Vector3.Distance(point, lastTip);
+                if (sweep > 0.08f)
+                {
+                    int pieces = (int)Mathf.Min(5f, Mathf.CeilToInt(sweep / 0.28f));
+                    Color steel = Color.white;
+                    if (weaponSource != null) steel = weaponSource.material.color;
+                    steel = new Color(steel.r * 0.35f + 0.6f, steel.g * 0.35f + 0.6f, steel.b * 0.35f + 0.62f);
+                    float height = edge.magnitude * 0.34f; // الثلث الأبعد من النصل: قوس رفيع لا ستارة
+                    Vector3 from = OnArc(0f, shoulder, point, edge);
+                    for (int i = 1; i <= pieces; i++)
+                    {
+                        float t = i / (float)pieces;
+                        Vector3 to = OnArc(t, shoulder, point, edge);
+                        Effects.Trail(from, to, Bend(lastEdge, edge, t), height, steel);
+                        from = to;
+                    }
+                }
+            }
+            lastArm = shoulder;
+            lastTip = point;
+            lastEdge = edge;
+            tipKnown = true;
+        }
+
+        private Vector3 OnArc(float t, Vector3 shoulder, Vector3 point, Vector3 edge) =>
+            lastArm + (shoulder - lastArm) * t + Bend(lastTip - lastArm, point - shoulder, t) - Bend(lastEdge, edge, t) * 0.17f;
+
+        // استيفاء يحفظ الطول: القوس لا يُقطع بخط مستقيم
+        private static Vector3 Bend(Vector3 a, Vector3 b, float t)
+        {
+            Vector3 mix = a + (b - a) * t;
+            float length = mix.magnitude;
+            return length < 0.0001f ? b : mix * (Mathf.Lerp(a.magnitude, b.magnitude, t) / length);
         }
 
         private void Apply()
         {
-            float swing = FigurePose.LegSwing(walked, speed);
+            float stride = FigurePose.LegSwing(walked, speed);
             // التفادي: خفضة سريعة للأمام ثم نهوض، لا دوران كامل يربك العين
             float duck = Action == FigureAction.Dodge ? Mathf.Sin(Mathf.Clamp01(dodgeTime / 0.6f) * Mathf.PI) : 0f;
             bool riding = IsRiding != null && IsRiding();
-            tilt.localPosition = new Vector3(0f, riding ? -0.1f : -0.35f * duck + Mathf.Abs(swing) * 0.0012f, 0f);
-            tilt.localRotation = Quaternion.Euler(current.Lean + 25f * duck, 0f, 0f);
+            tilt.localPosition = new Vector3(0f, riding ? -0.1f : -0.35f * duck + Mathf.Abs(stride) * 0.0012f, 0f);
+            tilt.localRotation = Quaternion.Euler(current.Lean + 25f * duck + Jolt.x, current.Twist, Jolt.y);
             arm.localRotation = Quaternion.Euler(current.ArmPitch, current.ArmYaw, 0f);
             if (blade != null)
             {
@@ -236,9 +307,9 @@ namespace SoulsGame.Feel
             if (leftLeg != null)
             {
                 leftLeg.localRotation = riding ? Quaternion.Euler(-35f, 0f, -38f)
-                    : Quaternion.Euler(swing - 40f * duck, 0f, 0f);
+                    : Quaternion.Euler(stride - 40f * duck, 0f, 0f);
                 rightLeg.localRotation = riding ? Quaternion.Euler(-35f, 0f, 38f)
-                    : Quaternion.Euler(-swing - 60f * duck, 0f, 0f);
+                    : Quaternion.Euler(-stride - 60f * duck, 0f, 0f);
             }
         }
 
