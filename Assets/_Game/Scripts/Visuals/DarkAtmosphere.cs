@@ -22,12 +22,16 @@ namespace SoulsGame.Visuals
 
         private void Start()
         {
-            WorldDresser.Dress(ArtLibrary.Load()); // فن حقيقي فوق الأشكال البدائية (إن وُجد الكتالوج)
+            var art = ArtLibrary.Load();
+            var game = FindAnyObjectByType<GameBootstrap>();
+            WorldDresser.Dress(art, game); // فن حقيقي فوق الأشكال البدائية (إن وُجد الكتالوج)
             BuildVolume();
             EnablePostOnCamera();
             LightCampfires();
             CameraLights.Install();
-            StageDirector.Install(FindAnyObjectByType<GameBootstrap>(), CharacterCatalog.Load());
+            StageDirector.Install(game, CharacterCatalog.Load());
+            if (game != null && game.Player != null && art != null) GrassField.Install(art.grass, game.Player.transform);
+            SkyDirector.Install(game, art);
         }
 
         private void BuildVolume()
@@ -38,10 +42,10 @@ namespace SoulsGame.Visuals
             tone.mode.value = TonemappingMode.ACES;
 
             var color = profile.Add<ColorAdjustments>(true);
-            color.postExposure.value = 0.7f;     // ACES يعتّم — نعوّض قليلاً كي يبقى القتال مقروءاً
+            color.postExposure.value = 0.95f;     // ACES يعتّم — نعوّض قليلاً كي يبقى القتال مقروءاً
             color.contrast.value = 18f;
-            color.saturation.value = -22f;        // ألوان مستنزفة، عالم يحتضر
-            color.colorFilter.value = new Color(0.86f, 0.9f, 1f);
+            color.saturation.value = -4f;         // لون كل قمر يجب أن يُقرأ
+            color.colorFilter.value = Color.white;
 
             var bloom = profile.Add<Bloom>(true);
             bloom.intensity.value = 0.9f;         // النيران وأضواء الراحة تتوهج في العتمة
@@ -70,7 +74,7 @@ namespace SoulsGame.Visuals
             data.renderPostProcessing = true;
             data.antialiasing = AntialiasingMode.SubpixelMorphologicalAntiAliasing;
             // الضباب يبتلع كل شيء بعد ~150م — لا داعي لرسم ما لا يُرى
-            camera.farClipPlane = 220f;
+            camera.farClipPlane = 260f;
         }
 
         // كل نار مخيم تصير مصدر ضوء برتقالي يرتعش — منارات في الظلام
@@ -103,14 +107,25 @@ namespace SoulsGame.Visuals
     public class CameraLights : MonoBehaviour
     {
         private Transform view, rim, fill;
+        private Light rimLight;
+        private static CameraLights active;
+
+        // الحافة تأخذ لون قمر المنطقة كي ينتمي الجسد إلى سمائه
+        public static void SetMood(Color moon)
+        {
+            if (active != null && active.rimLight != null)
+                active.rimLight.color = Color.Lerp(new Color(0.55f, 0.72f, 1f), moon, 0.65f);
+        }
 
         public static void Install()
         {
             if (Camera.main == null) return;
             var c = new GameObject("CameraLights").AddComponent<CameraLights>();
             c.view = Camera.main.transform;
-            c.rim = c.Make("Rim", new Color(0.55f, 0.72f, 1f), 1.1f);
-            c.fill = c.Make("Fill", new Color(1f, 0.88f, 0.75f), 0.6f);
+            c.rim = c.Make("Rim", new Color(0.55f, 0.72f, 1f), 0.95f);
+            c.fill = c.Make("Fill", new Color(1f, 0.88f, 0.75f), 0.5f);
+            c.rimLight = c.rim.GetComponent<Light>();
+            active = c;
         }
 
         private Transform Make(string label, Color color, float intensity)

@@ -19,6 +19,16 @@ namespace SoulsGame.Visuals
         private readonly List<Relic> relics = new List<Relic>();
         private readonly List<(GraceSiteMarker marker, Light light)> graces = new List<(GraceSiteMarker, Light)>();
         private float graceDebt;
+        private static StageDirector active;
+
+        // ضباب الأرض والجمر يتبعان مزاج المنطقة
+        public static void SetWeather(Color haze, Color ember, float amount)
+        {
+            if (active == null || active.mist == null) return;
+            var m = active.mist.main; haze = Color.Lerp(haze, Color.white, 0.25f); haze.a = 0.085f; m.startColor = haze;
+            var a = active.ash.main; ember.a = 0.9f; a.startColor = ember;
+            var e = active.ash.emission; e.rateOverTime = 5f + amount * 45f;
+        }
 
         private class Orb { public Transform body; public Color color; public float size, debt; }
         private class Relic { public GearPickup pickup; public Transform show; public Color color; public float debt; }
@@ -27,7 +37,7 @@ namespace SoulsGame.Visuals
         {
             if (catalog == null || game == null || game.Player == null) return;
             var d = new GameObject("StageDirector").AddComponent<StageDirector>();
-            d.catalog = catalog; d.game = game;
+            d.catalog = catalog; d.game = game; active = d;
             d.Stage();
         }
 
@@ -141,7 +151,7 @@ namespace SoulsGame.Visuals
             const int posts = 6;
             for (int i = 0; i < posts; i++)
             {
-                float a = (i + 0.5f) * Mathf.PI * 2f / posts;
+                float a = (i + (index == 6 ? 0f : 0.5f)) * Mathf.PI * 2f / posts; // الشمال: الفجوة تواجه البوابة
                 var p = new Vector3(c.x + Mathf.Cos(a) * GameBootstrap.BossGroundRadius, 0f, c.z + Mathf.Sin(a) * GameBootstrap.BossGroundRadius);
                 p.y = WorldHeightmap.GetHeight(p.x, p.z);
                 bool statue = i % 2 == 0 && catalog.statue != null;
@@ -204,7 +214,7 @@ namespace SoulsGame.Visuals
 
             mist = Loop("GroundMist", "FxSmoke", 90, 9f, 9f, 11f, new Color(0.42f, 0.48f, 0.6f, 0.085f));
             var ms = mist.shape; ms.scale = new Vector3(70f, 0.4f, 70f);
-            ash = Loop("DriftingAsh", "FxSoft", 160, 22f, 7f, 0.045f, new Color(1f, 0.62f, 0.35f, 0.9f));
+            ash = Loop("DriftingAsh", "FxSoft", 420, 22f, 7f, 0.045f, new Color(1f, 0.62f, 0.35f, 0.9f));
             var s2 = ash.shape; s2.scale = new Vector3(40f, 10f, 40f);
             var noise = ash.noise; noise.enabled = true; noise.strength = 0.5f; noise.frequency = 0.25f;
         }

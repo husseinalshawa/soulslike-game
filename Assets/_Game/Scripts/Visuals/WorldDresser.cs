@@ -14,7 +14,7 @@ namespace SoulsGame.Visuals
         private const int ForestUndergrowth = 70;
         public const float ForestRadius = 48f;
 
-        public static void Dress(ArtLibrary art)
+        public static void Dress(ArtLibrary art, GameBootstrap game = null)
         {
             if (art == null) return;
             var rng = new Rng(777);
@@ -22,16 +22,36 @@ namespace SoulsGame.Visuals
             var all = Object.FindObjectsByType<Transform>();
             var deadTrees = new List<Transform>();
             var rocks = new List<Transform>();
+            var ruins = new List<Transform>();
+            bool kit = art.kit != null;
+            Material ground = LayeredGround(art);
             foreach (var t in all)
             {
                 string n = t.name;
-                if (n.StartsWith("Terrain_")) DressTerrain(t, art);
+                if (n.StartsWith("Terrain_")) DressTerrain(t, art, ground);
                 else if (n == "DeadTree") deadTrees.Add(t);
                 else if (n == "Rock") rocks.Add(t);
+                else if (kit && n == "RuinBlock") ruins.Add(t);
+                else if (kit && n.StartsWith("ChapelColumn")) DressBox(t, art, "Column");
+                else if (kit && (n.StartsWith("Crate_") || n == "SilaTree")) DressBox(t, art, n == "SilaTree" ? "DeadTree_C" : "Crate");
+                else if (kit && n == "MarshWater" && art.water != null) t.GetComponent<Renderer>().sharedMaterial = art.water;
                 else if (n == "Campfire") DressCampfire(t, art);
-                else if (IsStone(n)) ApplyTiled(t, art.stone, 3f);
-                else if (n.StartsWith("Cave")) ApplyTiled(t, art.rockFace, 4f);
+                else if (IsStone(n)) ApplyTiled(t, kit ? n.StartsWith("Chapel") ? art.kitMossy : art.kitStone : art.stone, 2.6f);
+                else if (n.StartsWith("Cave")) ApplyTiled(t, kit ? art.caveRock : art.rockFace, 4f);
             }
+            if (kit)
+            {
+                foreach (var t in deadTrees) SwapPiece(t, art, rng.Range(0f, 1f) < 0.55f ? Pines[rng.Int(Pines.Length)] : Dead[rng.Int(Dead.Length)], rng.Range(0.65f, 1.1f), rng.Range(0f, 360f));
+                for (int i = 0; i < ruins.Count; i++)
+                {
+                    foreach (var r in ruins[i].GetComponentsInChildren<Renderer>()) r.enabled = false;
+                    SwapPiece(ruins[i], art, i % 3 == 0 ? "ColumnBroken" : "Rubble", i % 3 == 0 ? 0.75f : 0.55f, rng.Range(0f, 360f));
+                }
+                foreach (var t in rocks) Replace(t, Pick(art.boulders != null && art.boulders.Length > 0 ? art.boulders : art.rocks, rng), t.localScale.y * 1.7f, rng, false);
+                WorldDetails.Build(art, game);
+                return;
+            }
+
 
             // أشجار العالم: تنوب داكن في الغالب، وبينها جذوع ميتة واقفة — أطول من الأصل
             foreach (var t in deadTrees)
@@ -53,11 +73,13 @@ namespace SoulsGame.Visuals
             n.StartsWith("RuinBlock") || n.StartsWith("Chapel") || n.StartsWith("Arena");
 
         // التضاريس بلا UV: نولّدها من موضع العالم (بلاطة كل 6م) ثم مادة أرض حقيقية
-        private static void DressTerrain(Transform t, ArtLibrary art)
+        private static void DressTerrain(Transform t, ArtLibrary art, Material layered)
         {
             var filter = t.GetComponent<MeshFilter>();
             var renderer = t.GetComponent<MeshRenderer>();
-            if (filter == null || renderer == null || art.ground == null) return;
+            if (filter == null || renderer == null ) return;
+            if (layered != null) { renderer.sharedMaterial = layered; return; }
+            if (art.ground == null) return;
             var mesh = filter.sharedMesh;
             var verts = mesh.vertices;
             var uv = new Vector2[verts.Length];
@@ -68,6 +90,51 @@ namespace SoulsGame.Visuals
             mesh.RecalculateTangents();
             renderer.sharedMaterial = InForest(origin + new Vector3(25f, 0f, 25f)) && art.forestFloor != null
                 ? art.forestFloor : art.ground;
+        }
+
+        private static readonly string[] Pines = { "Pine_A", "Pine_B", "Pine_C", "Pine_D" };
+        private static readonly string[] Dead = { "DeadTree_A", "DeadTree_B", "DeadTree_C", "DeadTree_D" };
+
+        // مادة الأرض متعددة الطبقات: نسخة وقت التشغيل تحمل خرائط الطرق والغابة
+        private static Material LayeredGround(ArtLibrary art)
+        {
+            if (art.groundLayers == null || art.groundAlbedo == null || art.groundAlbedo.Length < 7) return null;
+            var m = new Material(art.groundLayers);
+            GroundMap.Bake(out var s0, out var s1);
+            m.SetTexture("_Splat0", s0); m.SetTexture("_Splat1", s1);
+            m.SetTexture("_Albedos", GroundMap.Stack(art.groundAlbedo, false));
+            m.SetTexture("_Normals", GroundMap.Stack(art.groundNormal, true));
+            return m;
+        }
+
+        // صندوق تصادم يبقى، ويُرسم مكانه نموذج من الطقم
+        private static void DressBox(Transform t, ArtLibrary art, string piece)
+        {
+            var r = t.GetComponent<Renderer>();
+            if (r != null) r.enabled = false;
+            var b = r != null ? r.bounds : new Bounds(t.position, t.lossyScale);
+            var go = Spawn(art, piece, new Vector3(b.center.x, b.min.y, b.center.z), t.eulerAngles.y);
+            if (go != null && piece == "Crate") go.localScale = new Vector3(b.size.x, b.size.y, b.size.z);
+            if (go != null && piece == "Column") go.localScale = new Vector3(0.85f, b.size.y / 5.65f, 0.85f);
+        }
+
+        private static void SwapPiece(Transform t, ArtLibrary art, string piece, float scale, float yaw)
+        {
+            foreach (var r in t.GetComponentsInChildren<Renderer>()) r.enabled = false;
+            var p = t.position;
+            var go = Spawn(art, piece, new Vector3(p.x, World.WorldHeightmap.GetHeight(p.x, p.z) - 0.05f, p.z), yaw);
+            if (go != null) go.localScale = Vector3.one * scale;
+        }
+
+        private static Transform Spawn(ArtLibrary art, string piece, Vector3 at, float yaw)
+        {
+            var source = art.kit.transform.Find(piece);
+            if (source == null) return null;
+            var holder = new GameObject(piece).transform;
+            var body = Object.Instantiate(source.gameObject, holder);
+            body.transform.localPosition = Vector3.zero;
+            holder.SetPositionAndRotation(at, Quaternion.Euler(0f, yaw, 0f));
+            return holder;
         }
 
         private static bool InForest(Vector3 p)

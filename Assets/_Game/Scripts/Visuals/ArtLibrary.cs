@@ -29,6 +29,24 @@ namespace SoulsGame.Visuals
         public Material rockFace;
         public Material skybox;
 
+        [Header("World Kit")]
+        public GameObject kit;             // قطع البيئة المصنوعة في Blender (كل ابن قطعة باسمها)
+        public GameObject[] cliffs;
+        public GameObject[] boulders;
+        public GameObject[] plants;
+        public GameObject[] branches;
+        public Texture2D[] groundAlbedo;   // ترتيبها ترتيب طبقات GroundMap
+        public Texture2D[] groundNormal;
+        public Material groundLayers;
+        public Material grass;
+        public Material water;
+        public Material farSilhouette;
+        public Material nightSky;
+        public Material kitStone;
+        public Material kitMossy;
+        public Material kitWood;
+        public Material caveRock;
+
         public static ArtLibrary Load() => Resources.Load<ArtLibrary>(ResourcePath);
     }
 }

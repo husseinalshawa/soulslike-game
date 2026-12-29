@@ -173,7 +173,7 @@ namespace SoulsGame.Visuals.EditorTools
         }
 
         // Poly Haven يفصل قناع الأوراق عن لونها — ندمجهما في PNG واحد بقناة ألفا
-        private static Texture2D MergeAlpha(Texture2D diffuse, Texture2D alpha, string prefix)
+        public static Texture2D MergeAlpha(Texture2D diffuse, Texture2D alpha, string prefix)
         {
             string diffPath = AssetDatabase.GetAssetPath(diffuse);
             string outPath = $"{Path.GetDirectoryName(diffPath).Replace('\\', '/')}/{prefix}_diffalpha.png";

@@ -33,3 +33,41 @@ MonoBehaviour:
   stone: {fileID: 2100000, guid: f415aa987b8ccf1488d1eb765a493acd, type: 2}
   rockFace: {fileID: 2100000, guid: 484e5117cf4f50049bb436a6fc6af810, type: 2}
   skybox: {fileID: 2100000, guid: 97fabee618548e7438d38774edae96dd, type: 2}
+  kit: {fileID: 919132149155446097, guid: 122b9a29a145c6945993e0f29d054b97, type: 3}
+  cliffs:
+  - {fileID: 919132149155446097, guid: a9d449ad152157848aebf02d91779864, type: 3}
+  - {fileID: 919132149155446097, guid: 8b00acbb6c404f749baf594bd44027fe, type: 3}
+  boulders:
+  - {fileID: 919132149155446097, guid: 53dd9c82365d5e54cad876ecbab3272e, type: 3}
+  - {fileID: 919132149155446097, guid: 6b2306a8ccfca174cb3c6b4a126099ae, type: 3}
+  plants:
+  - {fileID: 919132149155446097, guid: 1d173f25cea9d554884b17ffa40866e6, type: 3}
+  - {fileID: 919132149155446097, guid: c34a881c8ce9dd944af5578fbb053c68, type: 3}
+  - {fileID: 919132149155446097, guid: e80c6cd0e45bdd54f8a16ff9bb4ac88e, type: 3}
+  branches:
+  - {fileID: 919132149155446097, guid: a3d1d7eb6d6ce374da5ac309c4423976, type: 3}
+  groundAlbedo:
+  - {fileID: 2800000, guid: 3511e451efd6f234ab15c48fdd5bd54c, type: 3}
+  - {fileID: 2800000, guid: 1918545da32eb4e4f8ffd986d5f896c3, type: 3}
+  - {fileID: 2800000, guid: d85263597b827eb43ace4d4e4e94d411, type: 3}
+  - {fileID: 2800000, guid: ae7ebba59d4d4034cb621092900d7b00, type: 3}
+  - {fileID: 2800000, guid: 31c7a0865a30f2642bd8353e99071b0e, type: 3}
+  - {fileID: 2800000, guid: 9e600167142b40f428f776e169d67557, type: 3}
+  - {fileID: 2800000, guid: 5c8ce5990442cca4ea9bd49ffc8bc3bd, type: 3}
+  groundNormal:
+  - {fileID: 2800000, guid: 4b2a2d0d53ec6e84bbf41980df11a98f, type: 3}
+  - {fileID: 2800000, guid: 1c9ad7a443f00eb458b139ff2a9a892e, type: 3}
+  - {fileID: 2800000, guid: 81a07f0fd9eb3eb4d9cfed625322ccd5, type: 3}
+  - {fileID: 2800000, guid: 79a67c44347869b43b2fcaf4abc91fe6, type: 3}
+  - {fileID: 2800000, guid: ef9da841c6b54e742a6fc91fc590be4f, type: 3}
+  - {fileID: 2800000, guid: 8c1f6fe4aece3864badbffbf3a9dd7f3, type: 3}
+  - {fileID: 2800000, guid: 62857644699e45644931feb4a26615bc, type: 3}
+  groundLayers: {fileID: 2100000, guid: 2527c06f2ad56bc4b931a642eb461930, type: 2}
+  grass: {fileID: 2100000, guid: 51a96544666e15f4780da4a5081f16fa, type: 2}
+  water: {fileID: 2100000, guid: a4337e546f563ca46aca7eb0f61ea7af, type: 2}
+  farSilhouette: {fileID: 2100000, guid: 59937ab98882ec1469290b48c5220972, type: 2}
+  nightSky: {fileID: 2100000, guid: 1753881a1baa1114d9eda72a6faa196e, type: 2}
+  kitStone: {fileID: 2100000, guid: 938d42db467dfdf4190a73a69df14dd0, type: 2}
+  kitMossy: {fileID: 2100000, guid: c74152a9b70e3c34da4e4992afc6b452, type: 2}
+  kitWood: {fileID: 2100000, guid: 1b88549ef4b31e74385c1e2acd0ef143, type: 2}
+  caveRock: {fileID: 2100000, guid: f686a1f4e06a3854da36e8a2e5aa2ffd, type: 2}
