@@ -109,11 +109,12 @@ namespace SoulsGame.Enemies
             Vector3 forward = transform.forward;
             Vector3 origin = transform.position + forward * (0.8f * transform.localScale.z);
             if (player != null) origin.y = player.position.y + 0.1f;
+            var volley = new HitRegistry();
             for (int i = 0; i < move.Projectiles; i++)
             {
                 float angle = (i - (move.Projectiles - 1) * 0.5f) * move.SpreadDegrees;
                 BossProjectile.Launch(profile != null ? profile.Id : BossLibrary.Warden, origin,
-                    Quaternion.Euler(0f, angle, 0f) * forward, move.ProjectileSpeed, 26f, packet, player, playerDamageable);
+                    Quaternion.Euler(0f, angle, 0f) * forward, move.ProjectileSpeed, 26f, packet, player, playerDamageable, volley);
             }
         }
 

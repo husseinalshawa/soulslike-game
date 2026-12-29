@@ -265,6 +265,7 @@ namespace SoulsGame.Player
                 weaponHitbox.Activate(new DamagePacket(CurrentAttackDamage(type), poise, transform.position));
             };
             Brain.SpellReleased += OnSpellReleased;
+            Brain.FlaskDrunk += () => Damageable.Health.Heal(Damageable.Health.Max * FlaskPouch.HealFraction);
             Brain.SkillWindowOpen += OnSkillWindowOpen;
             Brain.SkillWindowClose += () =>
             {
@@ -389,6 +390,10 @@ namespace SoulsGame.Player
             Controls.CastSpell.performed += _ =>
             {
                 if (!InputLocked && !IsRiding) Brain.RequestCast(Spells.Current);
+            };
+            Controls.Drink.performed += _ =>
+            {
+                if (!InputLocked && !IsRiding) Brain.RequestDrink();
             };
             Controls.WeaponSkill.performed += _ =>
             {

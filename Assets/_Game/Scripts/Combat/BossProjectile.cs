@@ -8,6 +8,7 @@ namespace SoulsGame.Combat
     public class BossProjectile : MonoBehaviour
     {
         public const float HitRadius = 0.9f;
+        private const float DodgeReach = 3f;
 
         // طبقة العرض تلبس القذيفة شكلها
         public static event Action<BossProjectile> Spawned;
@@ -19,9 +20,10 @@ namespace SoulsGame.Combat
         private DamagePacket packet;
         private Transform player;
         private Damageable target;
+        private HitRegistry volley; // رشقة واحدة = إصابة واحدة: المروحة عن قرب لا تتضاعف
 
         public static BossProjectile Launch(string ownerId, Vector3 origin, Vector3 direction, float speed, float range,
-            DamagePacket packet, Transform player, Damageable target)
+            DamagePacket packet, Transform player, Damageable target, HitRegistry volley = null)
         {
             var go = GameObject.CreatePrimitive(PrimitiveType.Sphere);
             go.name = "BossProjectile";
@@ -38,6 +40,7 @@ namespace SoulsGame.Combat
             p.packet = packet;
             p.player = player;
             p.target = target;
+            p.volley = volley;
             Spawned?.Invoke(p);
             return p;
         }
@@ -51,9 +54,14 @@ namespace SoulsGame.Combat
             transform.position = before + step;
             remaining -= step.magnitude;
 
+            // التدحرج وسط المروحة ينجو منها كلها — وإلا دخل المتفادي جانباً في النصل المجاور
+            if (volley != null && player != null && target != null && target.IsInvulnerable &&
+                Vector3.Distance(player.position, transform.position) < DodgeReach)
+                volley.TryRegister(target);
+
             if (player != null && target != null && !target.Health.IsDead && TouchesPlayer(before, step))
             {
-                target.ApplyDamage(packet);
+                if (volley == null || volley.TryRegister(target)) target.ApplyDamage(packet);
                 Destroy(gameObject);
                 return;
             }

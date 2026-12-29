@@ -4,6 +4,7 @@
     "references": [
         "SoulsGame",
         "SoulsGame.Visuals",
+        "Unity.InputSystem",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner"
     ],

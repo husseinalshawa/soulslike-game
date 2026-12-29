@@ -10,13 +10,15 @@ namespace SoulsGame.Player
     // الغلاف (PlayerAvatar) يوصل الإدخال والأحداث بالمشهد والأنيميشن.
     public class PlayerBrain
     {
-        private enum BufferedAction { None, Dodge, LightAttack, HeavyAttack, Cast, Skill }
+        private enum BufferedAction { None, Dodge, LightAttack, HeavyAttack, Cast, Skill, Drink }
 
         public const float DodgeDuration = 0.6f;
         public const float DodgeIFrameStart = 0.1f;
         public const float DodgeIFrameEnd = 0.4f;
         public const float StaggerDuration = 0.8f;
         public const float InputBufferSeconds = 0.2f;
+        public const float DrinkHealAt = 0.6f; // لحظة الشفاء — ترنّح قبلها يضيّع الجرعة
+        public const float DrinkDuration = 1.15f;
 
         // timeline الإلقاء الموحد: تحضير/فعل/استراحة
         private static readonly AttackTimeline CastTimeline = new AttackTimeline(0.35f, 0.15f, 0.4f, 0.9f);
@@ -55,6 +57,8 @@ namespace SoulsGame.Player
         public event Action<bool> InvulnerabilityChanged;
         public event Action StaminaRejected;
         public event Action GuardBroken; // صد بلا ستامينا كافية — اهتزاز الكاميرا يستهلكه
+        public event Action FlaskDrunk;   // لحظة الشفاء
+        public event Action FlaskRejected; // القارورة فارغة
         public event Action Blocked; // ضربة صُدّت كاملة — للصوت والعرض
         public event Action FocusRejected;
         public event Action<SpellData> SpellReleased;
@@ -99,6 +103,11 @@ namespace SoulsGame.Player
         }
 
         public bool RequestSkill() => Request(BufferedAction.Skill);
+
+        public FlaskPouch Flask { get; } = new FlaskPouch();
+        private bool drunk;
+
+        public bool RequestDrink() => Request(BufferedAction.Drink);
 
         private AttackTimeline CurrentTimeline =>
             CurrentState == PlayerStateId.AttackHeavy ? weapon.heavy : weapon.light;
@@ -173,6 +182,7 @@ namespace SoulsGame.Player
                 case PlayerStateId.Stagger:
                 case PlayerStateId.Cast:  // الضغط أثناء الإلقاء/المهارة يُخزَّن
                 case PlayerStateId.Skill: // لا يُهمل — الالتزام يبقى كاملاً
+                case PlayerStateId.Drink:
                     return true;
                 default:
                     return false;
@@ -239,6 +249,15 @@ namespace SoulsGame.Player
                     Enter(PlayerStateId.Skill);
                     if (weapon.skill.dashDistance > 0f)
                         SkillMotion?.Invoke(weapon.skill.dashDistance);
+                    return true;
+
+                case BufferedAction.Drink:
+                    if (!Flask.TryUse())
+                    {
+                        FlaskRejected?.Invoke();
+                        return false;
+                    }
+                    Enter(PlayerStateId.Drink);
                     return true;
 
                 default:
@@ -310,6 +329,15 @@ namespace SoulsGame.Player
                     break;
                 case PlayerStateId.Skill:
                     TickSkill();
+                    break;
+                case PlayerStateId.Drink:
+                    if (!drunk && stateTime >= DrinkHealAt)
+                    {
+                        drunk = true;
+                        FlaskDrunk?.Invoke();
+                    }
+                    if (stateTime >= DrinkDuration)
+                        Enter(blockHeld ? PlayerStateId.Block : PlayerStateId.Locomotion);
                     break;
                 case PlayerStateId.Stagger:
                     if (stateTime >= StaggerDuration)
@@ -425,6 +453,7 @@ namespace SoulsGame.Player
             hitboxOpened = false;
             hitboxClosed = false;
             spellReleased = false;
+            drunk = false;
             skillWindowIndex = 0;
 
             if (next == PlayerStateId.Death)

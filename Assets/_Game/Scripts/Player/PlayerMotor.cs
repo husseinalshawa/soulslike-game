@@ -88,9 +88,10 @@ namespace SoulsGame.Player
             {
                 case PlayerStateId.Locomotion:
                 case PlayerStateId.Block:
+                case PlayerStateId.Drink:
                 {
                     Vector3 moveDir = WorldMoveDirection();
-                    float speed = State == PlayerStateId.Block ? stats.walkSpeed
+                    float speed = State != PlayerStateId.Locomotion ? stats.walkSpeed
                         : SprintActive ? stats.sprintSpeed
                         : stats.runSpeed;
                     planar = moveDir * (speed * TerrainSpeedMultiplier);

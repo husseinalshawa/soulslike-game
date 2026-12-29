@@ -214,6 +214,13 @@ namespace SoulsGame.Visuals
             player.Brain.SkillWindowOpen += d.OnSkill;
             player.Brain.SkillWindowClose += () => body.Slashing = false;
             player.Brain.Blocked += () => Sfx.At("block", body.Chest);
+            player.Brain.FlaskDrunk += () =>
+            {
+                Sfx.At("effect.Leech", body.Chest, 1f, 0.85f);
+                Sfx.At("spell.buff", body.Chest, 0.5f, 1.15f);
+                Fx.Instance?.Burst(body.Chest, new Color(1f, 0.35f, 0.2f), 26, 1.8f, 0.12f);
+            };
+            player.Brain.FlaskRejected += () => Sfx.Flat("ui.denied");
             player.Brain.GuardBroken += () => Sfx.At("guard.break", body.Chest);
             player.GearChanged += _ => Sfx.At("equip", body.Chest);
             player.Brain.SpellReleased += s =>
@@ -303,6 +310,9 @@ namespace SoulsGame.Visuals
                 case PlayerStateId.Cast:
                     Sfx.At("spell.cast", body.Chest);
                     body.Clips.Strike(Human("Spell_Simple_Shoot"), 0.35f, 0.15f, 0.4f, 0.12f);
+                    break;
+                case PlayerStateId.Drink:
+                    body.Clips.Once(Human("Consume"), PlayerBrain.DrinkDuration, 0.1f);
                     break;
                 case PlayerStateId.Death:
                     Sfx.At("player.death", body.Chest);

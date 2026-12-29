@@ -10,9 +10,10 @@ namespace SoulsGame.UI
     public class EquipmentPanel : MonoBehaviour
     {
         public PlayerAvatar player;
-        public Image weaponIcon, weaponGlow, spellIcon, armorIcon;
-        public Text weaponName, skillName, spellName;
+        public Image weaponIcon, weaponGlow, spellIcon, armorIcon, flaskIcon;
+        public Text weaponName, skillName, spellName, flaskCount;
 
+        private int charges = -1;
         private WeaponData weapon;
         private SpellData spell;
         private ArmorData armor;
@@ -41,6 +42,14 @@ namespace SoulsGame.UI
                 armor = a;
                 armorIcon.enabled = a != null;
                 if (a != null) armorIcon.color = Color.Lerp(a.tint, UiArt.Bone, 0.45f);
+            }
+            var flask = player.Brain.Flask;
+            if (flask.Charges != charges)
+            {
+                charges = flask.Charges;
+                flaskCount.text = charges.ToString();
+                flaskCount.color = charges > 0 ? UiArt.Bone : UiArt.Dim;
+                flaskIcon.color = charges > 0 ? new Color(1f, 0.42f, 0.3f) : new Color(0.4f, 0.38f, 0.38f, 0.6f);
             }
             float fp = player.Focus != null ? player.Focus.Current : 0f;
             skillName.color = weapon != null && fp < weapon.skill.fpCost ? UiArt.Dim * new Color(0.6f, 0.6f, 0.65f, 1f) : UiArt.Dim;

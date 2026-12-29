@@ -118,6 +118,19 @@ namespace SoulsGame.UI
             return Over(Grey(1f, Band(d, 1.8f, 1.1f)), new Color(0.05f, 0.045f, 0.05f, Mathf.Clamp01(d) * 0.88f));
         });
 
+        // قارورة: بطن مستدير وعنق وسدادة، ممتلئة إلى ثلثيها
+        public static Sprite Flask => Get("flask", 96, 96, 0, (x, y) =>
+        {
+            float px = Mathf.Abs(x - 0.5f);
+            float belly = 0.33f - new Vector2(px, y - 0.37f).magnitude;
+            float neck = Mathf.Min(0.1f - px, Mathf.Min(y - 0.55f, 0.84f - y));
+            float cork = Mathf.Min(0.15f - px, Mathf.Min(y - 0.82f, 0.94f - y));
+            float d = Mathf.Max(belly, Mathf.Max(neck, cork)) * 96f;
+            float fill = y < 0.46f ? Mathf.Clamp01(belly * 96f - 5f) : 0f;
+            float shine = Mathf.Exp(-((x - 0.38f) * (x - 0.38f) * 260f + (y - 0.46f) * (y - 0.46f) * 90f)) * 0.5f;
+            return Grey(1f, Mathf.Clamp01(Mathf.Max(Band(d, 2.5f, 1.8f), fill * 0.72f) + shine * Mathf.Clamp01(d)));
+        });
+
         // شعلة روح: قطرة تعلوها ذؤابة
         public static Sprite Soul => Get("soul", 96, 96, 0, (x, y) =>
         {

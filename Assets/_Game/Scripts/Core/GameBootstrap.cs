@@ -616,7 +616,7 @@ namespace SoulsGame.Core
             CreateBox("Corridor_W", new Vector3(1.5f, fy + 2f, 20.9f), new Vector3(1f, 4f, 1.8f), new Color(0.18f, 0.18f, 0.2f));
             CreateBox("Corridor_E", new Vector3(6.5f, fy + 2f, 20.9f), new Vector3(1f, 4f, 1.8f), new Color(0.18f, 0.18f, 0.2f));
 
-            Boss = BuildBoss(new Vector3(0f, fy + 1.8f, 33f), "ArenaWarden", bossStats,
+            Boss = BuildBoss(new Vector3(0f, fy + 1.8f, 33f), "ArenaWarden", BossLibrary.StatsFor(BossLibrary.ArenaWarden(bossStats)),
                 BossLibrary.ArenaWarden(bossStats), new Color(0.4f, 0.15f, 0.3f));
 
             // جدار الضباب المرئي في الفتحة (x 2..6 عند z=20.5) — عبوره حر، بلا تصادم

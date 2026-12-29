@@ -126,6 +126,11 @@ namespace SoulsGame.UI
             KeyCap(root, "F", new Vector2(236f, 101f), 28f);
             panel.spellName = Text(root, "SpellName", UiArt.Body, 23, UiArt.Dim, new Vector2(282f, 196f), new Vector2(340f, 30f));
             KeyCap(root, "C", new Vector2(258f, 196f), 28f);
+
+            var flask = Slot(root, "Flask", new Vector2(288f, 40f), 104f);
+            panel.flaskIcon = Picture(Box(flask, "Icon", Center, Center, Vector2.zero, new Vector2(54f, 54f)), UiArt.Flask, Color.white);
+            KeyCap(root, "X", new Vector2(364f, 40f), 28f);
+            panel.flaskCount = Text(root, "FlaskCount", UiArt.Title, 28, UiArt.Bone, new Vector2(386f, 40f), new Vector2(80f, 36f));
         }
 
         private static RectTransform Slot(Transform parent, string name, Vector2 position, float size)
@@ -331,7 +336,7 @@ namespace SoulsGame.UI
         {
             ("Move", "W A S D", "Left stick"), ("Sprint", "Shift", "L3"), ("Dodge / horse jump", "Space", "B"),
             ("Light attack", "Left mouse", "RB"), ("Heavy attack", "Shift + Left mouse", "RT"), ("Block", "Right mouse", "LB"),
-            ("Weapon skill", "F", "LT"), ("Cast spell", "C", "X"), ("Lock on", "Q", "R3"), ("Interact", "E", "A"),
+            ("Weapon skill", "F", "LT"), ("Cast spell", "C", "X"), ("Drink flask", "X", "D-pad up"), ("Lock on", "Q", "R3"), ("Interact", "E", "A"),
             ("Summon horse", "R", "View"), ("Weapon / spell / armor", "Tab / V / G", "D-pad")
         };
 

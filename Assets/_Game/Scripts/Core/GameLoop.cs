@@ -246,6 +246,7 @@ namespace SoulsGame.Core
             player.Damageable.ResetToFull();
             player.Stamina.ResetToFull();
             player.Focus.ResetToFull();
+            player.Brain.Flask.Refill();
 
             if (enemies != null)
                 foreach (var enemy in enemies)
@@ -369,6 +370,7 @@ namespace SoulsGame.Core
             player.Damageable.ResetToFull();
             player.Stamina.ResetToFull();
             player.Focus.ResetToFull();
+            player.Brain.Flask.Refill();
             player.Brain.Revive();
             fadeOverlay?.Fade.FadeTo(0f, 0.5f); // الكشف بعد العودة
 

@@ -10,6 +10,7 @@ namespace SoulsGame.Player
         Cast,   // إلقاء تعويذة — التزام كامل
         Skill,  // مهارة السلاح الخاصة — التزام كامل
         Stagger,
-        Death
+        Death,
+        Drink   // شرب القارورة — مشي بطيء بلا دفاع
     }
 }
