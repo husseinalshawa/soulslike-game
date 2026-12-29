@@ -1,3 +1,4 @@
+using SoulsGame.Audio;
 using SoulsGame.World;
 using UnityEngine;
 
@@ -43,6 +44,7 @@ namespace SoulsGame.Visuals
             body.Clips.Once(Own("Rear"), 1.3f, 0.01f);
             oneShot = 1.25f;
             Spirit();
+            Sfx.At("horse.summon", transform.position);
         }
 
         private void OnDisable()
@@ -63,6 +65,7 @@ namespace SoulsGame.Visuals
         {
             body.Clips.Once(Own("Jump"), 0.9f, 0.08f);
             oneShot = 0.82f;
+            Sfx.At("horse.jump", body.Feet);
             Fx.Instance?.Puff(body.Feet + Vector3.up * 0.1f, 1.5f);
         }
 
@@ -72,7 +75,35 @@ namespace SoulsGame.Visuals
             if (oneShot > 0f && (Speed < 2f || body.Clips.CurrentId == "Jump")) { oneShot -= dt; return; }
             oneShot = 0f;
             Play(Speed);
+            Hooves(Speed, dt);
         }
+
+        // إيقاع الحوافر في الدورة الواحدة: مشي رباعي، خبب ثنائي، عدو بثلاث ثم صمت
+        private static readonly float[] WalkBeats = { 0f, 0.25f, 0.5f, 0.75f }, TrotBeats = { 0f, 0.5f }, GallopBeats = { 0f, 0.14f, 0.3f, 0.42f };
+        private float stridePhase;
+
+        public static int BeatsBetween(string gait, float from, float to)
+        {
+            int n = 0;
+            foreach (float b in gait == "Walk" ? WalkBeats : gait == "Run_Trot" ? TrotBeats : GallopBeats)
+                n += Mathf.FloorToInt(to - b) - Mathf.FloorToInt(from - b);
+            return n;
+        }
+
+        private void Hooves(float speed, float dt)
+        {
+            if (speed < 0.5f || !horse.IsGrounded) return;
+            string gait = GaitFor(speed);
+            float next = stridePhase + speed * dt / (gait == "Walk" ? WalkStride : gait == "Run_Trot" ? TrotStride : GallopStride);
+            if (BeatsBetween(gait, stridePhase, next) > 0)
+            {
+                Sfx.At("horse.hoof", body.Feet, gait == "Walk" ? 0.55f : gait == "Run_Trot" ? 0.8f : 1f);
+                if (GroundMap.Surface(body.Feet) == "water") Sfx.At("step.water", body.Feet);
+            }
+            stridePhase = next % 1f;
+        }
+
+        protected override void StepSound(float speed) { }
 
         private void Play(float speed)
         {

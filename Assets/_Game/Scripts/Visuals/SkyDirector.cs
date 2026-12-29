@@ -19,6 +19,7 @@ namespace SoulsGame.Visuals
         public SkyMood Now { get; private set; }
         public int RegionIndex { get; private set; } = -2;
         public float Rain { get; private set; }
+        public event System.Action<Vector3> Struck; // موضع سقوط الصاعقة — للرعد
 
         private GameBootstrap game;
         private Light sun;
@@ -174,6 +175,7 @@ namespace SoulsGame.Visuals
             if (bolts == null || cam == null) return;
             Vector3 foot = cam.transform.position + Quaternion.Euler(0f, yaw, 0f) * Vector3.forward * Random.Range(60f, 90f);
             foot.y = 0f;
+            Struck?.Invoke(foot);
             Vector3 top = foot + new Vector3(Random.Range(-16f, 16f), 58f, Random.Range(-16f, 16f));
             Fork(bolts[0], top, foot, 18, 3.6f, 0.9f);
             for (int i = 1; i < bolts.Length; i++)

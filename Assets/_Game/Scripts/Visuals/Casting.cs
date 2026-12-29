@@ -17,6 +17,10 @@ namespace SoulsGame.Visuals
         public bool fleshy;                              // ينزف دماً أم شرراً
         public float aura;                               // جمر دائم (زعماء)
         public Style style = Style.Sword;
+        public string voice;                             // عائلة الصوت — أو تُستنتج من النموذج
+
+        public string Voice => voice ?? (character == "Goblin" ? "goblin" : character == "Ghoul" ? "ghoul" : character == "Skeleton" ? "skeleton" : "hollow");
+        public string Material => fleshy ? "flesh" : character == "Skeleton" ? "bone" : style == Style.Golem ? "stone" : style == Style.Treant ? "wood" : "armor";
     }
 
     // عائلة الحركات: أسماء مقاطع في كتالوج الحركات أو في النموذج نفسه
@@ -47,14 +51,14 @@ namespace SoulsGame.Visuals
                 {
                     height = 2.5f, right = index % 2 == 0 ? "Cleaver" : "GreatAxe", parts = "Cape EyeGlow Horns",
                     tint = { ["Steel"] = Grey(0.3f), ["Trim"] = Grey(0.12f), ["Cloth"] = Grey(0.05f), ["Leather"] = Grey(0.12f), ["Chain"] = Grey(0.1f) },
-                    accent = new Color(0.75f, 0.2f, 1f), aura = 0.25f
+                    accent = new Color(0.75f, 0.2f, 1f), aura = 0.25f, voice = "shade"
                 };
             if (n.StartsWith("DrownedChanter"))
                 return new Look
                 {
                     height = 1.95f, right = "Partisan", parts = "Cape EyeGlow",
                     tint = { ["Steel"] = new Color(0.24f, 0.42f, 0.38f), ["Trim"] = new Color(0.3f, 0.5f, 0.42f), ["Cloth"] = new Color(0.08f, 0.17f, 0.16f) },
-                    accent = new Color(0.25f, 1f, 0.75f)
+                    accent = new Color(0.25f, 1f, 0.75f), voice = "chanter"
                 };
             if (e.tier == 1)
                 return index % 2 == 0

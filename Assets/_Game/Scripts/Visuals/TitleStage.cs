@@ -83,6 +83,7 @@ namespace SoulsGame.Visuals
             announced = region;
             if (seen.TryGetValue(region, out float at) && Time.time - at < ReannounceSeconds) return;
             seen[region] = Time.time;
+            Audio.Sfx.Flat("region.enter");
             loop.areaBanner.Show(RegionName(region));
         }
     }

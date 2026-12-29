@@ -55,6 +55,7 @@ namespace SoulsGame.Player
         public event Action<bool> InvulnerabilityChanged;
         public event Action StaminaRejected;
         public event Action GuardBroken; // صد بلا ستامينا كافية — اهتزاز الكاميرا يستهلكه
+        public event Action Blocked; // ضربة صُدّت كاملة — للصوت والعرض
         public event Action FocusRejected;
         public event Action<SpellData> SpellReleased;
         public event Action SkillWindowOpen;
@@ -253,7 +254,10 @@ namespace SoulsGame.Player
                 return false;
 
             if (stamina.TryConsume(hit.HealthDamage))
+            {
+                Blocked?.Invoke();
                 return true;
+            }
 
             Enter(PlayerStateId.Stagger); // كسر الحرس
             GuardBroken?.Invoke();

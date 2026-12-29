@@ -1,0 +1,1236 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0045f9b5ad3beaf4eab1fb9d6ee91d66, type: 3}
+  m_Name: SoundBank
+  m_EditorClassIdentifier: SoulsGame::SoulsGame.Audio.SoundBank
+  cues:
+  - id: altar
+    clips:
+    - {fileID: 8300000, guid: 9fba2ffe61693964e9715e04d7106a7f, type: 3}
+    volume: 0.9
+    pitchJitter: 0
+    reach: 1
+    cooldown: 1
+    priority: 20
+  - id: amb.cave
+    clips:
+    - {fileID: 8300000, guid: 87809c4de4a38944b9ccd395b3b29968, type: 3}
+    volume: 0.42
+    pitchJitter: 0
+    reach: 1
+    cooldown: 0
+    priority: 60
+  - id: amb.dawn
+    clips:
+    - {fileID: 8300000, guid: da8707739e0fcb7469d168e279810de2, type: 3}
+    volume: 0.6
+    pitchJitter: 0
+    reach: 1
+    cooldown: 0
+    priority: 60
+  - id: amb.drips
+    clips:
+    - {fileID: 8300000, guid: 08150236c9d9d43438d0d576ccdf4d54, type: 3}
+    volume: 0.5
+    pitchJitter: 0
+    reach: 1
+    cooldown: 0
+    priority: 60
+  - id: amb.fire
+    clips:
+    - {fileID: 8300000, guid: 4633f5189190ae148abd8466e551e7b8, type: 3}
+    volume: 0.55
+    pitchJitter: 0
+    reach: 18
+    cooldown: 0
+    priority: 140
+  - id: amb.ghost
+    clips:
+    - {fileID: 8300000, guid: 8da8d8b218fe41b41928f3ca9d30c3b9, type: 3}
+    volume: 0.35
+    pitchJitter: 0
+    reach: 1
+    cooldown: 0
+    priority: 60
+  - id: amb.rain
+    clips:
+    - {fileID: 8300000, guid: f21dc21cac405234fb6d2218c0fd7492, type: 3}
+    volume: 0.5
+    pitchJitter: 0
+    reach: 1
+    cooldown: 0
+    priority: 60
+  - id: amb.storm
+    clips:
+    - {fileID: 8300000, guid: 788c5d332d19078499b5a0a2cd8caaa6, type: 3}
+    volume: 0.4
+    pitchJitter: 0
+    reach: 1
+    cooldown: 0
+    priority: 60
+  - id: amb.water
+    clips:
+    - {fileID: 8300000, guid: 611d59145e9bd64469a07fc5add57f1b, type: 3}
+    volume: 0.22
+    pitchJitter: 0
+    reach: 1
+    cooldown: 0
+    priority: 60
+  - id: amb.wind
+    clips:
+    - {fileID: 8300000, guid: c1a8d11fee0fa3a4f814f2f5add238ba, type: 3}
+    volume: 0.26
+    pitchJitter: 0
+    reach: 1
+    cooldown: 0
+    priority: 60
+  - id: block
+    clips:
+    - {fileID: 8300000, guid: 99fe7563b8e2cc9479161a2133f321cd, type: 3}
+    - {fileID: 8300000, guid: 9c28fffa62c94a34a9c70f62b13fd3d6, type: 3}
+    - {fileID: 8300000, guid: 910d438351fbf294a85d53a68eddb95b, type: 3}
+    - {fileID: 8300000, guid: f8ae488b9af84ca47b87535bbd9a2f88, type: 3}
+    - {fileID: 8300000, guid: e28f3ff8fe293a946870333eb740c42a, type: 3}
+    volume: 0.85
+    pitchJitter: 0.05
+    reach: 40
+    cooldown: 0.05
+    priority: 50
+  - id: body.fall
+    clips:
+    - {fileID: 8300000, guid: ff12024034920d3499736d0bdd01a5da, type: 3}
+    - {fileID: 8300000, guid: 23d27f37a3953d74689343fddaf2ccf0, type: 3}
+    volume: 0.6
+    pitchJitter: 0.08
+    reach: 28
+    cooldown: 0.1
+    priority: 130
+  - id: boss.felled
+    clips:
+    - {fileID: 8300000, guid: bf2a9f54d85712946802b8305137ec4c, type: 3}
+    volume: 1
+    pitchJitter: 0
+    reach: 1
+    cooldown: 2
+    priority: 10
+  - id: chanter.alert
+    clips:
+    - {fileID: 8300000, guid: 7ad6fd6c8201dad42a414ae4086478e0, type: 3}
+    - {fileID: 8300000, guid: aea513a798940034e950293d8b414eca, type: 3}
+    volume: 0.75
+    pitchJitter: 0.07
+    reach: 45
+    cooldown: 0.2
+    priority: 90
+  - id: chanter.attack
+    clips:
+    - {fileID: 8300000, guid: 81dd45333e1d7f749bf5d30c89d307b6, type: 3}
+    - {fileID: 8300000, guid: 60bfe8eb818610c4491dbab31b741da0, type: 3}
+    volume: 0.75
+    pitchJitter: 0.07
+    reach: 45
+    cooldown: 0.2
+    priority: 90
+  - id: chanter.death
+    clips:
+    - {fileID: 8300000, guid: bd6778903ffcb7e439088cd5b53e8d08, type: 3}
+    volume: 0.75
+    pitchJitter: 0.07
+    reach: 45
+    cooldown: 0.2
+    priority: 90
+  - id: chanter.hurt
+    clips:
+    - {fileID: 8300000, guid: 37f4a7aa5b4a89841bef0a62df20b1c8, type: 3}
+    - {fileID: 8300000, guid: 48d29f91e946dea47adffcea70154f09, type: 3}
+    volume: 0.75
+    pitchJitter: 0.07
+    reach: 45
+    cooldown: 0.2
+    priority: 90
+  - id: creak
+    clips:
+    - {fileID: 8300000, guid: 4863643607329e44dab25c0d0ae0ef32, type: 3}
+    volume: 0.4
+    pitchJitter: 0.12
+    reach: 30
+    cooldown: 5
+    priority: 180
+  - id: death.sting
+    clips:
+    - {fileID: 8300000, guid: f4b875a204c47bd4194385a6a290ab12, type: 3}
+    volume: 1
+    pitchJitter: 0
+    reach: 1
+    cooldown: 2
+    priority: 10
+  - id: dodge
+    clips:
+    - {fileID: 8300000, guid: 4aaa993c76aaf134baa293c467d54576, type: 3}
+    - {fileID: 8300000, guid: 3f9398416b200a446b3462ecd4899c0e, type: 3}
+    - {fileID: 8300000, guid: a9d86a6cb70447d42b6cecd2b4b0b758, type: 3}
+    volume: 0.5
+    pitchJitter: 0.07
+    reach: 25
+    cooldown: 0.1
+    priority: 100
+  - id: effect.Bleed
+    clips:
+    - {fileID: 8300000, guid: db7c07f3b0ecbb3438e33156d03da12e, type: 3}
+    - {fileID: 8300000, guid: 76f47268d01706d44811503bcccda5c4, type: 3}
+    volume: 0.6
+    pitchJitter: 0.06
+    reach: 35
+    cooldown: 0.35
+    priority: 100
+  - id: effect.Burn
+    clips:
+    - {fileID: 8300000, guid: cc2e85663a13a8848be911865c2e57b3, type: 3}
+    - {fileID: 8300000, guid: a73ac2803d432fb45a4d6024b05aa8ce, type: 3}
+    volume: 0.6
+    pitchJitter: 0.06
+    reach: 35
+    cooldown: 0.35
+    priority: 100
+  - id: effect.Frost
+    clips:
+    - {fileID: 8300000, guid: ced95421a1672ba4b891c26d952ef3db, type: 3}
+    - {fileID: 8300000, guid: 898906ae3de42c4409be4ecede381f42, type: 3}
+    volume: 0.6
+    pitchJitter: 0.06
+    reach: 35
+    cooldown: 0.35
+    priority: 100
+  - id: effect.Leech
+    clips:
+    - {fileID: 8300000, guid: b627bbea4a46d4d479099ee44ff0fa2e, type: 3}
+    volume: 0.6
+    pitchJitter: 0.06
+    reach: 35
+    cooldown: 0.35
+    priority: 100
+  - id: effect.Moon
+    clips:
+    - {fileID: 8300000, guid: 58399a703982cf0469a10e9c4b6377a8, type: 3}
+    volume: 0.8
+    pitchJitter: 0.04
+    reach: 60
+    cooldown: 0.1
+    priority: 60
+  - id: equip
+    clips:
+    - {fileID: 8300000, guid: 5a0b17cdd7ed1df4e9ebb6a07ef6ef7c, type: 3}
+    - {fileID: 8300000, guid: a43440a3dbac7b74881d85f27995c82d, type: 3}
+    - {fileID: 8300000, guid: 10eeb71fd70a5b743bd0a5d6679b5e92, type: 3}
+    volume: 0.55
+    pitchJitter: 0.04
+    reach: 25
+    cooldown: 0.15
+    priority: 120
+  - id: fall.BoneKing
+    clips:
+    - {fileID: 8300000, guid: f8f07064d9da9fc4aaeedadc2173352c, type: 3}
+    volume: 1
+    pitchJitter: 0.02
+    reach: 120
+    cooldown: 1
+    priority: 20
+  - id: fall.Colossus
+    clips:
+    - {fileID: 8300000, guid: 3e0a00860da4e9d4f9e44baf99d02147, type: 3}
+    volume: 1
+    pitchJitter: 0.02
+    reach: 120
+    cooldown: 1
+    priority: 20
+  - id: fall.DrownedKnight
+    clips:
+    - {fileID: 8300000, guid: 41c01dc0ef52d484f8c4f5f636847fff, type: 3}
+    volume: 1
+    pitchJitter: 0.02
+    reach: 120
+    cooldown: 1
+    priority: 20
+  - id: fall.Eyeless
+    clips:
+    - {fileID: 8300000, guid: ef7dbd08c61340345a13d35a2df2471d, type: 3}
+    volume: 1
+    pitchJitter: 0.02
+    reach: 120
+    cooldown: 1
+    priority: 20
+  - id: fall.GoblinKing
+    clips:
+    - {fileID: 8300000, guid: 5c37b69f49314ed4cba2d1d50daaef4a, type: 3}
+    volume: 1
+    pitchJitter: 0.02
+    reach: 120
+    cooldown: 1
+    priority: 20
+  - id: fall.Rotroot
+    clips:
+    - {fileID: 8300000, guid: 7d0aff2acfb16cc41b2ba86f17fbca15, type: 3}
+    volume: 1
+    pitchJitter: 0.02
+    reach: 120
+    cooldown: 1
+    priority: 20
+  - id: fall.Sovereign
+    clips:
+    - {fileID: 8300000, guid: 171064fa92af4174683f5f0c97992a8b, type: 3}
+    volume: 1
+    pitchJitter: 0.02
+    reach: 120
+    cooldown: 1
+    priority: 20
+  - id: fall.Warden
+    clips:
+    - {fileID: 8300000, guid: f3a83be314c4cb44786376dce6041e28, type: 3}
+    volume: 1
+    pitchJitter: 0.02
+    reach: 120
+    cooldown: 1
+    priority: 20
+  - id: flame.death
+    clips:
+    - {fileID: 8300000, guid: 6c3c075068060f44681fac4879aece69, type: 3}
+    - {fileID: 8300000, guid: 7a9781473874d1047af67e2b67ed47bd, type: 3}
+    volume: 0.6
+    pitchJitter: 0.06
+    reach: 32
+    cooldown: 0.1
+    priority: 130
+  - id: gate
+    clips:
+    - {fileID: 8300000, guid: b5522f6913384bc4f9d4b0ef0d218ded, type: 3}
+    volume: 0.9
+    pitchJitter: 0.03
+    reach: 50
+    cooldown: 0.5
+    priority: 60
+  - id: ghoul.alert
+    clips:
+    - {fileID: 8300000, guid: 9afba6c4fa708cd4ab4e9d329d5a4d8d, type: 3}
+    - {fileID: 8300000, guid: c04f7e209d11aff42bf77a13c61e1be1, type: 3}
+    - {fileID: 8300000, guid: fb47d0896e8188d48a8c1a62a630765b, type: 3}
+    volume: 0.7
+    pitchJitter: 0.09
+    reach: 42
+    cooldown: 0.12
+    priority: 95
+  - id: ghoul.attack
+    clips:
+    - {fileID: 8300000, guid: 2527a9e2518d61e49b66d0742b1f9f3e, type: 3}
+    - {fileID: 8300000, guid: 1c1669818062bdc43a19cc8e4c6434a1, type: 3}
+    - {fileID: 8300000, guid: 06c04adf17e51b944afb56dcbc2c6afb, type: 3}
+    - {fileID: 8300000, guid: 1352a9c25ae79ce4fa4dc4ddb5f11e25, type: 3}
+    volume: 0.7
+    pitchJitter: 0.09
+    reach: 42
+    cooldown: 0.12
+    priority: 95
+  - id: ghoul.death
+    clips:
+    - {fileID: 8300000, guid: b29d25ee15f198c42b51ae98fab637ed, type: 3}
+    - {fileID: 8300000, guid: 4f748bff672ad2048a5c5df84cb92bd2, type: 3}
+    volume: 0.7
+    pitchJitter: 0.09
+    reach: 42
+    cooldown: 0.12
+    priority: 95
+  - id: ghoul.hurt
+    clips:
+    - {fileID: 8300000, guid: 3d564a00816dc134493936253d1f58b1, type: 3}
+    - {fileID: 8300000, guid: 35eb3c4ad8e8b3440b66ebd13394d6b2, type: 3}
+    - {fileID: 8300000, guid: a82a9f2d5cda9b147860b11ced044e18, type: 3}
+    volume: 0.7
+    pitchJitter: 0.09
+    reach: 42
+    cooldown: 0.12
+    priority: 95
+  - id: goblin.alert
+    clips:
+    - {fileID: 8300000, guid: 4997c9635fac24f47a16019d5d8e096a, type: 3}
+    - {fileID: 8300000, guid: e2ef8128280ed6d4a902cf2eb63d39b6, type: 3}
+    - {fileID: 8300000, guid: c2f1b7c32cf0d4f4db3d00b5af91450e, type: 3}
+    volume: 0.7
+    pitchJitter: 0.09
+    reach: 42
+    cooldown: 0.12
+    priority: 95
+  - id: goblin.attack
+    clips:
+    - {fileID: 8300000, guid: f98a2c42a488f0f44bcb2535a5b4fa1a, type: 3}
+    - {fileID: 8300000, guid: 59908c8dbd105104e82eba3596dc0047, type: 3}
+    - {fileID: 8300000, guid: 37125fdba6035d74aaa9ce2adbb87bde, type: 3}
+    - {fileID: 8300000, guid: 342b82b8eb52ec546ac20c44a6683a22, type: 3}
+    volume: 0.7
+    pitchJitter: 0.09
+    reach: 42
+    cooldown: 0.12
+    priority: 95
+  - id: goblin.death
+    clips:
+    - {fileID: 8300000, guid: af6d95facb60fc74d8a934eb27561cd7, type: 3}
+    - {fileID: 8300000, guid: ac8c7164ff18d0b49a314ab68b669aba, type: 3}
+    volume: 0.7
+    pitchJitter: 0.09
+    reach: 42
+    cooldown: 0.12
+    priority: 95
+  - id: goblin.hurt
+    clips:
+    - {fileID: 8300000, guid: 1b8a97a9d7421cf41a85f9c002a24deb, type: 3}
+    - {fileID: 8300000, guid: 89eecb2577f6b9c4ea40738186a41a58, type: 3}
+    - {fileID: 8300000, guid: 482a27a88b25c6e45850feb42fef54e3, type: 3}
+    - {fileID: 8300000, guid: a1855282d12e043478f734df6be10dc0, type: 3}
+    volume: 0.7
+    pitchJitter: 0.09
+    reach: 42
+    cooldown: 0.12
+    priority: 95
+  - id: grace.light
+    clips:
+    - {fileID: 8300000, guid: a8741fa659d7a784087b590bd7ee37ab, type: 3}
+    volume: 0.8
+    pitchJitter: 0
+    reach: 60
+    cooldown: 0.5
+    priority: 40
+  - id: grace.rest
+    clips:
+    - {fileID: 8300000, guid: ec4dfdd452218f44ba5f4b71569e7047, type: 3}
+    volume: 0.8
+    pitchJitter: 0
+    reach: 60
+    cooldown: 0.5
+    priority: 40
+  - id: ground.slam
+    clips:
+    - {fileID: 8300000, guid: 485992a686bfa47449229fea53d5a149, type: 3}
+    - {fileID: 8300000, guid: e04f95b9b5e00aa4bb14e7735a9087b6, type: 3}
+    - {fileID: 8300000, guid: 39af199f69d0d044db2d303e799a330f, type: 3}
+    volume: 1
+    pitchJitter: 0.06
+    reach: 80
+    cooldown: 0.1
+    priority: 40
+  - id: guard.break
+    clips:
+    - {fileID: 8300000, guid: fb8c2fc63e3bb754e8d6d9ac071a2186, type: 3}
+    - {fileID: 8300000, guid: 9028a46123eaab340b2d2ed69486b9a4, type: 3}
+    volume: 1
+    pitchJitter: 0.03
+    reach: 50
+    cooldown: 0.2
+    priority: 40
+  - id: heartbeat
+    clips:
+    - {fileID: 8300000, guid: 6f956a34cca10ed4dbb17387d930db09, type: 3}
+    volume: 0.75
+    pitchJitter: 0
+    reach: 1
+    cooldown: 0.4
+    priority: 70
+  - id: hit.armor
+    clips:
+    - {fileID: 8300000, guid: 51dac8057264ee346a472299a05dd2de, type: 3}
+    - {fileID: 8300000, guid: 362650fa602c7b941b1b418c7bf0df78, type: 3}
+    - {fileID: 8300000, guid: 014ef1b31775ed54db0e4081729868e8, type: 3}
+    - {fileID: 8300000, guid: 78a7d81058314f64e88b2203a1ac201b, type: 3}
+    - {fileID: 8300000, guid: 766674edc4b71fc4abd070653d8501b9, type: 3}
+    volume: 0.85
+    pitchJitter: 0.07
+    reach: 40
+    cooldown: 0.04
+    priority: 60
+  - id: hit.bone
+    clips:
+    - {fileID: 8300000, guid: fef8cc1ad62d36949ab2f0aaf0ee0757, type: 3}
+    - {fileID: 8300000, guid: 40faf05d2c42f3e42b77cee7f96d8a09, type: 3}
+    - {fileID: 8300000, guid: ea2505a9e7a3ea844b952f4867928327, type: 3}
+    - {fileID: 8300000, guid: 95afddde8bc713b4f96675c6b43903fd, type: 3}
+    volume: 0.85
+    pitchJitter: 0.07
+    reach: 40
+    cooldown: 0.04
+    priority: 60
+  - id: hit.flesh
+    clips:
+    - {fileID: 8300000, guid: 72097756cf1d88d42a86d78ec325cd56, type: 3}
+    - {fileID: 8300000, guid: 253605082a4fe4040b31637add26215a, type: 3}
+    - {fileID: 8300000, guid: 62d4c7edcb260d743b23f53f60a8359c, type: 3}
+    - {fileID: 8300000, guid: 35e9bb170c5ce29468a8c725d22e005c, type: 3}
+    - {fileID: 8300000, guid: 511371d56ee2c6942a37e9afb27ec5fe, type: 3}
+    volume: 0.85
+    pitchJitter: 0.07
+    reach: 40
+    cooldown: 0.04
+    priority: 60
+  - id: hit.heavy
+    clips:
+    - {fileID: 8300000, guid: 6a1a5ad9aa0f9f44183ee75bf4fad309, type: 3}
+    - {fileID: 8300000, guid: 8ab4a68fab8703d4c840587d2c30e13d, type: 3}
+    - {fileID: 8300000, guid: 5f8109c2187b3d24face55b06e41f334, type: 3}
+    volume: 0.75
+    pitchJitter: 0.05
+    reach: 45
+    cooldown: 0.05
+    priority: 55
+  - id: hit.stone
+    clips:
+    - {fileID: 8300000, guid: 2397d9b0dc710fb4989a81183187868a, type: 3}
+    - {fileID: 8300000, guid: de7ea54004c139146b48c4198e85a4b0, type: 3}
+    - {fileID: 8300000, guid: d264c3ea996c7e745a6804a974a8e3b1, type: 3}
+    - {fileID: 8300000, guid: 199f358a640698e4b90c43472fc12ed5, type: 3}
+    volume: 0.85
+    pitchJitter: 0.07
+    reach: 40
+    cooldown: 0.04
+    priority: 60
+  - id: hit.wood
+    clips:
+    - {fileID: 8300000, guid: fa02192a43ad7e8488dacb87c4637df7, type: 3}
+    - {fileID: 8300000, guid: b7c59971a76b4944b9a422ee57406b13, type: 3}
+    - {fileID: 8300000, guid: f3389c108229aca448d91a549ad2e71c, type: 3}
+    - {fileID: 8300000, guid: 4e8d1c75ffdbb944a91fef57bc770058, type: 3}
+    volume: 0.85
+    pitchJitter: 0.07
+    reach: 40
+    cooldown: 0.04
+    priority: 60
+  - id: hollow.alert
+    clips:
+    - {fileID: 8300000, guid: a754f3e0f86ae5c48a99ca4311737c59, type: 3}
+    - {fileID: 8300000, guid: 79828d280ca15554b9f943072e1747ab, type: 3}
+    volume: 0.65
+    pitchJitter: 0.08
+    reach: 42
+    cooldown: 0.12
+    priority: 95
+  - id: hollow.attack
+    clips:
+    - {fileID: 8300000, guid: d4f0c39392a84194fb8145589a3da500, type: 3}
+    - {fileID: 8300000, guid: 252d5e45afdb30745a15bc351db8a553, type: 3}
+    - {fileID: 8300000, guid: 0aab707dfc44b804dbcb222a70c27cb7, type: 3}
+    volume: 0.65
+    pitchJitter: 0.08
+    reach: 42
+    cooldown: 0.12
+    priority: 95
+  - id: hollow.death
+    clips:
+    - {fileID: 8300000, guid: 668920faaccd2f7438504040a195f594, type: 3}
+    - {fileID: 8300000, guid: 3dc8719f55463e049b4607c23843b116, type: 3}
+    volume: 0.65
+    pitchJitter: 0.08
+    reach: 42
+    cooldown: 0.12
+    priority: 95
+  - id: hollow.hurt
+    clips:
+    - {fileID: 8300000, guid: 0925a6871ca99bc46bd21576882b419a, type: 3}
+    - {fileID: 8300000, guid: 5daa324ee8b1c8540b73f6935524cb92, type: 3}
+    volume: 0.65
+    pitchJitter: 0.08
+    reach: 42
+    cooldown: 0.12
+    priority: 95
+  - id: horse.hoof
+    clips:
+    - {fileID: 8300000, guid: 0f31da938853b6743b571090dc469ec0, type: 3}
+    - {fileID: 8300000, guid: 5d43daecc9299ed45ad38cfca482cb0d, type: 3}
+    - {fileID: 8300000, guid: 7edbf2e149fad0941999d3d04d2a776d, type: 3}
+    - {fileID: 8300000, guid: 299b65973938fe447af6c2469907fcc7, type: 3}
+    volume: 0.5
+    pitchJitter: 0.08
+    reach: 30
+    cooldown: 0.035
+    priority: 150
+  - id: horse.jump
+    clips:
+    - {fileID: 8300000, guid: b6ba6c6ba9030014aa03b4eeb2ab1784, type: 3}
+    volume: 0.6
+    pitchJitter: 0.05
+    reach: 30
+    cooldown: 0.2
+    priority: 110
+  - id: horse.summon
+    clips:
+    - {fileID: 8300000, guid: 9124dff778b6a90478639283feaef50c, type: 3}
+    volume: 0.7
+    pitchJitter: 0
+    reach: 40
+    cooldown: 0.3
+    priority: 80
+  - id: item.pickup
+    clips:
+    - {fileID: 8300000, guid: b8d067e4c2023224f81555c0d61e8f7c, type: 3}
+    volume: 0.7
+    pitchJitter: 0
+    reach: 30
+    cooldown: 0.2
+    priority: 60
+  - id: level.up
+    clips:
+    - {fileID: 8300000, guid: 6b7bc12734efaea40b8db5e4a2094fb6, type: 3}
+    volume: 0.7
+    pitchJitter: 0
+    reach: 1
+    cooldown: 0.1
+    priority: 40
+  - id: music.battle
+    clips:
+    - {fileID: 8300000, guid: 6f6e723870f87554abaaf84b93670f46, type: 3}
+    volume: 0.55
+    pitchJitter: 0
+    reach: 1
+    cooldown: 0
+    priority: 0
+  - id: music.boss.BoneKing
+    clips:
+    - {fileID: 8300000, guid: ca4ce8167972f9e4eba088bc7e935459, type: 3}
+    volume: 0.72
+    pitchJitter: 0
+    reach: 1
+    cooldown: 0
+    priority: 0
+  - id: music.boss.Colossus
+    clips:
+    - {fileID: 8300000, guid: c6820484943d8ea438cb3f13328e6842, type: 3}
+    volume: 0.72
+    pitchJitter: 0
+    reach: 1
+    cooldown: 0
+    priority: 0
+  - id: music.boss.DrownedKnight
+    clips:
+    - {fileID: 8300000, guid: 3c60784a5a16e004ab5ce8bac29d8fb3, type: 3}
+    volume: 0.72
+    pitchJitter: 0
+    reach: 1
+    cooldown: 0
+    priority: 0
+  - id: music.boss.Eyeless
+    clips:
+    - {fileID: 8300000, guid: 499460603a4e92842beed441cc27429b, type: 3}
+    volume: 0.72
+    pitchJitter: 0
+    reach: 1
+    cooldown: 0
+    priority: 0
+  - id: music.boss.GoblinKing
+    clips:
+    - {fileID: 8300000, guid: a51b35b8ff9722f4e8c3c909b1e24e71, type: 3}
+    volume: 0.72
+    pitchJitter: 0
+    reach: 1
+    cooldown: 0
+    priority: 0
+  - id: music.boss.Rotroot
+    clips:
+    - {fileID: 8300000, guid: ccb28305935c42b40918b744ccaf8548, type: 3}
+    volume: 0.72
+    pitchJitter: 0
+    reach: 1
+    cooldown: 0
+    priority: 0
+  - id: music.boss.Sovereign
+    clips:
+    - {fileID: 8300000, guid: c3f01c40df23d914aaf377b4c4550061, type: 3}
+    volume: 0.72
+    pitchJitter: 0
+    reach: 1
+    cooldown: 0
+    priority: 0
+  - id: music.boss.Warden
+    clips:
+    - {fileID: 8300000, guid: 9941603ec8486d94da18286fe77245ea, type: 3}
+    volume: 0.72
+    pitchJitter: 0
+    reach: 1
+    cooldown: 0
+    priority: 0
+  - id: music.camp
+    clips:
+    - {fileID: 8300000, guid: c80f87f0d4d05b341890b41131376721, type: 3}
+    volume: 0.62
+    pitchJitter: 0
+    reach: 1
+    cooldown: 0
+    priority: 0
+  - id: music.dawn
+    clips:
+    - {fileID: 8300000, guid: 2d72b1ac7d2612a43a288207c2e73922, type: 3}
+    volume: 0.62
+    pitchJitter: 0
+    reach: 1
+    cooldown: 0
+    priority: 0
+  - id: music.ember
+    clips:
+    - {fileID: 8300000, guid: dde06240bbf1a6f4b9de5db8b3a68bdf, type: 3}
+    volume: 0.62
+    pitchJitter: 0
+    reach: 1
+    cooldown: 0
+    priority: 0
+  - id: music.eyeless
+    clips:
+    - {fileID: 8300000, guid: cd1d8d723e09e2c49b0dcdc6a0956fc5, type: 3}
+    volume: 0.62
+    pitchJitter: 0
+    reach: 1
+    cooldown: 0
+    priority: 0
+  - id: music.forest
+    clips:
+    - {fileID: 8300000, guid: 9f1ff0855ba1bbc4abe91b2a0f8e788f, type: 3}
+    volume: 0.62
+    pitchJitter: 0
+    reach: 1
+    cooldown: 0
+    priority: 0
+  - id: music.grace
+    clips:
+    - {fileID: 8300000, guid: 87813bc94edfa4f418b0c2453685c77f, type: 3}
+    volume: 0.62
+    pitchJitter: 0
+    reach: 1
+    cooldown: 0
+    priority: 0
+  - id: music.grave
+    clips:
+    - {fileID: 8300000, guid: 160c70a67b05b8e48baf58c54e0134e8, type: 3}
+    volume: 0.62
+    pitchJitter: 0
+    reach: 1
+    cooldown: 0
+    priority: 0
+  - id: music.marsh
+    clips:
+    - {fileID: 8300000, guid: e121e15ad969c8d47877de9763ee65f3, type: 3}
+    volume: 0.62
+    pitchJitter: 0
+    reach: 1
+    cooldown: 0
+    priority: 0
+  - id: music.meadow
+    clips:
+    - {fileID: 8300000, guid: b6ffd3c21bc2ec44283e3be741cbbddf, type: 3}
+    volume: 0.62
+    pitchJitter: 0
+    reach: 1
+    cooldown: 0
+    priority: 0
+  - id: music.north
+    clips:
+    - {fileID: 8300000, guid: 56ee626a749d1bc4e80c8108d23483b2, type: 3}
+    volume: 0.62
+    pitchJitter: 0
+    reach: 1
+    cooldown: 0
+    priority: 0
+  - id: music.title
+    clips:
+    - {fileID: 8300000, guid: 6cc9aab69e3dd6b498bef7325d53aff3, type: 3}
+    volume: 1
+    pitchJitter: 0
+    reach: 1
+    cooldown: 0
+    priority: 0
+  - id: nova
+    clips:
+    - {fileID: 8300000, guid: 7034f8e7904bdcc48a4096a65c8d915a, type: 3}
+    - {fileID: 8300000, guid: beb960d8f860d3c4f8f04a68ca3daf43, type: 3}
+    volume: 1
+    pitchJitter: 0.05
+    reach: 80
+    cooldown: 0.15
+    priority: 40
+  - id: player.death
+    clips:
+    - {fileID: 8300000, guid: 324ac3f31e34b7e418b2b5e9dbea0cac, type: 3}
+    - {fileID: 8300000, guid: ad702cb514ce7f343b3338110e717c84, type: 3}
+    volume: 0.7
+    pitchJitter: 0.04
+    reach: 40
+    cooldown: 0.25
+    priority: 45
+  - id: player.hurt
+    clips:
+    - {fileID: 8300000, guid: 628815ac181b265448607bfd2da2a567, type: 3}
+    - {fileID: 8300000, guid: f46715f8576e7d84ea4415f8d50747b1, type: 3}
+    - {fileID: 8300000, guid: 12677a0d3c9f1e94f83f33d6caf1a8e8, type: 3}
+    - {fileID: 8300000, guid: a437d3b96cc1796419ca8bd45fc93229, type: 3}
+    - {fileID: 8300000, guid: b258394e020712d44b089d2c88c5b67f, type: 3}
+    volume: 0.7
+    pitchJitter: 0.04
+    reach: 40
+    cooldown: 0.25
+    priority: 45
+  - id: region.enter
+    clips:
+    - {fileID: 8300000, guid: e5b6c91b186c1854bae9db04746026cc, type: 3}
+    volume: 0.55
+    pitchJitter: 0
+    reach: 1
+    cooldown: 2
+    priority: 60
+  - id: roar.BoneKing
+    clips:
+    - {fileID: 8300000, guid: 2c087b3b0c706af43a4803cf38d1023c, type: 3}
+    volume: 1
+    pitchJitter: 0.02
+    reach: 120
+    cooldown: 1
+    priority: 20
+  - id: roar.Colossus
+    clips:
+    - {fileID: 8300000, guid: beb35bcc1e1646242bf4efba331c5772, type: 3}
+    volume: 1
+    pitchJitter: 0.02
+    reach: 120
+    cooldown: 1
+    priority: 20
+  - id: roar.DrownedKnight
+    clips:
+    - {fileID: 8300000, guid: 238f4b8f43b97af4b92991a85a50572c, type: 3}
+    volume: 1
+    pitchJitter: 0.02
+    reach: 120
+    cooldown: 1
+    priority: 20
+  - id: roar.Eyeless
+    clips:
+    - {fileID: 8300000, guid: 35b47fe24ace25e4f8a000962aaef035, type: 3}
+    volume: 1
+    pitchJitter: 0.02
+    reach: 120
+    cooldown: 1
+    priority: 20
+  - id: roar.GoblinKing
+    clips:
+    - {fileID: 8300000, guid: 998ec386877740748bf19b26d01579cd, type: 3}
+    volume: 1
+    pitchJitter: 0.02
+    reach: 120
+    cooldown: 1
+    priority: 20
+  - id: roar.Rotroot
+    clips:
+    - {fileID: 8300000, guid: 89ecfbaad7adbab4b95d5358fc3f9d9b, type: 3}
+    volume: 1
+    pitchJitter: 0.02
+    reach: 120
+    cooldown: 1
+    priority: 20
+  - id: roar.Sovereign
+    clips:
+    - {fileID: 8300000, guid: 4c5e49d7babe4b74daff053f6405c8b9, type: 3}
+    volume: 1
+    pitchJitter: 0.02
+    reach: 120
+    cooldown: 1
+    priority: 20
+  - id: roar.Warden
+    clips:
+    - {fileID: 8300000, guid: 8d40ad2a4581acc4da711fc3a39a4949, type: 3}
+    volume: 1
+    pitchJitter: 0.02
+    reach: 120
+    cooldown: 1
+    priority: 20
+  - id: shade.alert
+    clips:
+    - {fileID: 8300000, guid: 4f4292020ece1aa4cabf9c9cef00cf72, type: 3}
+    - {fileID: 8300000, guid: bd0f21880b77909458110650aae1f63c, type: 3}
+    volume: 0.85
+    pitchJitter: 0.06
+    reach: 50
+    cooldown: 0.2
+    priority: 80
+  - id: shade.attack
+    clips:
+    - {fileID: 8300000, guid: e0e4752b7809ae84e806874c6faf2e62, type: 3}
+    - {fileID: 8300000, guid: 8ee0627cfaab55d41b8ed7e1d756c15e, type: 3}
+    - {fileID: 8300000, guid: 7fe2d4410d474fc49af10fe3143265ee, type: 3}
+    volume: 0.85
+    pitchJitter: 0.06
+    reach: 50
+    cooldown: 0.2
+    priority: 80
+  - id: shade.death
+    clips:
+    - {fileID: 8300000, guid: de5985e77514b8a429c2b9745a462a92, type: 3}
+    volume: 0.85
+    pitchJitter: 0.06
+    reach: 50
+    cooldown: 0.2
+    priority: 80
+  - id: shade.hurt
+    clips:
+    - {fileID: 8300000, guid: 3dcb0bb473bf12648bfcfa9d3730c498, type: 3}
+    - {fileID: 8300000, guid: 2fb2ced79a7f3ef40a4ed2c19adbf70f, type: 3}
+    volume: 0.85
+    pitchJitter: 0.06
+    reach: 50
+    cooldown: 0.2
+    priority: 80
+  - id: skeleton.alert
+    clips:
+    - {fileID: 8300000, guid: 9181e7e2d91a5fe4d94861bdd590b869, type: 3}
+    - {fileID: 8300000, guid: 2235eca4eb75c1c48854b9ef1014391a, type: 3}
+    volume: 0.65
+    pitchJitter: 0.09
+    reach: 42
+    cooldown: 0.12
+    priority: 95
+  - id: skeleton.attack
+    clips:
+    - {fileID: 8300000, guid: 18898a8ae2dca8645b10eaaae648993e, type: 3}
+    - {fileID: 8300000, guid: 17949a816fda34941b88d0242b59fa24, type: 3}
+    - {fileID: 8300000, guid: 96f7b03919b23454d8b0fe104bf64177, type: 3}
+    volume: 0.65
+    pitchJitter: 0.09
+    reach: 42
+    cooldown: 0.12
+    priority: 95
+  - id: skeleton.death
+    clips:
+    - {fileID: 8300000, guid: fc8d8990411a53d409ce8262868d19ea, type: 3}
+    - {fileID: 8300000, guid: 0e3d07838f520a8449c20cf3e24f7060, type: 3}
+    volume: 0.65
+    pitchJitter: 0.09
+    reach: 42
+    cooldown: 0.12
+    priority: 95
+  - id: skeleton.hurt
+    clips:
+    - {fileID: 8300000, guid: ac0bfe3e7df907040a833fd59d88fdf1, type: 3}
+    - {fileID: 8300000, guid: e21bc8132f07ba5479cd9f6a61c14c41, type: 3}
+    volume: 0.65
+    pitchJitter: 0.09
+    reach: 42
+    cooldown: 0.12
+    priority: 95
+  - id: souls.gain
+    clips:
+    - {fileID: 8300000, guid: b75825137666c974786d669b0a5a307d, type: 3}
+    - {fileID: 8300000, guid: 51cb955cd7e69464fb7de10cd434620b, type: 3}
+    volume: 0.4
+    pitchJitter: 0.05
+    reach: 1
+    cooldown: 0.2
+    priority: 90
+  - id: souls.recover
+    clips:
+    - {fileID: 8300000, guid: bb20682ed4a11a947abb2b9f7bffd453, type: 3}
+    volume: 0.75
+    pitchJitter: 0
+    reach: 1
+    cooldown: 0.5
+    priority: 40
+  - id: spell.bolt
+    clips:
+    - {fileID: 8300000, guid: 1920c177c754dd14795c51e87d2f9839, type: 3}
+    - {fileID: 8300000, guid: 331d29c1558c602449ba9342d07de989, type: 3}
+    volume: 0.75
+    pitchJitter: 0.04
+    reach: 45
+    cooldown: 0.06
+    priority: 70
+  - id: spell.buff
+    clips:
+    - {fileID: 8300000, guid: ebdc95ce65da6d546ace1b8b4426344d, type: 3}
+    volume: 0.75
+    pitchJitter: 0.04
+    reach: 45
+    cooldown: 0.06
+    priority: 70
+  - id: spell.cast
+    clips:
+    - {fileID: 8300000, guid: 8d0f55dda0607cf43ab15da552cf58c5, type: 3}
+    - {fileID: 8300000, guid: a5045c9612add4d42a68e920af7e7f79, type: 3}
+    volume: 0.75
+    pitchJitter: 0.04
+    reach: 45
+    cooldown: 0.06
+    priority: 70
+  - id: spell.impact
+    clips:
+    - {fileID: 8300000, guid: 5b0659027dac9bc47a0aa5cb0456355c, type: 3}
+    - {fileID: 8300000, guid: b7bf8b6f9f65c3a4caa7b87970ca9728, type: 3}
+    volume: 0.75
+    pitchJitter: 0.04
+    reach: 45
+    cooldown: 0.06
+    priority: 70
+  - id: step.armor
+    clips:
+    - {fileID: 8300000, guid: 964b8fe7dbcb1f94180dfbd2cb0164ba, type: 3}
+    - {fileID: 8300000, guid: 77f2c2e790752a143a3f4c062c8ae9f6, type: 3}
+    - {fileID: 8300000, guid: 7acbe631af18d5047994d912dc0a108a, type: 3}
+    - {fileID: 8300000, guid: bd56b6140c21bb04193bb64d71b1fb21, type: 3}
+    volume: 0.12
+    pitchJitter: 0.1
+    reach: 14
+    cooldown: 0.06
+    priority: 210
+  - id: step.dirt
+    clips:
+    - {fileID: 8300000, guid: d633ee7c260fdce449837742ff4c423c, type: 3}
+    - {fileID: 8300000, guid: 9c9248033e720634fb7a0d189bb050b1, type: 3}
+    - {fileID: 8300000, guid: 911d99d113e38ff4f81d89901effeeae, type: 3}
+    - {fileID: 8300000, guid: 5da4d6809f58d8847956704b97a07d4e, type: 3}
+    - {fileID: 8300000, guid: cf1a372fe8534124a8282132e59261ee, type: 3}
+    - {fileID: 8300000, guid: c22904e79e710f443af941ad2fd23673, type: 3}
+    volume: 0.3
+    pitchJitter: 0.09
+    reach: 20
+    cooldown: 0.06
+    priority: 190
+  - id: step.giant
+    clips:
+    - {fileID: 8300000, guid: 94a10ccce0056a64bb32f9952958c56e, type: 3}
+    - {fileID: 8300000, guid: e3440a793e9ac14409156b0c13e4c1e6, type: 3}
+    - {fileID: 8300000, guid: 78f2ca802ef86804d81c68deff107c55, type: 3}
+    volume: 0.7
+    pitchJitter: 0.07
+    reach: 45
+    cooldown: 0.1
+    priority: 120
+  - id: step.stone
+    clips:
+    - {fileID: 8300000, guid: 19ec4094e27cabe41a64bf6618959618, type: 3}
+    - {fileID: 8300000, guid: a2ac6c4021737e944bb0020a0d2370f5, type: 3}
+    - {fileID: 8300000, guid: 26acbc6cc0afaf14c9e26b9adb16aa7b, type: 3}
+    - {fileID: 8300000, guid: 79f8ddbcb10369941a84118e9b7aeb54, type: 3}
+    - {fileID: 8300000, guid: 6803077bdffa4284587a58176ec55103, type: 3}
+    - {fileID: 8300000, guid: 60ad9e4271fd4954f863f79d4a861903, type: 3}
+    volume: 0.3
+    pitchJitter: 0.09
+    reach: 20
+    cooldown: 0.06
+    priority: 190
+  - id: step.water
+    clips:
+    - {fileID: 8300000, guid: f02d359590b71e44bbea4baaddbb2cb3, type: 3}
+    - {fileID: 8300000, guid: 70c5f3f8cf7646b4eb0730d46767dcf5, type: 3}
+    - {fileID: 8300000, guid: fa363565ffb8e3f459c6a8d2c791643e, type: 3}
+    - {fileID: 8300000, guid: 77a811ec953bae74b979efb0aebce92f, type: 3}
+    volume: 0.4
+    pitchJitter: 0.09
+    reach: 22
+    cooldown: 0.06
+    priority: 185
+  - id: swing.beast
+    clips:
+    - {fileID: 8300000, guid: 6592acd4c9635af41ae4d4e40133f1d7, type: 3}
+    - {fileID: 8300000, guid: 6b4d76690a708c54b80c875ac7abcb5c, type: 3}
+    - {fileID: 8300000, guid: ba4826d38b13a914a91f576c7c941750, type: 3}
+    volume: 0.5
+    pitchJitter: 0.1
+    reach: 32
+    cooldown: 0.05
+    priority: 115
+  - id: swing.heavy
+    clips:
+    - {fileID: 8300000, guid: be8fa05b8469c0e4bb304fad1b205921, type: 3}
+    - {fileID: 8300000, guid: e73076c9f70dbcc41bbfd95f1cddd463, type: 3}
+    - {fileID: 8300000, guid: e04762272ca8d464c859501f3160c879, type: 3}
+    - {fileID: 8300000, guid: 74e8680ffdbf7d746918603512a672b2, type: 3}
+    volume: 0.62
+    pitchJitter: 0.07
+    reach: 34
+    cooldown: 0.05
+    priority: 100
+  - id: swing.light
+    clips:
+    - {fileID: 8300000, guid: 317f569760ad0c84ca2dcd1ea590f053, type: 3}
+    - {fileID: 8300000, guid: 234a8d22b0806154c8abc4a5f97f009e, type: 3}
+    - {fileID: 8300000, guid: 6d9533c53ee3b1249b439ed56ce940c7, type: 3}
+    - {fileID: 8300000, guid: e46f7e22e09f5bf429a303a88156c9f6, type: 3}
+    - {fileID: 8300000, guid: 3752c6b2968200444b6a8a030e408398, type: 3}
+    volume: 0.5
+    pitchJitter: 0.08
+    reach: 30
+    cooldown: 0.05
+    priority: 110
+  - id: thunder.far
+    clips:
+    - {fileID: 8300000, guid: d164d6e9d1e089643b09cc1ff79d298a, type: 3}
+    - {fileID: 8300000, guid: 0249a6eb81cd98f45a833741bc8f869e, type: 3}
+    - {fileID: 8300000, guid: ddad261d15f42da46a985f9db81c73d9, type: 3}
+    - {fileID: 8300000, guid: 110b81f504e37a34fb2e4a14fb363fcf, type: 3}
+    volume: 1
+    pitchJitter: 0.08
+    reach: 60
+    cooldown: 1.2
+    priority: 35
+  - id: thunder.near
+    clips:
+    - {fileID: 8300000, guid: eaf4ee64a55707b49a6b3dbc0076ff5b, type: 3}
+    - {fileID: 8300000, guid: 08fd0f2771ffb32468bda7f48ad7fe78, type: 3}
+    volume: 1
+    pitchJitter: 0.06
+    reach: 60
+    cooldown: 1.2
+    priority: 30
+  - id: ui.begin
+    clips:
+    - {fileID: 8300000, guid: 0dec654a30b99ba4aa3e0e54d0927da9, type: 3}
+    volume: 0.9
+    pitchJitter: 0
+    reach: 1
+    cooldown: 1
+    priority: 20
+  - id: ui.click
+    clips:
+    - {fileID: 8300000, guid: 83e4b8e02575d3d48bb0831110be14fc, type: 3}
+    volume: 0.4
+    pitchJitter: 0
+    reach: 1
+    cooldown: 0.05
+    priority: 30
+  - id: ui.close
+    clips:
+    - {fileID: 8300000, guid: 988b8f103dc4a9d4891e4a6346160974, type: 3}
+    volume: 0.4
+    pitchJitter: 0
+    reach: 1
+    cooldown: 0.05
+    priority: 30
+  - id: ui.denied
+    clips:
+    - {fileID: 8300000, guid: 41ceee6e49f66f74583d555b9ba2db90, type: 3}
+    volume: 0.4
+    pitchJitter: 0
+    reach: 1
+    cooldown: 0.05
+    priority: 30
+  - id: ui.move
+    clips:
+    - {fileID: 8300000, guid: 32dfc1e1a4fa3a641ad5b50ac2c7ab89, type: 3}
+    - {fileID: 8300000, guid: 948afad777cb26c4badfa0b1dcbcf179, type: 3}
+    volume: 0.16
+    pitchJitter: 0.03
+    reach: 1
+    cooldown: 0.06
+    priority: 80
+  - id: ui.open
+    clips:
+    - {fileID: 8300000, guid: 39c723f14959e9b44bffa6ebcc3dbd99, type: 3}
+    - {fileID: 8300000, guid: b08e58d6f16b08e4da7dbcd68848f60a, type: 3}
+    volume: 0.4
+    pitchJitter: 0
+    reach: 1
+    cooldown: 0.05
+    priority: 30
+  - id: voice.BoneKing
+    clips:
+    - {fileID: 8300000, guid: a977ad4dac7946a4ea3bb646512da678, type: 3}
+    - {fileID: 8300000, guid: 89066a41f84d6f24cb1b3ccd109c2539, type: 3}
+    - {fileID: 8300000, guid: b013c5e39daef08438ab8852f01df79f, type: 3}
+    volume: 0.9
+    pitchJitter: 0.06
+    reach: 80
+    cooldown: 0.4
+    priority: 45
+  - id: voice.Colossus
+    clips:
+    - {fileID: 8300000, guid: 0c687b4d6b0e7144f82853b7c224105c, type: 3}
+    - {fileID: 8300000, guid: 0c8734b6adbee8948a49257afccaac8a, type: 3}
+    - {fileID: 8300000, guid: e7bac89c97f6edc419cea6be2040e0f7, type: 3}
+    volume: 0.9
+    pitchJitter: 0.06
+    reach: 80
+    cooldown: 0.4
+    priority: 45
+  - id: voice.DrownedKnight
+    clips:
+    - {fileID: 8300000, guid: 1286289cf3f658345ace464bd9487590, type: 3}
+    - {fileID: 8300000, guid: 12ef52ca09dadcc4799550bd23c1d3c2, type: 3}
+    - {fileID: 8300000, guid: ef7ebf9e82a336b408720aa62fb016e9, type: 3}
+    volume: 0.9
+    pitchJitter: 0.06
+    reach: 80
+    cooldown: 0.4
+    priority: 45
+  - id: voice.Eyeless
+    clips:
+    - {fileID: 8300000, guid: ca43c588feea2db4aac458673b8fbfa3, type: 3}
+    - {fileID: 8300000, guid: 1a0ccd83bc6dc3d4fa303b08b53c5e43, type: 3}
+    - {fileID: 8300000, guid: a247f93878a01ec48b2b1954158033d0, type: 3}
+    volume: 0.9
+    pitchJitter: 0.06
+    reach: 80
+    cooldown: 0.4
+    priority: 45
+  - id: voice.GoblinKing
+    clips:
+    - {fileID: 8300000, guid: 36e2ec89cc17a9e41a866aab68446b8d, type: 3}
+    - {fileID: 8300000, guid: 311b1608dfedab24dbf7249f2647ab14, type: 3}
+    - {fileID: 8300000, guid: 47ec80f84b941324aa258f20efdca899, type: 3}
+    - {fileID: 8300000, guid: bd623100a3e41ab46a84b2e0fdc1a928, type: 3}
+    volume: 0.9
+    pitchJitter: 0.06
+    reach: 80
+    cooldown: 0.4
+    priority: 45
+  - id: voice.Rotroot
+    clips:
+    - {fileID: 8300000, guid: 643afb5dabcd450409c8bf4c44a094e7, type: 3}
+    - {fileID: 8300000, guid: 81db23e8582650344bb8ceb8ab96234a, type: 3}
+    - {fileID: 8300000, guid: 833875fdff3a20a4e92e9621bb570179, type: 3}
+    volume: 0.9
+    pitchJitter: 0.06
+    reach: 80
+    cooldown: 0.4
+    priority: 45
+  - id: voice.Sovereign
+    clips:
+    - {fileID: 8300000, guid: 4491f887b5a8f454da99cb70719dea3d, type: 3}
+    - {fileID: 8300000, guid: 2962ed9a1c8fc0742bd3984fc0b9de14, type: 3}
+    - {fileID: 8300000, guid: bcb2582aa7cc33d40ad3c8f79c1b2b03, type: 3}
+    volume: 0.9
+    pitchJitter: 0.06
+    reach: 80
+    cooldown: 0.4
+    priority: 45
+  - id: voice.Warden
+    clips:
+    - {fileID: 8300000, guid: 5f8964e48001df24a81c13d3496a7517, type: 3}
+    - {fileID: 8300000, guid: f9feb7ffe5729094796be0676e9b1271, type: 3}
+    - {fileID: 8300000, guid: 93c547e93abe7d240882047e23e66947, type: 3}
+    volume: 0.9
+    pitchJitter: 0.06
+    reach: 80
+    cooldown: 0.4
+    priority: 45
+  - id: volley
+    clips:
+    - {fileID: 8300000, guid: 4393dcbb237288a42b1ff5bd695e1530, type: 3}
+    - {fileID: 8300000, guid: b7d9e773d66499c42afc00727b0f1900, type: 3}
+    volume: 0.9
+    pitchJitter: 0.06
+    reach: 70
+    cooldown: 0.1
+    priority: 50
+  - id: weapon.found
+    clips:
+    - {fileID: 8300000, guid: 6b63d2e0fa622f249be8c533dda2d9c6, type: 3}
+    volume: 0.8
+    pitchJitter: 0
+    reach: 40
+    cooldown: 0.3
+    priority: 50

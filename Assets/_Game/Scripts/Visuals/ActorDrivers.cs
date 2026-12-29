@@ -1,3 +1,4 @@
+using SoulsGame.Audio;
 using SoulsGame.Combat;
 using SoulsGame.Data;
 using SoulsGame.Enemies;
@@ -27,6 +28,7 @@ namespace SoulsGame.Visuals
             damageable.Damaged += packet =>
             {
                 body.Flash();
+                HitSound(packet, damageable.Health.IsDead);
                 Vector3 away = transform.position - packet.SourcePosition;
                 away.y = 0f;
                 if (!packet.IsEffect)
@@ -35,6 +37,35 @@ namespace SoulsGame.Visuals
                 else
                     Fx.Instance?.Burst(body.Chest, Fx.Ember, 5, 1.5f, 0.12f);
             };
+        }
+
+        // ---- الصوت ----
+
+        // المادة تحدد صوت الضربة: لحم، درع، عظم، صخر، خشب
+        private void HitSound(DamagePacket packet, bool dying)
+        {
+            if (packet.IsEffect) return; // نبض الحرق والنزف له صوته من السلاح
+            bool heavy = packet.PoiseDamage >= 35f;
+            float size = Mathf.Clamp(2.1f / body.Look.height, 0.7f, 1.1f);
+            Sfx.At("hit." + body.Look.Material, body.Chest, heavy ? 1f : 0.85f, size);
+            if (heavy) Sfx.At("hit.heavy", body.Chest, 0.9f, size);
+            if (!dying) Pain(heavy);
+        }
+
+        protected virtual void Pain(bool heavy)
+        {
+            if (heavy || Random.value < 0.55f) Cry("hurt", 0.85f);
+        }
+
+        // صرخة بصوت هذا الجسد: الأضخم أخفض طبقة
+        public void Cry(string what, float volume = 1f, float pitch = 1f) =>
+            Sfx.At(body.Look.Voice + "." + what, body.Chest, volume, pitch * Mathf.Clamp(Mathf.Sqrt(1.9f / body.Look.height), 0.75f, 1.08f));
+
+        protected virtual void StepSound(float speed)
+        {
+            if (body.Look.height > 2.7f) { Sfx.At("step.giant", body.Feet, Mathf.Clamp01(body.Look.height / 4.5f)); return; }
+            Sfx.At("step." + GroundMap.Surface(body.Feet), body.Feet, 0.55f + speed * 0.05f, body.Look.fleshy ? 1f : 0.92f);
+            if (body.Look.Material == "armor") Sfx.At("step.armor", body.Feet);
         }
 
         protected CharacterCatalog.Move Own(string id) =>
@@ -73,6 +104,7 @@ namespace SoulsGame.Visuals
             body.Slashing = false;
             body.SetLift(0f);
             if (clip != null) body.Clips.Once(clip, seconds, 0.1f);
+            if (body.Look.style != Style.Golem) Sfx.Later("body.fall", body.Feet, seconds * 0.55f, 1f, Mathf.Clamp(1.9f / body.Look.height, 0.6f, 1f));
         }
 
         protected void Revived()
@@ -93,6 +125,7 @@ namespace SoulsGame.Visuals
             if (body.Look.style == Style.Golem) body.Sink = Mathf.SmoothStep(0f, body.Look.height * 0.8f, deadFor / CorpseSeconds);
             if (t < 0f) return;
             burned = true;
+            Sfx.At("flame.death", body.Feet);
             body.SetVisible(false);
             for (int i = 0; i < 3; i++)
                 Fx.Instance?.Burst(body.Feet + Vector3.up * (0.3f + i * 0.3f), body.Look.accent, 18, 2.4f, 0.16f);
@@ -105,6 +138,7 @@ namespace SoulsGame.Visuals
             stepDistance += speed * dt;
             if (stepDistance < 1.6f * body.Look.height / 1.9f) return;
             stepDistance = 0f;
+            StepSound(speed);
             Fx.Instance?.Puff(body.Feet + Vector3.up * 0.08f, 0.35f * body.Look.height);
         }
 
@@ -175,17 +209,45 @@ namespace SoulsGame.Visuals
             body.AlwaysAnimate();
             d.Init(catalog, body, player.Damageable);
             player.Brain.StateChanged += d.OnState;
-            player.Brain.HitboxOpen += _ => body.Slashing = true;
+            player.Brain.HitboxOpen += d.OnStrike;
             player.Brain.HitboxClose += () => body.Slashing = false;
             player.Brain.SkillWindowOpen += d.OnSkill;
             player.Brain.SkillWindowClose += () => body.Slashing = false;
+            player.Brain.Blocked += () => Sfx.At("block", body.Chest);
+            player.Brain.GuardBroken += () => Sfx.At("guard.break", body.Chest);
+            player.GearChanged += _ => Sfx.At("equip", body.Chest);
             player.Brain.SpellReleased += s =>
+            {
+                Sfx.At(s.isBuff ? "spell.buff" : "spell.bolt", body.Chest);
                 Fx.Instance?.Burst(body.Chest + d.transform.forward * 0.5f, s.isBuff ? Fx.Moon : Fx.Moon * 1.2f, s.isBuff ? 40 : 14, 3f, 0.14f);
+            };
             if (effects != null) effects.Applied += d.OnEffect;
+        }
+
+        // ثقل السلاح يُسمع: الخنجر يصفر والمطرقة تئن
+        private static float WeaponPitch(WeaponData w) => Mathf.Clamp(1.32f - w.light.windup * 1.1f, 0.72f, 1.2f);
+
+        private void OnStrike(AttackType type)
+        {
+            body.Slashing = true;
+            var w = player.Brain.CurrentWeapon;
+            Sfx.At(type == AttackType.Heavy ? "swing.heavy" : "swing.light", body.Chest, 1f, WeaponPitch(w));
+        }
+
+        protected override void Pain(bool heavy) => Sfx.At("player.hurt", body.Chest, heavy ? 1f : 0.8f);
+
+        // عدو اللاعب يسمع درعه: أوضح من خطى غيره
+        protected override void StepSound(float speed)
+        {
+            Sfx.At("step." + GroundMap.Surface(body.Feet), body.Feet, 0.7f + speed * 0.05f);
+            Sfx.At("step.armor", body.Feet, 0.5f + speed * 0.07f);
         }
 
         private void OnEffect(Damageable target, WeaponEffect effect, bool burst)
         {
+            // الحرق والامتصاص نبض خافت؛ والنزف والصقيع ينفجران
+            if (burst || effect == WeaponEffect.Burn || effect == WeaponEffect.Leech)
+                Sfx.At("effect." + effect, target.transform.position, burst ? 1f : 0.5f);
             Vector3 p = target.transform.position + Vector3.up * 0.3f;
             Color c = effect == WeaponEffect.Bleed ? new Color(0.9f, 0.03f, 0.02f)
                 : effect == WeaponEffect.Frost ? Fx.Moon : effect == WeaponEffect.Leech ? new Color(0.9f, 0.15f, 0.25f) : Fx.Ember;
@@ -198,6 +260,8 @@ namespace SoulsGame.Visuals
         {
             body.Slashing = true;
             var skill = player.Brain.CurrentSkill;
+            if (skill.radius > 0f) Sfx.At("ground.slam", body.Feet);
+            else Sfx.At("swing.heavy", body.Chest, 1f, WeaponPitch(player.Brain.CurrentWeapon) * 1.05f);
             if (skill.radius > 0f)
                 Fx.Instance?.Slam(body.Feet, skill.radius, player.Brain.CurrentWeapon.effect == WeaponEffect.Burn ? Fx.Ember : Fx.Soul);
             else
@@ -229,6 +293,7 @@ namespace SoulsGame.Visuals
                         : w.skill.dashDistance > 0f ? "Sword_Dash_RM" : "Sword_Regular_C", w.skill.timeline);
                     break;
                 case PlayerStateId.Dodge:
+                    Sfx.At("dodge", body.Feet);
                     body.Clips.Once(Human("Roll"), PlayerBrain.DodgeDuration * 1.08f, 0.05f);
                     Fx.Instance?.Puff(body.Feet + Vector3.up * 0.1f, 1.1f);
                     break;
@@ -236,9 +301,11 @@ namespace SoulsGame.Visuals
                     body.Clips.Once(Human("Hit_Knockback"), PlayerBrain.StaggerDuration, 0.05f);
                     break;
                 case PlayerStateId.Cast:
+                    Sfx.At("spell.cast", body.Chest);
                     body.Clips.Strike(Human("Spell_Simple_Shoot"), 0.35f, 0.15f, 0.4f, 0.12f);
                     break;
                 case PlayerStateId.Death:
+                    Sfx.At("player.death", body.Chest);
                     Die(Human("Death01"), 2.2f);
                     break;
                 default:
@@ -333,6 +400,7 @@ namespace SoulsGame.Visuals
     {
         private EnemyAvatar enemy;
         private int attacks;
+        private EnemyStateId before = EnemyStateId.Patrol;
 
         public static void Attach(CharacterCatalog catalog, EnemyAvatar enemy, int index)
         {
@@ -349,10 +417,19 @@ namespace SoulsGame.Visuals
             if (body == null) return;
             if (Dead && state != EnemyStateId.Dead) Revived();
             body.Slashing = state == EnemyStateId.AttackActive;
+            var last = before;
+            before = state;
             var t = enemy.weapon.light;
             switch (state)
             {
+                case EnemyStateId.Chase:
+                    if (last == EnemyStateId.Patrol || last == EnemyStateId.Returning) Cry("alert");
+                    break;
+                case EnemyStateId.AttackActive:
+                    Sfx.At(body.RightWeapon != null ? "swing.light" : "swing.beast", body.Chest, 0.9f, 1.75f / body.Look.height);
+                    break;
                 case EnemyStateId.AttackWindup:
+                    Cry("attack", 0.9f);
                     body.Clips.Strike(AttackClip(), t.windup, t.active, t.recovery * 0.8f, 0.15f);
                     // بريق عند بداية الإعلان: لحظة التفادي مقروءة حتى في العتمة
                     if (body.RightWeapon != null)
@@ -363,6 +440,7 @@ namespace SoulsGame.Visuals
                     else body.Clips.Once(Human("Hit_Knockback"), 0.8f, 0.05f);
                     break;
                 case EnemyStateId.Dead:
+                    Cry("death");
                     Die(DeathClip(), 1.6f);
                     break;
             }
@@ -396,6 +474,12 @@ namespace SoulsGame.Visuals
         private int swingsLeft, swing;
         private float nextSwing;
         private float leapTime = -1f;
+        private bool roused;
+
+        private void Voice(string kind, float volume = 1f) => Sfx.At(kind + "." + AudioDirector.BossId(boss), body.Chest, volume);
+
+        // الزعيم لا يصرخ مع كل ضربة — صوته في إعلان هجومه
+        protected override void Pain(bool heavy) { }
 
         public static void Attach(CharacterCatalog catalog, BossAvatar boss)
         {
@@ -427,6 +511,9 @@ namespace SoulsGame.Visuals
             body.SetLift(0f);
             leapTime = -1f;
             var move = boss.Brain.CurrentMove;
+            if (state == BossStateId.Dormant) roused = false;
+            else if (!roused && state != BossStateId.Dead) { roused = true; Voice("roar"); }
+            else if (state == BossStateId.Windup && (move.Radius > 0f || Random.value < 0.7f)) Voice("voice");
             switch (state)
             {
                 case BossStateId.Windup:
@@ -460,6 +547,7 @@ namespace SoulsGame.Visuals
                     else LocomoteBeast();
                     break;
                 case BossStateId.Dead:
+                    Voice("fall");
                     Die(DeathClip(), 2.6f);
                     if (aura != null) aura.enabled = false;
                     Fx.Instance?.Slam(body.Feet, 7f, Fx.Soul);
@@ -474,6 +562,8 @@ namespace SoulsGame.Visuals
 
         private void OnEnraged()
         {
+            Voice("roar");
+            Sfx.At("nova", body.Feet, 0.8f);
             Fx.Instance?.Slam(body.Feet, 6f, body.Look.accent);
             Fx.Instance?.Burst(body.Chest, body.Look.accent, 70, 8f, 0.3f);
             if (Humanoid) body.Clips.Once(Human("Spell_Simple_Enter"), 1.2f, 0.1f);
@@ -481,6 +571,10 @@ namespace SoulsGame.Visuals
 
         private void OnReleased(BossMove move)
         {
+            if (move.Projectiles > 0) Sfx.At("volley", body.Chest);
+            else if (move.Attack == BossAttack.Nova) Sfx.At("nova", body.Feet);
+            else if (move.Radius > 0f || move.Attack == BossAttack.Smash) Sfx.At("ground.slam", body.Feet);
+            if (move.Radius <= 0f) Sfx.At(body.RightWeapon != null ? "swing.heavy" : "swing.beast", body.Chest, 1f, Mathf.Clamp(2.4f / body.Look.height, 0.6f, 1f));
             if (move.Radius > 0f) Fx.Instance?.Slam(body.Feet, move.Radius, body.Look.accent);
             else if (move.Projectiles > 0) Fx.Instance?.Burst(body.Chest + transform.forward * body.Look.height * 0.4f, body.Look.accent, 26, 5f, 0.22f);
             else

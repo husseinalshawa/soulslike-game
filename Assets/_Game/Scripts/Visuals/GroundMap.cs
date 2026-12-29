@@ -79,6 +79,14 @@ namespace SoulsGame.Visuals
             return Mathf.Max(inside, Disc(x, z, WorldDetails.Village, 4f, 9f));
         }
 
+        // ما تحت القدم — يختار صوت الخطوة
+        public static string Surface(Vector3 p)
+        {
+            float dx = p.x - WorldHeightmap.MarshCenter.x, dz = p.z - WorldHeightmap.MarshCenter.z;
+            if (dx * dx + dz * dz < 36f * 36f && WorldHeightmap.GetHeight(p.x, p.z) < WorldHeightmap.MarshWaterY) return "water";
+            return InCave(p.x, p.z) || Cobble(p.x, p.z) > 0.5f ? "stone" : "dirt";
+        }
+
         // كثافة العشب 0..1
         public static float Grass(float x, float z)
         {

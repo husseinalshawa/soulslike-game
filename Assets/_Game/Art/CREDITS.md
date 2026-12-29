@@ -37,3 +37,73 @@ Everything in `Art/World/Tex` and `Art/World/Models` is CC0 from https://polyhav
 - `Resources/Ui/Fonts/Cinzel.ttf`: Cinzel, https://github.com/NDISCOVER/Cinzel, SIL Open Font License 1.1 (`Cinzel-OFL.txt`)
 - `Resources/Ui/Fonts/EBGaramond.ttf`: EB Garamond, https://github.com/octaviopardo/EBGaramond12, SIL Open Font License 1.1 (`EBGaramond-OFL.txt`)
 - `Resources/Ui/Icons` are rendered from the weapon models above by `UiIconBaker`; frames and glyphs are drawn in code by `UiArt`.
+
+## Audio
+
+Everything in `Art/Audio` is CC0 1.0. The licence shown on each OpenGameArt page was checked on 2026-12-30. Clips were cut, layered, levelled, looped and re-encoded for this project, so they differ from the originals.
+
+| Source | Submitter |
+|---|---|
+| https://opengameart.org/content/10-impactshield-blocks | StarNinjas |
+| https://opengameart.org/content/100-cc0-sfx-2 | rubberduck |
+| https://opengameart.org/content/150-combat-sound-effects | untamedpixels |
+| https://opengameart.org/content/4-atmospheric-ghostly-loops | Independent.nu |
+| https://opengameart.org/content/40-cc0-water-splash-slime-sfx | rubberduck |
+| https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx | rubberduck |
+| https://opengameart.org/content/8-wet-squish-slurp-impacts | Independent.nu |
+| https://opengameart.org/content/80-cc0-creature-sfx | rubberduck |
+| https://opengameart.org/content/80-cc0-creture-sfx-2 | rubberduck |
+| https://opengameart.org/content/80-cc0-rpg-sfx | rubberduck |
+| https://opengameart.org/content/a-legend-will-rise-orchestral | CodeManu |
+| https://opengameart.org/content/ambient-horror-track-01 | CleytonKauffman |
+| https://opengameart.org/content/battle-theme-a | cynicmusic |
+| https://opengameart.org/content/bell-dingschimes | PWL |
+| https://opengameart.org/content/big-scary-troll-sounds | Darsycho |
+| https://opengameart.org/content/boss-battle-music | SubspaceAudio |
+| https://opengameart.org/content/boss-battle-theme | CleytonKauffman |
+| https://opengameart.org/content/breaking-rock | themightyglider |
+| https://opengameart.org/content/cathedral-0 | Umplix |
+| https://opengameart.org/content/cave-in | StarNinjas |
+| https://opengameart.org/content/cold-silence | Eponasoft |
+| https://opengameart.org/content/creepy | TokyoGeisha |
+| https://opengameart.org/content/dark-cavern-ambient | Paul Wortmann |
+| https://opengameart.org/content/dark-shrine-loop | qubodup |
+| https://opengameart.org/content/determined-pursuit-epic-orchestra-loop | Emma_MA |
+| https://opengameart.org/content/eclipse-legion | vitalezzz |
+| https://opengameart.org/content/fall-of-nightmares-epic-orchestral | nene |
+| https://opengameart.org/content/fantasy-choir-3-orchestral-pieces | cesisco |
+| https://opengameart.org/content/fantasy-weapons-and-apparel-sfx-library | Vehicle |
+| https://opengameart.org/content/fantozzis-footsteps-grasssand-stone | Fantozzi |
+| https://opengameart.org/content/final-stand | iamoneabe |
+| https://opengameart.org/content/fire-crackling | AntumDeluge |
+| https://opengameart.org/content/fireplace-sound-loop | PagDev |
+| https://opengameart.org/content/ghost-monster-voice-moaning-growling | qubodup |
+| https://opengameart.org/content/goblins-sound-pack | artisticdude |
+| https://opengameart.org/content/grunts-male-death-and-pain | thebardofblasphemy |
+| https://opengameart.org/content/haunting-piano | Emma_MA |
+| https://opengameart.org/content/heartbeat-single-sound | Independent.nu |
+| https://opengameart.org/content/horror-atmosphere | SubspaceAudio |
+| https://opengameart.org/content/interface-sounds | Kenney |
+| https://opengameart.org/content/loopable-dungeon-ambience | JaggedStone |
+| https://opengameart.org/content/magic-spell-sfx | JaggedStone |
+| https://opengameart.org/content/majesty | Kistol |
+| https://opengameart.org/content/metal-impact-sounds | BMacZero |
+| https://opengameart.org/content/monster-or-beast-sounds | pauliuw |
+| https://opengameart.org/content/monster-sound-pack-volume-1 | Ogrebane |
+| https://opengameart.org/content/moving-boulder | themightyglider |
+| https://opengameart.org/content/muffled-distant-explosion | NenadSimic |
+| https://opengameart.org/content/osare-minotaur-sounds | Brandon Morris (submitted by HaelDB); offered under CC0 or OGA-BY 3.0, used under CC0 |
+| https://opengameart.org/content/park-ambiences | Thimras |
+| https://opengameart.org/content/rain-and-thunders | kindland |
+| https://opengameart.org/content/rain-long-thunder | WuxiaScrub |
+| https://opengameart.org/content/rpg-sound-pack | artisticdude |
+| https://opengameart.org/content/sad-orchestral-theme | obscure music |
+| https://opengameart.org/content/storm-arwen-2022 | Tsorthan Grove |
+| https://opengameart.org/content/swishes-sound-pack | artisticdude |
+| https://opengameart.org/content/the-final-battle | skrjablin |
+| https://opengameart.org/content/tree-creaking | AntumDeluge |
+| https://opengameart.org/content/undead-moans | AntumDeluge |
+| https://opengameart.org/content/war-theme | Spring Spring |
+| https://opengameart.org/content/windy-ambient-noise | Some Weirdo |
+| https://opengameart.org/content/wolf-monster-sound | CaveboyTup |
+| https://opengameart.org/content/zombies-sound-pack | artisticdude |

@@ -335,6 +335,16 @@ namespace SoulsGame.UI
             ("Summon horse", "R", "View"), ("Weapon / spell / armor", "Tab / V / G", "D-pad")
         };
 
+        // سطر إعداد: الاسم ثم − القيمة +
+        private static Text Stepper(RectTransform panel, string caption, float y, System.Action<int> change)
+        {
+            Mid(panel, caption + "Caption", UiArt.Body, 27, UiArt.Dim, new Vector2(-475f, y), new Vector2(150f, 36f), TextAnchor.MiddleLeft).text = caption;
+            MakeButton(panel, "-", new Vector2(-358f, y), new Vector2(54f, 50f), 30).onClick.AddListener(() => change(-1));
+            var value = Mid(panel, caption + "Value", UiArt.Title, 28, UiArt.Bone, new Vector2(-287f, y), new Vector2(88f, 40f), TextAnchor.MiddleCenter);
+            MakeButton(panel, "+", new Vector2(-216f, y), new Vector2(54f, 50f), 30).onClick.AddListener(() => change(1));
+            return value;
+        }
+
         private static PauseMenu BuildPauseMenu(Transform canvas, GameLoop loop)
         {
             var dim = Fill(canvas, "PauseMenu");
@@ -347,13 +357,16 @@ namespace SoulsGame.UI
 
             Heading(panel, "PAUSED", 318f);
             menu.statusLabel = Mid(panel, "Status", UiArt.Body, 27, UiArt.Dim, new Vector2(-370f, 190f), new Vector2(400f, 36f), TextAnchor.MiddleCenter);
-            menu.firstButton = MakeButton(panel, "Resume", new Vector2(-370f, 100f), new Vector2(340f, 66f), 29);
+            menu.firstButton = MakeButton(panel, "Resume", new Vector2(-370f, 118f), new Vector2(340f, 62f), 29);
             menu.firstButton.onClick.AddListener(menu.Close);
-            Mid(panel, "SensitivityCaption", UiArt.Body, 27, UiArt.Dim, new Vector2(-370f, 6f), new Vector2(340f, 34f), TextAnchor.MiddleCenter).text = "Camera sensitivity";
-            MakeButton(panel, "-", new Vector2(-490f, -50f), new Vector2(60f, 54f), 32).onClick.AddListener(() => menu.ChangeSensitivity(-1));
-            menu.sensitivityLabel = Mid(panel, "Sensitivity", UiArt.Title, 30, UiArt.Bone, new Vector2(-370f, -50f), new Vector2(160f, 40f), TextAnchor.MiddleCenter);
-            MakeButton(panel, "+", new Vector2(-250f, -50f), new Vector2(60f, 54f), 32).onClick.AddListener(() => menu.ChangeSensitivity(1));
-            MakeButton(panel, "Quit game", new Vector2(-370f, -170f), new Vector2(340f, 66f), 29).onClick.AddListener(menu.Quit);
+            menu.sensitivityLabel = Stepper(panel, "Camera", 34f, menu.ChangeSensitivity);
+            menu.volumeLabels = new[]
+            {
+                Stepper(panel, "Volume", -34f, d => menu.ChangeVolume(Audio.AudioChannel.Master, d)),
+                Stepper(panel, "Music", -102f, d => menu.ChangeVolume(Audio.AudioChannel.Music, d)),
+                Stepper(panel, "Effects", -170f, d => menu.ChangeVolume(Audio.AudioChannel.Effects, d))
+            };
+            MakeButton(panel, "Quit game", new Vector2(-370f, -258f), new Vector2(340f, 62f), 29).onClick.AddListener(menu.Quit);
 
             for (int i = 0; i < ControlsList.Length; i++)
             {
@@ -556,6 +569,7 @@ namespace SoulsGame.UI
             Label(rect, "Label", UiArt.Title, fontSize, TextAnchor.MiddleCenter, UiArt.Bone).text = caption;
             var button = rect.gameObject.AddComponent<Button>();
             button.targetGraphic = back;
+            rect.gameObject.AddComponent<UiSound>();
             button.colors = new ColorBlock
             {
                 normalColor = new Color(0.1f, 0.085f, 0.075f, 0.95f), highlightedColor = new Color(0.3f, 0.22f, 0.11f), selectedColor = new Color(0.26f, 0.19f, 0.1f),

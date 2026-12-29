@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using SoulsGame.Audio;
 using SoulsGame.Combat;
 using SoulsGame.Core;
 using SoulsGame.Enemies;
@@ -30,7 +31,7 @@ namespace SoulsGame.Visuals
             var e = active.ash.emission; e.rateOverTime = 5f + amount * 45f;
         }
 
-        private class Orb { public Transform body; public Color color; public float size, debt; }
+        private class Orb { public Transform body; public Color color; public float size, debt; public Vector3 last; public string end; }
         private class Relic { public GearPickup pickup; public Transform show; public Color color; public float debt; }
 
         public static void Install(GameBootstrap game, CharacterCatalog catalog)
@@ -72,8 +73,11 @@ namespace SoulsGame.Visuals
 
         // ---- القذائف ----
 
-        private void OnPlayerShot(ProjectileAvatar shot) =>
+        private void OnPlayerShot(ProjectileAvatar shot)
+        {
+            if (shot.name == "BladeWave") Sfx.At("effect.Moon", shot.transform.position);
             AddOrb(shot.transform, Fx.Moon, shot.name == "BladeWave" ? 0.75f : 0.4f);
+        }
 
         private void OnBossShot(BossProjectile shot)
         {
@@ -89,7 +93,7 @@ namespace SoulsGame.Visuals
             var light = t.gameObject.AddComponent<Light>();
             light.type = LightType.Point;
             light.color = color; light.range = 7f; light.intensity = 5f; light.shadows = LightShadows.None;
-            orbs.Add(new Orb { body = t, color = color, size = size });
+            orbs.Add(new Orb { body = t, color = color, size = size, last = t.position, end = color == Fx.Ember ? "effect.Burn" : "spell.impact" });
         }
 
         // ---- الغنائم ----
@@ -274,7 +278,8 @@ namespace SoulsGame.Visuals
             for (int i = orbs.Count - 1; i >= 0; i--)
             {
                 var o = orbs[i];
-                if (o.body == null) { orbs.RemoveAt(i); continue; }
+                if (o.body == null) { Sfx.At(o.end, o.last); orbs.RemoveAt(i); continue; }
+                o.last = o.body.position;
                 o.debt += dt * 90f;
                 for (; o.debt >= 1f; o.debt -= 1f)
                     Fx.Instance.Rise(o.body.position + o.body.right * Random.Range(-1f, 1f) * o.body.localScale.x * 0.5f +
@@ -287,6 +292,7 @@ namespace SoulsGame.Visuals
                 if (r.pickup == null || r.pickup.Collected)
                 {
                     Fx.Instance.Burst(r.show.position, r.color, 40, 4.5f, 0.18f);
+                    Sfx.At(r.pickup != null && r.pickup.weapon != null ? "weapon.found" : "item.pickup", r.show.position);
                     Destroy(r.show.gameObject);
                     relics.RemoveAt(i);
                     continue;

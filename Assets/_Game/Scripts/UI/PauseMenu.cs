@@ -14,6 +14,7 @@ namespace SoulsGame.UI
         public GameObject panel;
         public Button firstButton;
         public Text sensitivityLabel;
+        public Text[] volumeLabels; // بترتيب AudioChannel
         public Text statusLabel;
 
         public bool IsOpen => panel != null && panel.activeSelf;
@@ -52,6 +53,12 @@ namespace SoulsGame.UI
             Refresh();
         }
 
+        public void ChangeVolume(Audio.AudioChannel channel, int direction)
+        {
+            Audio.AudioLevels.Step(channel, direction);
+            Refresh();
+        }
+
         public void Quit()
         {
 #if UNITY_EDITOR
@@ -65,6 +72,8 @@ namespace SoulsGame.UI
         {
             if (sensitivityLabel != null && loop.titleScreen != null)
                 sensitivityLabel.text = loop.titleScreen.Logic.Sensitivity.ToString("0.00");
+            for (int i = 0; volumeLabels != null && i < volumeLabels.Length; i++)
+                volumeLabels[i].text = Audio.AudioLevels.Get((Audio.AudioChannel)i).ToString();
             if (statusLabel != null)
                 statusLabel.text = $"Level {loop.player.Progression.Level}     Souls {loop.player.Wallet.Current}";
         }
