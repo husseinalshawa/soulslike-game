@@ -9,7 +9,7 @@ namespace SoulsGame.Enemies
     // غلاف «حارس الساحة»: يعيد استخدام Damageable/Hitbox، ويترجم BossBrain
     // إلى حركة وضرر. الضربة الأرضية (Slam) نصف قطرية حول البوس.
     [RequireComponent(typeof(Damageable))]
-    public class BossAvatar : MonoBehaviour, ITargetable
+    public class BossAvatar : MonoBehaviour, ITargetable, IBossFight
     {
         private const float TurnSpeedDegrees = 180f;
         private const float SlamRadius = 4f;

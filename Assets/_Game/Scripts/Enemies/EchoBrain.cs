@@ -93,6 +93,10 @@ namespace SoulsGame.Enemies
         {
             if (CurrentState == EchoStateId.Dead || CurrentState == EchoStateId.Dormant)
                 return;
+            // ترنح أطول قائم (هدية التحول): كسر التوازن من الضربة نفسها لا يقصّره
+            if (CurrentState == EchoStateId.Stagger &&
+                currentStaggerDuration - stateTime > StaggerDuration)
+                return;
             CloseWindowIfOpen();
             currentStaggerDuration = StaggerDuration;
             Enter(EchoStateId.Stagger);

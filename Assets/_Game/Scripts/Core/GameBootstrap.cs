@@ -175,12 +175,12 @@ namespace SoulsGame.Core
             var cryptGuards = new[]
             {
                 BuildEnemy(cryptResult.GuardPositions[0],
-                    cryptResult.GuardPositions[0] + new Vector3(-1.5f, 0f, -1f),
-                    cryptResult.GuardPositions[0] + new Vector3(1.5f, 0f, 1f),
+                    cryptResult.GuardPositions[0] + new Vector3(-1f, 0f, -1f),
+                    cryptResult.GuardPositions[0] + new Vector3(1f, 0f, 1f),
                     chanterStats, chanterWeapon, chanterTint),
                 BuildEnemy(cryptResult.GuardPositions[1],
-                    cryptResult.GuardPositions[1] + new Vector3(-1.5f, 0f, 1f),
-                    cryptResult.GuardPositions[1] + new Vector3(1.5f, 0f, -1f),
+                    cryptResult.GuardPositions[1] + new Vector3(-1f, 0f, 1f),
+                    cryptResult.GuardPositions[1] + new Vector3(1f, 0f, -1f),
                     chanterStats, chanterWeapon, chanterTint)
             };
 
@@ -873,6 +873,7 @@ namespace SoulsGame.Core
                 cameraGo.AddComponent<AudioListener>();
             }
 
+            camera.nearClipPlane = ThirdPersonCamera.NearClip;
             camera.clearFlags = CameraClearFlags.SolidColor;
             camera.backgroundColor = worldTheme.skyColor; // سماء الغروب الشاحبة
 
