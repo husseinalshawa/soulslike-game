@@ -32,6 +32,9 @@ namespace SoulsGame.Core
         public Toast banner;
         public FadeOverlay fadeOverlay;
         public TitleScreen titleScreen;
+        public PauseMenu pauseMenu;
+        public Toast areaBanner; // اسم المنطقة عند دخولها
+        public bool Paused => pauseMenu != null && pauseMenu.IsOpen;
         public const float AltarRadius = 2.5f;
         public const int AltarReward = 3000;
 
@@ -78,7 +81,7 @@ namespace SoulsGame.Core
         // ولا شيء من هذا أثناء الموت.
         public void HandleInteract()
         {
-            if (player.Damageable.Health.IsDead)
+            if (player.Damageable.Health.IsDead || Paused)
                 return;
             // شاشة العنوان أولاً: E الأولى تبدأ اللعبة
             if (titleScreen != null && titleScreen.IsOpen)
@@ -93,6 +96,9 @@ namespace SoulsGame.Core
             }
             if (levelUpMenu != null && levelUpMenu.IsOpen)
             {
+                // زر A على اليد يضغط الزر المختار داخل القائمة؛ الإغلاق بـ B أو Rise
+                var pad = UnityEngine.InputSystem.Gamepad.current;
+                if (pad != null && pad.buttonSouth.wasPressedThisFrame) return;
                 levelUpMenu.Close();
                 return;
             }
@@ -114,6 +120,20 @@ namespace SoulsGame.Core
             }
             if (Graces.CanRest(player.transform.position, out int siteId))
                 RestAtGrace(siteId);
+        }
+
+        // ما يفعله زر التفاعل الآن، بنفس أولويات HandleInteract — أو null
+        public string PromptText()
+        {
+            if (player.Damageable.Health.IsDead || Dialogue.IsActive || Paused) return null;
+            if (!player.IsRiding)
+            {
+                var npc = NearestNpcInRange();
+                if (npc != null) return npc.Questline.ActiveStage(Story, player.KeyItems) != null ? "Speak with " + npc.Questline.NpcName : null;
+                if (altarPosition.HasValue && Vector3.Distance(player.transform.position, altarPosition.Value) <= AltarRadius)
+                    return "Touch the altar";
+            }
+            return Graces.CanRest(player.transform.position, out _) ? "Rest at grace" : null;
         }
 
         // بدء اللعبة من شاشة العنوان: تلاشي الغطاء وتحرير الإدخال والعدوان.
@@ -271,10 +291,12 @@ namespace SoulsGame.Core
 
         private void Update()
         {
-            if (player == null || player.Damageable.Health.IsDead)
+            if (player == null)
                 return;
-
+            // قبل فحص الموت: هي التي تُظهر الشاشة وتبدأ العودة واللاعب ميت
             ProcessDeathSequence();
+            if (player.Damageable.Health.IsDead)
+                return;
 
             int recovered = Ledger.TryRecover(player.transform.position, RecoverRadius);
             if (recovered > 0)

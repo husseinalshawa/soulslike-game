@@ -1,6 +1,7 @@
 using SoulsGame.Enemies;
 using SoulsGame.Player;
 using UnityEngine;
+using UnityEngine.UI;
 
 namespace SoulsGame.UI
 {
@@ -10,7 +11,12 @@ namespace SoulsGame.UI
     {
         public LockOnSystem lockOn;
         public RectTransform fill;
+        public RectTransform trail;
+        public Text levelLabel;
         public GameObject root;
+
+        private EnemyAvatar shown;
+        private float trailValue = 1f, trailWait, lastPct = 1f;
 
         // يطبّق الظهور والامتلاء لهدف معيّن ويعيد هل الشريط ظاهر —
         // مفصولة عن LateUpdate لتُختبر في الشيم.
@@ -21,12 +27,25 @@ namespace SoulsGame.UI
             if (root != null)
                 root.SetActive(visible);
             if (!visible)
+            {
+                shown = null;
                 return false;
+            }
 
-            transform.position = enemy.transform.position + Vector3.up * 2.2f;
+            transform.position = enemy.transform.position + Vector3.up * 1.75f;
             float pct = Mathf.Clamp01(enemy.Damageable.Health.Current / enemy.Damageable.Health.Max);
+            if (enemy != shown)
+            {
+                shown = enemy;
+                trailValue = lastPct = pct;
+                if (levelLabel != null) levelLabel.text = "Lv " + enemy.tier;
+            }
             if (fill != null)
                 fill.localScale = new Vector3(pct, 1f, 1f);
+            trailValue = ResourceBar.Follow(trailValue, pct, lastPct, ref trailWait, Time.deltaTime);
+            lastPct = pct;
+            if (trail != null)
+                trail.localScale = new Vector3(trailValue, 1f, 1f);
             return true;
         }
 

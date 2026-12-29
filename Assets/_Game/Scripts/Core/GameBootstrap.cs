@@ -368,7 +368,7 @@ namespace SoulsGame.Core
         {
             // hit-stop يُدار بزمن غير مقيس كي لا يجمد نفسه
             HitStop.Tick(Time.unscaledDeltaTime);
-            Time.timeScale = HitStop.CurrentScale;
+            Time.timeScale = Loop != null && Loop.Paused ? 0f : HitStop.CurrentScale;
 
             TickThemeShift(Time.deltaTime);
         }
@@ -579,6 +579,7 @@ namespace SoulsGame.Core
             Loop.Initialize(Player, AllEnemies, deathScreen);
             Loop.toast = UI.HudBuilder.BuildToast(Player);
             Loop.levelUpMenu = UI.HudBuilder.BuildLevelUpMenu(Player);
+            UI.HudBuilder.BuildOverlays(Loop);
 
             BuildGraceSites();
         }

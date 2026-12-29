@@ -35,7 +35,7 @@ namespace SoulsGame.Feel
             text.anchor = TextAnchor.MiddleCenter;
             text.color = Color.white;
             // TextMesh بلا خط ومادته لا يرسم شيئاً في Unity — الإغفال الكلاسيكي
-            var font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            var font = UI.UiArt.Title;
             if (font != null)
             {
                 text.font = font;

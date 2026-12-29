@@ -1,472 +1,567 @@
+using SoulsGame.Core;
 using SoulsGame.Enemies;
 using SoulsGame.Player;
+using SoulsGame.Progression;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
 namespace SoulsGame.UI
 {
-    // يبني الـ HUD برمجياً (امتداد لنهج المشهد-ككود): شريطا اللاعب،
-    // شاشة الموت، وشريط صحة فوق العدو.
+    // يبني الواجهة برمجياً (امتداد لنهج المشهد-ككود) على مرجع 1920×1080 وتتمدد
+    // مع كل شاشة. الأشكال والخطوط من UiArt، والسلوك في مكوّنات كل عنصر.
     public static class HudBuilder
     {
+        private static readonly Vector2 Center = new Vector2(0.5f, 0.5f), BottomMid = new Vector2(0.5f, 0f);
+        private static readonly Vector2 TopLeft = new Vector2(0f, 1f), BottomLeft = Vector2.zero, BottomRight = new Vector2(1f, 0f);
+        private static readonly Vector2 Left = new Vector2(0f, 0.5f), Right = new Vector2(1f, 0.5f);
+
+        // ---- شاشة اللعب ----
+
         public static (ResourceBar health, ResourceBar stamina, DeathScreen death) BuildPlayerHud(PlayerAvatar player)
         {
             var canvasGo = new GameObject("HUD");
             var canvas = canvasGo.AddComponent<Canvas>();
             canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-            canvasGo.AddComponent<CanvasScaler>();
+            canvas.sortingOrder = 10;
+            var scaler = canvasGo.AddComponent<CanvasScaler>();
+            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+            scaler.referenceResolution = new Vector2(1920f, 1080f);
+            scaler.matchWidthOrHeight = 0.5f;
             // بدون GraphicRaycaster + EventSystem لا تعمل أزرار uGUI إطلاقاً
             canvasGo.AddComponent<GraphicRaycaster>();
             BuildEventSystem();
 
-            var health = BuildBar(canvasGo.transform, "HealthBar",
-                new Vector2(30f, 70f), new Vector2(300f, 18f), new Color(0.75f, 0.15f, 0.15f));
-            health.Bind(() => player.Damageable.Health.Current, () => player.Damageable.Health.Max);
+            var root = canvasGo.AddComponent<HudRoot>();
+            root.wound = Picture(Fill(canvasGo.transform, "Wound"), UiArt.Vignette, Color.clear);
+            root.Watch(player.Damageable);
 
-            var stamina = BuildBar(canvasGo.transform, "StaminaBar",
-                new Vector2(30f, 44f), new Vector2(240f, 14f), new Color(0.2f, 0.6f, 0.25f));
+            var vitals = Fill(canvasGo.transform, "Vitals");
+            root.vitals = Group(vitals, 0f);
+
+            // معيّن المستوى وبجانبه الشرائط الثلاثة
+            var crest = Box(vitals, "Level", TopLeft, Center, new Vector2(104f, -92f), new Vector2(104f, 104f));
+            Picture(crest, UiArt.Diamond, new Color(0.03f, 0.025f, 0.03f, 0.8f));
+            Picture(Fill(crest, "Frame"), UiArt.DiamondFrame, UiArt.Gold);
+            root.levelLabel = Label(crest, "Value", UiArt.Body, 40, TextAnchor.MiddleCenter, UiArt.Bone);
+
+            var health = Bar(vitals, "HealthBar", new Vector2(166f, -52f), 22f, 4f, UiArt.Blood);
+            health.Bind(() => player.Damageable.Health.Current, () => player.Damageable.Health.Max);
+            var focus = Bar(vitals, "FocusBar", new Vector2(172f, -86f), 13f, 4f, UiArt.Focus);
+            focus.Bind(() => player.Focus.Current, () => player.Focus.Max);
+            player.Brain.FocusRejected += focus.Flash;
+            var stamina = Bar(vitals, "StaminaBar", new Vector2(166f, -111f), 13f, 3.4f, UiArt.Stamina);
             stamina.Bind(() => player.Stamina.Current, () => player.Stamina.Max);
             player.Brain.StaminaRejected += stamina.Flash;
 
-            // بار التركيز (FP) الأزرق
-            var focus = BuildBar(canvasGo.transform, "FocusBar",
-                new Vector2(30f, 22f), new Vector2(190f, 10f), new Color(0.25f, 0.4f, 0.8f));
-            focus.Bind(() => player.Focus.Current, () => player.Focus.Max);
-            player.Brain.FocusRejected += focus.Flash;
+            BuildEquipment(vitals, player);
+            BuildSoulsCounter(vitals, player);
 
-            BuildLoadoutLabel(canvasGo.transform, player);
+            root.lockMarker = Box(vitals, "LockMarker", Center, Center, Vector2.zero, new Vector2(26f, 26f));
+            Picture(root.lockMarker, UiArt.Glow, new Color(1f, 0.95f, 0.85f, 0.95f));
+            Picture(Box(root.lockMarker, "Ring", Center, Center, Vector2.zero, new Vector2(38f, 38f)), UiArt.DiamondFrame, new Color(1f, 0.92f, 0.75f, 0.8f));
+            root.lockMarker.gameObject.SetActive(false);
 
-            var death = BuildDeathScreen(canvasGo.transform);
-            BuildSoulsCounter(canvasGo.transform, player);
-            return (health, stamina, death);
+            return (health, stamina, BuildDeathScreen(canvasGo.transform));
         }
 
         private static void BuildEventSystem()
         {
-            if (GameObject.FindObjectOfType<UnityEngine.EventSystems.EventSystem>() != null)
+            if (Object.FindAnyObjectByType<EventSystem>() != null)
                 return;
             var go = new GameObject("EventSystem");
-            go.AddComponent<UnityEngine.EventSystems.EventSystem>();
+            go.AddComponent<EventSystem>();
             go.AddComponent<UnityEngine.InputSystem.UI.InputSystemUIInputModule>();
         }
 
-        public static Toast BuildToast(PlayerAvatar player)
+        private static ResourceBar Bar(Transform parent, string name, Vector2 position, float height, float widthPerPoint, Color color)
         {
-            var canvas = GameObject.Find("HUD");
-            var parent = canvas != null ? canvas.transform : player.transform;
-
-            var textGo = new GameObject("Toast");
-            textGo.transform.SetParent(parent, false);
-            var text = textGo.AddComponent<Text>();
-            text.fontSize = 24;
-            text.alignment = TextAnchor.MiddleCenter;
-            text.color = new Color(0.9f, 0.85f, 0.65f);
-            text.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-            var rect = textGo.GetComponent<RectTransform>();
-            rect.anchorMin = new Vector2(0.5f, 0f);
-            rect.anchorMax = new Vector2(0.5f, 0f);
-            rect.pivot = new Vector2(0.5f, 0f);
-            rect.anchoredPosition = new Vector2(0f, 120f);
-            rect.sizeDelta = new Vector2(600f, 40f);
-            textGo.SetActive(false);
-
-            var holderGo = new GameObject("ToastController");
-            holderGo.transform.SetParent(parent, false);
-            var toast = holderGo.AddComponent<Toast>();
-            toast.label = text;
-            return toast;
-        }
-
-        public static LevelUpMenu BuildLevelUpMenu(PlayerAvatar player)
-        {
-            var canvas = GameObject.Find("HUD");
-            var parent = canvas != null ? canvas.transform : player.transform;
-
-            var panelImage = CreateImage(parent, "LevelUpMenu", new Color(0.04f, 0.04f, 0.07f, 0.92f));
-            var rect = panelImage.rectTransform;
-            rect.anchorMin = new Vector2(0.5f, 0.5f);
-            rect.anchorMax = new Vector2(0.5f, 0.5f);
-            rect.pivot = new Vector2(0.5f, 0.5f);
-            rect.anchoredPosition = Vector2.zero;
-            rect.sizeDelta = new Vector2(460f, 340f);
-
-            var menuGo = new GameObject("LevelUpMenuController");
-            menuGo.transform.SetParent(parent, false);
-            var menu = menuGo.AddComponent<LevelUpMenu>();
-            menu.panel = panelImage.gameObject;
-
-            menu.header = MakeLabel(panelImage.transform, new Vector2(0f, 130f), 18);
-            menu.vigorValue = MakeLabel(panelImage.transform, new Vector2(-40f, 80f), 18);
-            menu.vigorButton = MakeButton(panelImage.transform, new Vector2(170f, 80f));
-            menu.enduranceValue = MakeLabel(panelImage.transform, new Vector2(-40f, 35f), 18);
-            menu.enduranceButton = MakeButton(panelImage.transform, new Vector2(170f, 35f));
-            menu.strengthValue = MakeLabel(panelImage.transform, new Vector2(-40f, -10f), 18);
-            menu.strengthButton = MakeButton(panelImage.transform, new Vector2(170f, -10f));
-            menu.mindValue = MakeLabel(panelImage.transform, new Vector2(-40f, -55f), 18);
-            menu.mindButton = MakeButton(panelImage.transform, new Vector2(170f, -55f));
-
-            // زر «انهض» للإغلاق
-            var rise = MakeButton(panelImage.transform, new Vector2(0f, -130f), 140f, "Rise");
-            rise.onClick.AddListener(menu.Close);
-
-            menu.Initialize(player);
-            menu.panel.SetActive(false);
-            return menu;
-        }
-
-        // مرئيات شاشة العنوان فوق غطاء أسود كامل (null-safe للبيئات بلا HUD).
-        public static void BuildTitleVisuals(TitleScreen title)
-        {
-            var canvas = GameObject.Find("HUD");
-            if (canvas == null) return;
-
-            var cover = CreateImage(canvas.transform, "TitleCover", new Color(0f, 0f, 0f, 1f));
-            var rect = cover.rectTransform;
-            rect.anchorMin = Vector2.zero;
-            rect.anchorMax = Vector2.one;
-            rect.sizeDelta = Vector2.zero;
-            cover.transform.SetAsLastSibling();
-
-            var titleText = MakeLabel(cover.transform, new Vector2(0f, 80f), 46);
-            titleText.text = "THE WITHERED MEADOW";
-            titleText.alignment = TextAnchor.MiddleCenter;
-            titleText.color = new Color(0.85f, 0.7f, 0.25f);
-            titleText.GetComponent<RectTransform>().sizeDelta = new Vector2(900f, 70f);
-
-            var hint = MakeLabel(cover.transform, new Vector2(0f, -40f), 20);
-            hint.text = "Press E to begin";
-            hint.alignment = TextAnchor.MiddleCenter;
-            hint.GetComponent<RectTransform>().sizeDelta = new Vector2(500f, 30f);
-
-            var sensitivity = MakeLabel(cover.transform, new Vector2(0f, -100f), 16);
-            sensitivity.text = "Camera Sensitivity  ◀ 1.00 ▶";
-            sensitivity.alignment = TextAnchor.MiddleCenter;
-            sensitivity.GetComponent<RectTransform>().sizeDelta = new Vector2(500f, 26f);
-
-            title.panel = cover.gameObject;
-            title.cover = cover;
-            title.sensitivityLabel = sensitivity;
-        }
-
-        // غطاء التلاشي الأسود — فوق كل عناصر الواجهة.
-        public static FadeOverlay BuildFadeOverlay()
-        {
-            var canvas = GameObject.Find("HUD");
-            if (canvas == null) return null;
-
-            var cover = CreateImage(canvas.transform, "FadeOverlay", new Color(0f, 0f, 0f, 0f));
-            var rect = cover.rectTransform;
-            rect.anchorMin = Vector2.zero;
-            rect.anchorMax = Vector2.one;
-            rect.sizeDelta = Vector2.zero;
-            cover.transform.SetAsLastSibling();
-            cover.raycastTarget = false;
-
-            var overlay = cover.gameObject.AddComponent<FadeOverlay>();
-            overlay.image = cover;
-            return overlay;
-        }
-
-        // شريط الحوار أسفل الشاشة: اسم ذهبي + سطر + تلميح E.
-        public static DialoguePanel BuildDialoguePanel()
-        {
-            var canvas = GameObject.Find("HUD");
-            if (canvas == null) return null;
-
-            var background = CreateImage(canvas.transform, "DialoguePanel",
-                new Color(0.04f, 0.04f, 0.07f, 0.88f));
-            var rect = background.rectTransform;
-            rect.anchorMin = new Vector2(0.5f, 0f);
-            rect.anchorMax = new Vector2(0.5f, 0f);
-            rect.pivot = new Vector2(0.5f, 0f);
-            rect.anchoredPosition = new Vector2(0f, 95f);
-            rect.sizeDelta = new Vector2(820f, 110f);
-
-            var speaker = MakeLabel(background.transform, new Vector2(-230f, 32f), 18);
-            speaker.color = new Color(0.85f, 0.7f, 0.25f); // اسم ذهبي
-            var line = MakeLabel(background.transform, new Vector2(0f, -6f), 18);
-            var lineRect = line.GetComponent<RectTransform>();
-            lineRect.sizeDelta = new Vector2(760f, 60f);
-            var hint = MakeLabel(background.transform, new Vector2(340f, -38f), 14);
-            hint.text = "E ▸";
-            hint.alignment = TextAnchor.MiddleRight;
-
-            var holderGo = new GameObject("DialoguePanelController");
-            holderGo.transform.SetParent(canvas.transform, false);
-            var dialoguePanel = holderGo.AddComponent<DialoguePanel>();
-            dialoguePanel.panel = background.gameObject;
-            dialoguePanel.speakerLabel = speaker;
-            dialoguePanel.lineLabel = line;
-            background.gameObject.SetActive(false);
-            return dialoguePanel;
-        }
-
-        // لافتة النصر الكبيرة (GREAT ENEMY FELLED) — Toast بخط ضخم ذهبي.
-        public static Toast BuildBanner()
-        {
-            var canvas = GameObject.Find("HUD");
-            if (canvas == null) return null;
-
-            var textGo = new GameObject("Banner");
-            textGo.transform.SetParent(canvas.transform, false);
-            var text = textGo.AddComponent<Text>();
-            text.fontSize = 44;
-            text.alignment = TextAnchor.MiddleCenter;
-            text.color = new Color(0.85f, 0.7f, 0.25f);
-            text.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-            var rect = textGo.GetComponent<RectTransform>();
-            rect.anchorMin = new Vector2(0.5f, 0.5f);
-            rect.anchorMax = new Vector2(0.5f, 0.5f);
-            rect.anchoredPosition = new Vector2(0f, 40f);
-            rect.sizeDelta = new Vector2(900f, 70f);
-            textGo.SetActive(false);
-
-            var holderGo = new GameObject("BannerController");
-            holderGo.transform.SetParent(canvas.transform, false);
-            var toast = holderGo.AddComponent<Toast>();
-            toast.label = text;
-            return toast;
-        }
-
-        public static BossBar BuildBossBar(SoulsGame.Enemies.BossAvatar boss)
-        {
-            var canvas = GameObject.Find("HUD");
-            if (canvas == null) return null;
-
-            var background = CreateImage(canvas.transform, "BossBar", new Color(0f, 0f, 0f, 0.7f));
-            var rect = background.rectTransform;
-            rect.anchorMin = new Vector2(0.5f, 0f);
-            rect.anchorMax = new Vector2(0.5f, 0f);
-            rect.pivot = new Vector2(0.5f, 0f);
-            rect.anchoredPosition = new Vector2(0f, 60f);
-            rect.sizeDelta = new Vector2(700f, 18f);
-
-            var fill = CreateImage(background.transform, "Fill", new Color(0.65f, 0.55f, 0.2f));
-            var fillRect = fill.rectTransform;
-            fillRect.anchorMin = Vector2.zero;
-            fillRect.anchorMax = new Vector2(1f, 1f);
-            fillRect.pivot = new Vector2(0f, 0.5f);
-            fillRect.sizeDelta = Vector2.zero;
-
-            var name = new GameObject("Name");
-            name.transform.SetParent(background.transform, false);
-            var nameText = name.AddComponent<Text>();
-            nameText.text = boss != null ? boss.DisplayName : "";
-            nameText.fontSize = 16;
-            nameText.alignment = TextAnchor.LowerCenter;
-            nameText.color = new Color(0.85f, 0.8f, 0.65f);
-            nameText.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-            var nameRect = name.GetComponent<RectTransform>();
-            nameRect.anchorMin = new Vector2(0.5f, 1f);
-            nameRect.anchorMax = new Vector2(0.5f, 1f);
-            nameRect.pivot = new Vector2(0.5f, 0f);
-            nameRect.anchoredPosition = new Vector2(0f, 4f);
-            nameRect.sizeDelta = new Vector2(640f, 22f);
-
-            var controllerGo = new GameObject("BossBarController");
-            controllerGo.transform.SetParent(canvas.transform, false);
-            var bar = controllerGo.AddComponent<BossBar>();
-            bar.boss = boss;
-            bar.root = background.gameObject;
-            bar.fill = fillRect;
-            bar.nameLabel = nameText;
-            background.gameObject.SetActive(false);
+            var rect = Box(parent, name, TopLeft, new Vector2(0f, 0.5f), position, new Vector2(200f, height));
+            Picture(rect, null, new Color(0.02f, 0.018f, 0.02f, 0.78f));
+            var bar = rect.gameObject.AddComponent<ResourceBar>();
+            (bar.fill, bar.trail, bar.tip) = Gauge(rect, color);
+            bar.fillImage = bar.fill.GetComponent<Image>();
+            bar.baseColor = color;
+            bar.widthPerPoint = widthPerPoint;
             return bar;
         }
 
-        private static Text MakeLabel(Transform parent, Vector2 position, int fontSize)
+        // داخل أي شريط: أثر باهت، تعبئة لامعة، رأس مضيء، وإطار ذهبي فوقها
+        private static (RectTransform fill, RectTransform trail, RectTransform tip) Gauge(RectTransform bar, Color color, float frame = 4f)
         {
-            var go = new GameObject("Label");
-            go.transform.SetParent(parent, false);
-            var text = go.AddComponent<Text>();
-            text.fontSize = fontSize;
-            text.alignment = TextAnchor.MiddleLeft;
-            text.color = new Color(0.85f, 0.82f, 0.72f);
-            text.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-            var rect = go.GetComponent<RectTransform>();
-            rect.anchorMin = new Vector2(0.5f, 0.5f);
-            rect.anchorMax = new Vector2(0.5f, 0.5f);
-            rect.anchoredPosition = position;
-            rect.sizeDelta = new Vector2(320f, 36f);
-            return text;
+            var trail = Fill(bar, "Trail");
+            trail.pivot = Left;
+            Picture(trail, UiArt.Bar, new Color(0.86f, 0.72f, 0.38f, 0.9f));
+            var fill = Fill(bar, "Fill");
+            fill.pivot = Left;
+            Picture(fill, UiArt.Bar, color);
+            var tip = Fill(bar, "Tip");
+            tip.anchorMin = new Vector2(1f, 0f);
+            tip.sizeDelta = new Vector2(12f, 4f);
+            Picture(tip, UiArt.Glow, new Color(1f, 0.92f, 0.78f, 0.75f));
+            var edge = Fill(bar, "Frame");
+            edge.sizeDelta = Vector2.one * frame * 2f;
+            Picture(edge, UiArt.Frame, UiArt.Gold * new Color(1f, 1f, 1f, 0.9f)).type = Image.Type.Sliced;
+            return (fill, trail, tip);
         }
 
-        private static Button MakeButton(Transform parent, Vector2 position, float width = 44f, string caption = "+")
+        private static void BuildEquipment(Transform parent, PlayerAvatar player)
         {
-            var image = CreateImage(parent, "Button", new Color(0.25f, 0.22f, 0.12f));
-            var rect = image.rectTransform;
-            rect.anchorMin = new Vector2(0.5f, 0.5f);
-            rect.anchorMax = new Vector2(0.5f, 0.5f);
-            rect.anchoredPosition = position;
-            rect.sizeDelta = new Vector2(width, 36f);
+            var root = Box(parent, "Equipment", BottomLeft, BottomLeft, new Vector2(48f, 40f), new Vector2(560f, 260f));
+            var panel = root.gameObject.AddComponent<EquipmentPanel>();
+            panel.player = player;
 
-            var label = MakeLabel(image.transform, Vector2.zero, 18);
-            label.alignment = TextAnchor.MiddleCenter;
-            label.text = caption;
-            var labelRect = label.GetComponent<RectTransform>();
-            labelRect.sizeDelta = new Vector2(width, 36f);
+            var weapon = Slot(root, "Weapon", new Vector2(104f, 118f), 196f);
+            panel.weaponGlow = Picture(Box(weapon, "Glow", Center, Center, Vector2.zero, new Vector2(230f, 230f)), UiArt.Glow, new Color(0.4f, 0.65f, 1f, 0f));
+            panel.weaponIcon = Picture(Box(weapon, "Icon", Center, Center, Vector2.zero, new Vector2(138f, 138f)), null, Color.white);
+            KeyCap(root, "Tab", new Vector2(104f, 12f), 50f);
 
-            return image.gameObject.AddComponent<Button>();
+            var spell = Slot(root, "Spell", new Vector2(182f, 196f), 104f);
+            panel.spellIcon = Picture(Box(spell, "Icon", Center, Center, Vector2.zero, new Vector2(58f, 58f)), UiArt.Bolt, Color.white);
+            var armor = Slot(root, "Armor", new Vector2(182f, 40f), 104f);
+            panel.armorIcon = Picture(Box(armor, "Icon", Center, Center, Vector2.zero, new Vector2(50f, 50f)), UiArt.Cuirass, Color.white);
+
+            panel.weaponName = Text(root, "WeaponName", UiArt.Title, 27, UiArt.Bone, new Vector2(222f, 132f), new Vector2(420f, 36f));
+            panel.skillName = Text(root, "SkillName", UiArt.Body, 23, UiArt.Dim, new Vector2(258f, 101f), new Vector2(380f, 30f));
+            KeyCap(root, "F", new Vector2(236f, 101f), 28f);
+            panel.spellName = Text(root, "SpellName", UiArt.Body, 23, UiArt.Dim, new Vector2(282f, 196f), new Vector2(340f, 30f));
+            KeyCap(root, "C", new Vector2(258f, 196f), 28f);
         }
 
-        private static void BuildLoadoutLabel(Transform parent, PlayerAvatar player)
+        private static RectTransform Slot(Transform parent, string name, Vector2 position, float size)
         {
-            var go = new GameObject("Loadout");
-            go.transform.SetParent(parent, false);
-            var text = go.AddComponent<Text>();
-            text.fontSize = 14;
-            text.alignment = TextAnchor.LowerLeft;
-            text.color = new Color(0.75f, 0.72f, 0.6f);
-            text.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-            var rect = go.GetComponent<RectTransform>();
-            rect.anchorMin = Vector2.zero;
-            rect.anchorMax = Vector2.zero;
-            rect.pivot = Vector2.zero;
-            rect.anchoredPosition = new Vector2(30f, 94f);
-            rect.sizeDelta = new Vector2(420f, 20f);
-
-            var label = go.AddComponent<LoadoutLabel>();
-            label.label = text;
-            // لا بناء نص كل إطار: يُبنى فقط حين يتغير أحد الأسماء الثلاثة
-            string cachedWeapon = null, cachedSpell = null, cachedArmor = null, cachedText = "";
-            label.Bind(() =>
-            {
-                string w = player.Weapons.Current?.weaponName;
-                string s = player.Spells.Current?.spellName;
-                string a = player.Armors.Current?.armorName;
-                if (!ReferenceEquals(w, cachedWeapon) || !ReferenceEquals(s, cachedSpell) ||
-                    !ReferenceEquals(a, cachedArmor))
-                {
-                    cachedWeapon = w; cachedSpell = s; cachedArmor = a;
-                    cachedText = $"{w}  |  {s}  |  {a}";
-                }
-                return cachedText;
-            });
+            var slot = Box(parent, name, BottomLeft, Center, position, Vector2.one * size);
+            Picture(slot, UiArt.Diamond, new Color(0.035f, 0.03f, 0.035f, 0.78f));
+            Picture(Fill(slot, "Frame"), UiArt.DiamondFrame, UiArt.Gold);
+            return slot;
         }
 
         private static void BuildSoulsCounter(Transform parent, PlayerAvatar player)
         {
-            var background = CreateImage(parent, "SoulsCounter", new Color(0f, 0f, 0f, 0.6f));
-            var rect = background.rectTransform;
-            rect.anchorMin = new Vector2(1f, 0f);
-            rect.anchorMax = new Vector2(1f, 0f);
-            rect.pivot = new Vector2(1f, 0f);
-            rect.anchoredPosition = new Vector2(-30f, 30f);
-            rect.sizeDelta = new Vector2(160f, 34f);
-
-            var textGo = new GameObject("Value");
-            textGo.transform.SetParent(background.transform, false);
-            var text = textGo.AddComponent<Text>();
-            text.text = "0";
-            text.fontSize = 22;
-            text.alignment = TextAnchor.MiddleRight;
-            text.color = new Color(0.85f, 0.8f, 0.6f);
-            text.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-            var textRect = textGo.GetComponent<RectTransform>();
-            textRect.anchorMin = Vector2.zero;
-            textRect.anchorMax = new Vector2(1f, 1f);
-            textRect.sizeDelta = new Vector2(-16f, 0f);
-
-            var counter = background.gameObject.AddComponent<SoulsCounter>();
-            counter.label = text;
+            var root = Box(parent, "SoulsCounter", BottomRight, BottomRight, new Vector2(-56f, 48f), new Vector2(270f, 56f));
+            Picture(Box(root, "Band", Center, Center, Vector2.zero, new Vector2(380f, 72f)), UiArt.Ribbon, new Color(0f, 0f, 0f, 0.6f));
+            Picture(Box(root, "Line", BottomMid, Center, Vector2.zero, new Vector2(290f, 4f)), UiArt.Line, UiArt.Gold);
+            var counter = root.gameObject.AddComponent<SoulsCounter>();
+            counter.glow = Picture(Box(root, "Glow", Left, Center, new Vector2(34f, 2f), new Vector2(96f, 96f)), UiArt.Glow, new Color(1f, 0.75f, 0.35f, 0.2f));
+            Picture(Box(root, "Icon", Left, Center, new Vector2(34f, 4f), new Vector2(50f, 50f)), UiArt.Soul, new Color(1f, 0.84f, 0.55f));
+            counter.label = Text(root, "Value", UiArt.Title, 34, UiArt.Bone, new Vector2(-12f, 0f), new Vector2(200f, 48f), Right, TextAnchor.MiddleRight);
+            counter.gainLabel = Text(root, "Gain", UiArt.Body, 26, new Color(1f, 0.84f, 0.5f), new Vector2(-12f, 46f), new Vector2(200f, 34f), Right, TextAnchor.MiddleRight);
             counter.Bind(() => player.Wallet.Current);
         }
 
-        private static ResourceBar BuildBar(Transform parent, string name,
-            Vector2 anchoredPosition, Vector2 size, Color color)
+        // ما يعلو اللعب ولا يخص شخصية بعينها: زر التفاعل، اسم المنطقة، الإيقاف
+        public static void BuildOverlays(GameLoop loop)
         {
-            var background = CreateImage(parent, name, new Color(0f, 0f, 0f, 0.6f));
-            SetupRect(background.rectTransform, Vector2.zero, anchoredPosition, size);
+            var canvas = Hud();
+            if (canvas == null) return;
+            var root = canvas.GetComponent<HudRoot>();
+            root.loop = loop;
 
-            var fill = CreateImage(background.transform, "Fill", color);
-            var fillRect = fill.rectTransform;
-            fillRect.anchorMin = Vector2.zero;
-            fillRect.anchorMax = new Vector2(1f, 1f);
-            fillRect.pivot = new Vector2(0f, 0.5f);
-            fillRect.anchoredPosition = Vector2.zero;
-            fillRect.sizeDelta = Vector2.zero;
+            var prompt = Box(canvas, "Prompt", BottomMid, Center, new Vector2(0f, 92f), new Vector2(620f, 76f));
+            Picture(prompt, UiArt.Ribbon, new Color(0f, 0f, 0f, 0.72f));
+            root.promptGroup = Group(prompt, 0f);
+            root.promptKey = KeyCap(prompt, "E", new Vector2(170f, 38f), 40f);
+            root.promptText = Text(prompt, "Text", UiArt.Body, 29, UiArt.Bone, new Vector2(206f, 38f), new Vector2(390f, 44f));
 
-            var bar = background.gameObject.AddComponent<ResourceBar>();
-            bar.fill = fillRect;
-            bar.fillImage = fill;
-            bar.baseColor = color;
-            return bar;
+            loop.areaBanner = Banner(canvas, "AreaBanner", 58, UiArt.Bone, 250f, 0.45f, divider: true);
+            loop.areaBanner.holdSeconds = 3.4f;
+            loop.areaBanner.fadeSeconds = 0.9f;
+            loop.areaBanner.transform.SetSiblingIndex(1); // تحت القوائم لا فوقها
+            loop.pauseMenu = BuildPauseMenu(canvas, loop);
         }
 
-        private static DeathScreen BuildDeathScreen(Transform parent)
+        public static Toast BuildToast(PlayerAvatar player)
         {
-            var overlay = CreateImage(parent, "DeathScreen", new Color(0f, 0f, 0f, 0.85f));
-            var rect = overlay.rectTransform;
-            rect.anchorMin = Vector2.zero;
-            rect.anchorMax = new Vector2(1f, 1f);
-            rect.sizeDelta = Vector2.zero;
-            rect.anchoredPosition = Vector2.zero;
+            var parent = Hud() ?? player.transform;
+            var band = Box(parent, "Toast", BottomMid, Center, new Vector2(0f, 214f), new Vector2(1000f, 112f));
+            Picture(band, UiArt.Ribbon, new Color(0f, 0f, 0f, 0.74f));
+            var toast = band.gameObject.AddComponent<Toast>();
+            toast.group = Group(band, 0f);
+            toast.icon = Picture(Box(band, "Icon", Center, Center, new Vector2(-272f, 0f), new Vector2(104f, 104f)), null, Color.white);
+            toast.icon.enabled = false;
+            toast.label = Label(band, "Label", UiArt.Body, 31, TextAnchor.MiddleCenter, UiArt.Bone);
+            toast.label.rectTransform.sizeDelta = new Vector2(-160f, 0f);
+            toast.label.resizeTextForBestFit = true;
+            toast.label.resizeTextMinSize = 20; toast.label.resizeTextMaxSize = 31;
+            toast.label.gameObject.SetActive(false);
+            return toast;
+        }
 
-            var textGo = new GameObject("Text");
-            textGo.transform.SetParent(overlay.transform, false);
-            var text = textGo.AddComponent<Text>();
-            text.text = "YOU DIED";
-            text.fontSize = 64;
-            text.alignment = TextAnchor.MiddleCenter;
-            text.color = new Color(0.7f, 0.1f, 0.1f);
-            text.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-            var textRect = textGo.GetComponent<RectTransform>();
-            textRect.anchorMin = Vector2.zero;
-            textRect.anchorMax = new Vector2(1f, 1f);
-            textRect.sizeDelta = Vector2.zero;
+        // لافتة النصر الكبيرة (GREAT ENEMY FELLED)
+        public static Toast BuildBanner()
+        {
+            var canvas = Hud();
+            if (canvas == null) return null;
+            var toast = Banner(canvas, "Banner", 78, new Color(0.95f, 0.78f, 0.42f), 40f, 0.8f, divider: false);
+            toast.holdSeconds = 3.6f;
+            toast.fadeSeconds = 0.7f;
+            toast.growth = 0.018f;
+            return toast;
+        }
 
-            overlay.gameObject.SetActive(false);
+        private static Toast Banner(Transform canvas, string name, int size, Color color, float y, float shade, bool divider)
+        {
+            var band = Box(canvas, name, Center, Center, new Vector2(0f, y), new Vector2(1920f, size * 2.6f));
+            Picture(band, UiArt.Ribbon, new Color(0f, 0f, 0f, shade));
+            var toast = band.gameObject.AddComponent<Toast>();
+            toast.group = Group(band, 0f);
+            toast.label = Label(band, "Label", UiArt.Title, size, TextAnchor.MiddleCenter, color);
+            if (divider) Picture(Box(band, "Divider", BottomMid, Center, new Vector2(0f, 26f), new Vector2(620f, 24f)), UiArt.Divider, UiArt.Gold);
+            toast.label.gameObject.SetActive(false);
+            return toast;
+        }
 
-            var screenGo = new GameObject("DeathScreenController");
-            screenGo.transform.SetParent(parent, false);
-            var screen = screenGo.AddComponent<DeathScreen>();
-            screen.panel = overlay.gameObject;
-            return screen;
+        public static BossBar BuildBossBar(BossAvatar boss)
+        {
+            var canvas = Hud();
+            if (canvas == null) return null;
+
+            var rect = Box(canvas, "BossBar", BottomMid, BottomMid, new Vector2(0f, 116f), new Vector2(920f, 16f));
+            Picture(rect, null, new Color(0.02f, 0.018f, 0.02f, 0.82f));
+            var (fill, trail, tip) = Gauge(rect, UiArt.Blood, 5f);
+            Object.Destroy(tip.gameObject);
+            foreach (float side in new[] { 0f, 1f })
+            {
+                var gem = Box(rect, "Gem", new Vector2(side, 0.5f), Center, new Vector2(side * 12f - 6f, 0f), new Vector2(34f, 34f));
+                Picture(gem, UiArt.Diamond, UiArt.Ink);
+                Picture(Fill(gem, "Frame"), UiArt.DiamondFrame, UiArt.Gold);
+            }
+
+            var controller = new GameObject("BossBarController").AddComponent<BossBar>();
+            controller.transform.SetParent(canvas, false);
+            controller.boss = boss;
+            controller.root = rect.gameObject;
+            controller.fill = fill;
+            controller.trail = trail;
+            controller.nameLabel = Text(rect, "Name", UiArt.Title, 30, UiArt.Bone, new Vector2(14f, 40f), new Vector2(720f, 42f));
+            controller.nameLabel.text = boss != null ? boss.DisplayName : "";
+            controller.damageLabel = Text(rect, "Damage", UiArt.Title, 28, UiArt.Bone, new Vector2(-14f, 32f), new Vector2(200f, 40f), Right, TextAnchor.MiddleRight);
+            controller.damageLabel.text = "";
+            rect.gameObject.SetActive(false);
+            return controller;
         }
 
         // شريط واحد حر في العالم — يتموضع فوق هدف القفل الحالي كل إطار.
         public static EnemyHealthBar BuildEnemyBar(LockOnSystem lockOn)
         {
             var canvasGo = new GameObject("LockOnHealthBar");
-            var canvas = canvasGo.AddComponent<Canvas>();
-            canvas.renderMode = RenderMode.WorldSpace;
+            canvasGo.AddComponent<Canvas>().renderMode = RenderMode.WorldSpace;
             var canvasRect = canvasGo.GetComponent<RectTransform>();
-            canvasRect.sizeDelta = new Vector2(160f, 20f);
-            canvasRect.localScale = new Vector3(0.01f, 0.01f, 0.01f);
+            canvasRect.sizeDelta = new Vector2(240f, 40f);
+            canvasRect.localScale = Vector3.one * 0.005f;
+            canvasGo.AddComponent<CanvasScaler>().dynamicPixelsPerUnit = 3f;
 
-            var background = CreateImage(canvasGo.transform, "Background", new Color(0f, 0f, 0f, 0.6f));
-            SetupRect(background.rectTransform, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(160f, 16f));
-
-            var fill = CreateImage(background.transform, "Fill", new Color(0.75f, 0.15f, 0.15f));
-            var fillRect = fill.rectTransform;
-            fillRect.anchorMin = Vector2.zero;
-            fillRect.anchorMax = new Vector2(1f, 1f);
-            fillRect.pivot = new Vector2(0f, 0.5f);
-            fillRect.sizeDelta = Vector2.zero;
-
+            var rect = Box(canvasGo.transform, "Background", Center, Center, Vector2.zero, new Vector2(220f, 13f));
+            Picture(rect, null, new Color(0.02f, 0.018f, 0.02f, 0.82f));
             var bar = canvasGo.AddComponent<EnemyHealthBar>();
             bar.lockOn = lockOn;
-            bar.fill = fillRect;
-            bar.root = background.gameObject;
+            RectTransform tip;
+            (bar.fill, bar.trail, tip) = Gauge(rect, UiArt.Blood, 3f);
+            Object.Destroy(tip.gameObject);
+            bar.levelLabel = Text(rect, "Level", UiArt.Title, 20, UiArt.Bone, new Vector2(0f, 26f), new Vector2(160f, 26f));
+            bar.root = rect.gameObject;
             return bar;
         }
 
-        private static Image CreateImage(Transform parent, string name, Color color)
+        // ---- الحوار ----
+
+        public static DialoguePanel BuildDialoguePanel()
         {
-            var go = new GameObject(name);
-            go.transform.SetParent(parent, false);
-            var image = go.AddComponent<Image>();
+            var canvas = Hud();
+            if (canvas == null) return null;
+
+            var shade = Box(canvas, "DialoguePanel", BottomMid, BottomMid, Vector2.zero, new Vector2(3000f, 460f));
+            Picture(shade, UiArt.Rise, new Color(0f, 0f, 0f, 0.92f));
+            var speaker = Text(shade, "Speaker", UiArt.Title, 30, UiArt.Gold, new Vector2(0f, 206f), new Vector2(900f, 40f), BottomMid, TextAnchor.MiddleCenter);
+            Picture(Box(shade, "Divider", BottomMid, Center, new Vector2(0f, 178f), new Vector2(520f, 22f)), UiArt.Divider, UiArt.Gold);
+            var line = Text(shade, "Line", UiArt.Body, 34, UiArt.Bone, new Vector2(0f, 112f), new Vector2(1160f, 104f), BottomMid, TextAnchor.MiddleCenter);
+            line.lineSpacing = 0.95f;
+            var next = Box(shade, "Next", BottomMid, Center, new Vector2(0f, 38f), new Vector2(120f, 40f));
+            KeyCap(next, "E", new Vector2(60f, 20f), 34f);
+
+            var panel = new GameObject("DialoguePanelController").AddComponent<DialoguePanel>();
+            panel.transform.SetParent(canvas, false);
+            panel.panel = shade.gameObject;
+            panel.speakerLabel = speaker;
+            panel.lineLabel = line;
+            shade.gameObject.SetActive(false);
+            return panel;
+        }
+
+        // ---- القوائم ----
+
+        public static LevelUpMenu BuildLevelUpMenu(PlayerAvatar player)
+        {
+            var parent = Hud() ?? player.transform;
+            var dim = Fill(parent, "LevelUpMenu");
+            Picture(dim, null, new Color(0f, 0f, 0f, 0.55f)).raycastTarget = true;
+            var panel = Panel(dim, new Vector2(860f, 730f));
+
+            var menu = new GameObject("LevelUpMenuController").AddComponent<LevelUpMenu>();
+            menu.transform.SetParent(parent, false);
+            menu.panel = dim.gameObject;
+
+            Heading(panel, "REST AT GRACE", 304f);
+            menu.levelLabel = Mid(panel, "Level", UiArt.Title, 27, UiArt.Bone, new Vector2(0f, 214f), new Vector2(400f, 36f), TextAnchor.MiddleCenter);
+            Mid(panel, "SoulsCaption", UiArt.Body, 25, UiArt.Dim, new Vector2(-270f, 168f), new Vector2(200f, 32f), TextAnchor.MiddleLeft).text = "Souls held";
+            menu.soulsLabel = Mid(panel, "Souls", UiArt.Title, 26, UiArt.Bone, new Vector2(-110f, 168f), new Vector2(150f, 32f), TextAnchor.MiddleRight);
+            Mid(panel, "CostCaption", UiArt.Body, 25, UiArt.Dim, new Vector2(140f, 168f), new Vector2(200f, 32f), TextAnchor.MiddleLeft).text = "Next level";
+            menu.costLabel = Mid(panel, "Cost", UiArt.Title, 26, UiArt.Bone, new Vector2(273f, 168f), new Vector2(150f, 32f), TextAnchor.MiddleRight);
+
+            int n = LevelUpMenu.Stats.Length;
+            menu.values = new Text[n]; menu.effects = new Text[n]; menu.buttons = new Button[n];
+            for (int i = 0; i < n; i++)
+            {
+                float y = 96f - i * 82f;
+                Picture(Box(panel, "RowLine", Center, Center, new Vector2(0f, y - 41f), new Vector2(740f, 3f)), UiArt.Line, UiArt.Gold * new Color(1f, 1f, 1f, 0.35f));
+                Mid(panel, "Stat", UiArt.Title, 29, UiArt.Bone, new Vector2(-250f, y), new Vector2(240f, 40f), TextAnchor.MiddleLeft).text = LevelUpMenu.Stats[i].ToString();
+                menu.values[i] = Mid(panel, "Value", UiArt.Title, 31, UiArt.Gold, new Vector2(-90f, y), new Vector2(90f, 40f), TextAnchor.MiddleCenter);
+                menu.effects[i] = Mid(panel, "Effect", UiArt.Body, 27, UiArt.Dim, new Vector2(110f, y), new Vector2(270f, 40f), TextAnchor.MiddleLeft);
+                menu.buttons[i] = MakeButton(panel, "+", new Vector2(318f, y), new Vector2(60f, 54f), 34);
+            }
+            menu.closeButton = MakeButton(panel, "Rise", new Vector2(0f, -290f), new Vector2(260f, 62f), 28);
+            menu.closeButton.onClick.AddListener(menu.Close);
+
+            menu.Initialize(player);
+            dim.gameObject.SetActive(false);
+            return menu;
+        }
+
+        private static readonly (string action, string keys, string pad)[] ControlsList =
+        {
+            ("Move", "W A S D", "Left stick"), ("Sprint", "Shift", "L3"), ("Dodge / horse jump", "Space", "B"),
+            ("Light attack", "Left mouse", "RB"), ("Heavy attack", "Shift + Left mouse", "RT"), ("Block", "Right mouse", "LB"),
+            ("Weapon skill", "F", "LT"), ("Cast spell", "C", "X"), ("Lock on", "Q", "R3"), ("Interact", "E", "A"),
+            ("Summon horse", "R", "View"), ("Weapon / spell / armor", "Tab / V / G", "D-pad")
+        };
+
+        private static PauseMenu BuildPauseMenu(Transform canvas, GameLoop loop)
+        {
+            var dim = Fill(canvas, "PauseMenu");
+            Picture(dim, null, new Color(0f, 0f, 0f, 0.62f)).raycastTarget = true;
+            var panel = Panel(dim, new Vector2(1240f, 760f));
+            var menu = new GameObject("PauseMenuController").AddComponent<PauseMenu>();
+            menu.transform.SetParent(canvas, false);
+            menu.loop = loop;
+            menu.panel = dim.gameObject;
+
+            Heading(panel, "PAUSED", 318f);
+            menu.statusLabel = Mid(panel, "Status", UiArt.Body, 27, UiArt.Dim, new Vector2(-370f, 190f), new Vector2(400f, 36f), TextAnchor.MiddleCenter);
+            menu.firstButton = MakeButton(panel, "Resume", new Vector2(-370f, 100f), new Vector2(340f, 66f), 29);
+            menu.firstButton.onClick.AddListener(menu.Close);
+            Mid(panel, "SensitivityCaption", UiArt.Body, 27, UiArt.Dim, new Vector2(-370f, 6f), new Vector2(340f, 34f), TextAnchor.MiddleCenter).text = "Camera sensitivity";
+            MakeButton(panel, "-", new Vector2(-490f, -50f), new Vector2(60f, 54f), 32).onClick.AddListener(() => menu.ChangeSensitivity(-1));
+            menu.sensitivityLabel = Mid(panel, "Sensitivity", UiArt.Title, 30, UiArt.Bone, new Vector2(-370f, -50f), new Vector2(160f, 40f), TextAnchor.MiddleCenter);
+            MakeButton(panel, "+", new Vector2(-250f, -50f), new Vector2(60f, 54f), 32).onClick.AddListener(() => menu.ChangeSensitivity(1));
+            MakeButton(panel, "Quit game", new Vector2(-370f, -170f), new Vector2(340f, 66f), 29).onClick.AddListener(menu.Quit);
+
+            for (int i = 0; i < ControlsList.Length; i++)
+            {
+                float y = 190f - i * 43f;
+                Mid(panel, "Action", UiArt.Body, 26, UiArt.Bone, new Vector2(40f, y), new Vector2(300f, 36f), TextAnchor.MiddleLeft).text = ControlsList[i].action;
+                Mid(panel, "Keys", UiArt.Body, 26, UiArt.Gold, new Vector2(310f, y), new Vector2(250f, 36f), TextAnchor.MiddleLeft).text = ControlsList[i].keys;
+                Mid(panel, "Pad", UiArt.Body, 26, UiArt.Dim, new Vector2(500f, y), new Vector2(130f, 36f), TextAnchor.MiddleLeft).text = ControlsList[i].pad;
+            }
+            dim.gameObject.SetActive(false);
+            return menu;
+        }
+
+        // ---- العنوان والموت والتلاشي ----
+
+        // null-safe للبيئات بلا HUD.
+        public static void BuildTitleVisuals(TitleScreen title)
+        {
+            var canvas = Hud();
+            if (canvas == null) return;
+
+            var root = Fill(canvas, "TitlePanel");
+            root.SetAsLastSibling();
+            title.cover = Picture(Fill(root, "Cover"), null, Color.black);
+            var content = Fill(root, "Content");
+            title.content = Group(content, 0f);
+            Picture(Fill(content, "Edges"), UiArt.Vignette, new Color(0f, 0f, 0f, 0.85f));
+            Picture(Box(content, "Ground", BottomMid, BottomMid, Vector2.zero, new Vector2(3000f, 620f)), UiArt.Rise, new Color(0f, 0f, 0f, 0.94f));
+
+            Mid(content, "Title", UiArt.Title, 112, new Color(0.95f, 0.84f, 0.6f), new Vector2(0f, -128f), new Vector2(1800f, 150f), TextAnchor.MiddleCenter).text = "THE WITHERED MEADOW";
+            Picture(Box(content, "Divider", Center, Center, new Vector2(0f, -214f), new Vector2(980f, 34f)), UiArt.Divider, UiArt.Gold);
+            var hint = Box(content, "Hint", Center, Center, new Vector2(0f, -310f), new Vector2(340f, 60f));
+            Text(hint, "Press", UiArt.Body, 34, UiArt.Bone, new Vector2(0f, 30f), new Vector2(120f, 44f), BottomLeft, TextAnchor.MiddleRight).text = "Press";
+            KeyCap(hint, "E", new Vector2(153f, 30f), 42f);
+            Text(hint, "Begin", UiArt.Body, 34, UiArt.Bone, new Vector2(188f, 30f), new Vector2(200f, 44f)).text = "to begin";
+            title.sensitivityLabel = Mid(content, "Sensitivity", UiArt.Body, 26, UiArt.Dim, new Vector2(0f, -430f), new Vector2(700f, 36f), TextAnchor.MiddleCenter);
+            title.sensitivityLabel.text = TitleScreen.SensitivityText(title.Logic.Sensitivity);
+            title.panel = root.gameObject;
+        }
+
+        // غطاء التلاشي الأسود — فوق كل العناصر إلا كلمة الموت التي تُقرأ عليه.
+        public static FadeOverlay BuildFadeOverlay()
+        {
+            var canvas = Hud();
+            if (canvas == null) return null;
+
+            var cover = Fill(canvas, "FadeOverlay");
+            var image = Picture(cover, null, Color.clear);
+            var overlay = cover.gameObject.AddComponent<FadeOverlay>();
+            overlay.image = image;
+            cover.SetAsLastSibling();
+            var death = canvas.Find("DeathScreen");
+            if (death != null) death.SetAsLastSibling();
+            return overlay;
+        }
+
+        private static DeathScreen BuildDeathScreen(Transform parent)
+        {
+            var root = Fill(parent, "DeathScreen");
+            var screen = new GameObject("DeathScreenController").AddComponent<DeathScreen>();
+            screen.transform.SetParent(parent, false);
+            screen.panel = root.gameObject;
+            screen.group = Group(root, 0f);
+            Picture(Box(root, "Glow", Center, Center, Vector2.zero, new Vector2(1900f, 520f)), UiArt.Glow, new Color(0.35f, 0f, 0f, 0.5f));
+            Picture(Box(root, "Band", Center, Center, Vector2.zero, new Vector2(1920f, 250f)), UiArt.Ribbon, new Color(0f, 0f, 0f, 0.8f));
+            screen.label = Label(root, "Text", UiArt.Title, 132, TextAnchor.MiddleCenter, new Color(0.72f, 0.06f, 0.05f));
+            screen.label.text = "YOU DIED";
+            root.gameObject.SetActive(false);
+            return screen;
+        }
+
+        // ---- لبنات ----
+
+        // اختيار زر يفعّل التنقل باليد والأسهم داخل القوائم
+        public static void Select(Selectable target)
+        {
+            if (EventSystem.current != null && target != null) EventSystem.current.SetSelectedGameObject(target.gameObject);
+        }
+
+        private static Transform Hud()
+        {
+            var go = GameObject.Find("HUD");
+            return go != null ? go.transform : null;
+        }
+
+        private static RectTransform Box(Transform parent, string name, Vector2 anchor, Vector2 pivot, Vector2 position, Vector2 size)
+        {
+            var rect = new GameObject(name, typeof(RectTransform)).GetComponent<RectTransform>();
+            rect.SetParent(parent, false);
+            rect.anchorMin = rect.anchorMax = anchor;
+            rect.pivot = pivot;
+            rect.anchoredPosition = position;
+            rect.sizeDelta = size;
+            return rect;
+        }
+
+        private static RectTransform Fill(Transform parent, string name)
+        {
+            var rect = Box(parent, name, Vector2.zero, Center, Vector2.zero, Vector2.zero);
+            rect.anchorMax = Vector2.one;
+            return rect;
+        }
+
+        private static CanvasGroup Group(RectTransform rect, float alpha)
+        {
+            var g = rect.gameObject.AddComponent<CanvasGroup>();
+            g.alpha = alpha;
+            g.blocksRaycasts = false;
+            return g;
+        }
+
+        private static Image Picture(RectTransform rect, Sprite sprite, Color color)
+        {
+            var image = rect.gameObject.AddComponent<Image>();
+            image.sprite = sprite;
             image.color = color;
+            image.raycastTarget = false;
             return image;
         }
 
-        private static void SetupRect(RectTransform rect, Vector2 anchor, Vector2 position, Vector2 size)
+        private static Text Label(RectTransform parent, string name, Font font, int size, TextAnchor align, Color color)
         {
-            rect.anchorMin = anchor;
-            rect.anchorMax = anchor;
-            rect.pivot = anchor;
+            var text = Fill(parent, name).gameObject.AddComponent<Text>();
+            text.font = font;
+            text.fontSize = size;
+            text.alignment = align;
+            text.color = color;
+            text.raycastTarget = false;
+            text.horizontalOverflow = HorizontalWrapMode.Wrap;
+            text.verticalOverflow = VerticalWrapMode.Overflow;
+            // ظل داكن: الكلمة تُقرأ فوق قمر ساطع كما فوق الليل
+            var shadow = text.gameObject.AddComponent<Shadow>();
+            shadow.effectColor = new Color(0f, 0f, 0f, 0.85f);
+            shadow.effectDistance = Vector2.one * Mathf.Max(1.5f, size * 0.05f) * new Vector2(1f, -1f);
+            return text;
+        }
+
+        private static Text Text(Transform parent, string name, Font font, int size, Color color, Vector2 position, Vector2 box,
+            Vector2? anchor = null, TextAnchor align = TextAnchor.MiddleLeft)
+        {
+            var at = anchor ?? BottomLeft;
+            var text = Label((RectTransform)parent, name, font, size, align, color);
+            var rect = text.rectTransform;
+            rect.anchorMin = rect.anchorMax = at;
+            rect.pivot = new Vector2(at.x, 0.5f);
             rect.anchoredPosition = position;
-            rect.sizeDelta = size;
+            rect.sizeDelta = box;
+            return text;
+        }
+
+        private static Text Mid(Transform parent, string name, Font font, int size, Color color, Vector2 position, Vector2 box, TextAnchor align) =>
+            Text(parent, name, font, size, color, position, box, Center, align);
+
+        private static Text KeyCap(RectTransform parent, string key, Vector2 position, float width)
+        {
+            float height = Mathf.Min(width, 42f) < 34f ? 28f : Mathf.Min(width, 42f);
+            if (key.Length > 1) height = 28f;
+            var cap = Box(parent, "Key", BottomLeft, Center, position, new Vector2(width, height));
+            var image = Picture(cap, UiArt.Key, UiArt.Bone);
+            image.type = Image.Type.Sliced;
+            image.pixelsPerUnitMultiplier = height < 34f ? 1.6f : 1.15f;
+            var label = Label(cap, "Label", UiArt.Body, Mathf.RoundToInt(height * 0.68f), TextAnchor.MiddleCenter, UiArt.Bone);
+            label.text = key;
+            return label;
+        }
+
+        private static RectTransform Panel(RectTransform parent, Vector2 size)
+        {
+            var panel = Box(parent, "Panel", Center, Center, Vector2.zero, size);
+            Picture(panel, null, new Color(0.035f, 0.03f, 0.036f, 1f)).raycastTarget = true;
+            Picture(Fill(panel, "Warmth"), UiArt.Glow, new Color(0.4f, 0.26f, 0.12f, 0.14f));
+            var outer = Fill(panel, "Frame");
+            outer.sizeDelta = Vector2.one * 8f;
+            Picture(outer, UiArt.Frame, UiArt.Gold).type = Image.Type.Sliced;
+            var inner = Fill(panel, "InnerFrame");
+            inner.sizeDelta = Vector2.one * -18f;
+            Picture(inner, UiArt.Frame, UiArt.Gold * new Color(1f, 1f, 1f, 0.35f)).type = Image.Type.Sliced;
+            foreach (var c in new[] { Vector2.zero, Vector2.one, new Vector2(0f, 1f), new Vector2(1f, 0f) })
+            {
+                var gem = Box(panel, "Corner", c, Center, Vector2.zero, new Vector2(38f, 38f));
+                Picture(gem, UiArt.Diamond, UiArt.Ink);
+                Picture(Fill(gem, "Frame"), UiArt.DiamondFrame, UiArt.Gold);
+            }
+            return panel;
+        }
+
+        private static void Heading(RectTransform panel, string text, float y)
+        {
+            Mid(panel, "Heading", UiArt.Title, 46, UiArt.Gold, new Vector2(0f, y), new Vector2(800f, 60f), TextAnchor.MiddleCenter).text = text;
+            Picture(Box(panel, "Divider", Center, Center, new Vector2(0f, y - 44f), new Vector2(620f, 24f)), UiArt.Divider, UiArt.Gold);
+        }
+
+        private static Button MakeButton(RectTransform parent, string caption, Vector2 position, Vector2 size, int fontSize)
+        {
+            var rect = Box(parent, "Button_" + caption, Center, Center, position, size);
+            var back = Picture(rect, null, Color.white);
+            back.raycastTarget = true;
+            var edge = Fill(rect, "Frame");
+            edge.sizeDelta = Vector2.one * 6f;
+            Picture(edge, UiArt.Frame, UiArt.Gold).type = Image.Type.Sliced;
+            Label(rect, "Label", UiArt.Title, fontSize, TextAnchor.MiddleCenter, UiArt.Bone).text = caption;
+            var button = rect.gameObject.AddComponent<Button>();
+            button.targetGraphic = back;
+            button.colors = new ColorBlock
+            {
+                normalColor = new Color(0.1f, 0.085f, 0.075f, 0.95f), highlightedColor = new Color(0.3f, 0.22f, 0.11f), selectedColor = new Color(0.26f, 0.19f, 0.1f),
+                pressedColor = new Color(0.5f, 0.36f, 0.16f), disabledColor = new Color(0.05f, 0.05f, 0.05f, 0.7f), colorMultiplier = 1f, fadeDuration = 0.08f
+            };
+            return button;
         }
     }
 }

@@ -13,6 +13,9 @@ namespace SoulsGame.Visuals
         public const float BlendSeconds = 6f;
 
         public static SkyDirector Current { get; private set; }
+        // موضع يحدد المنطقة بدل اللاعب (مشهد العنوان)
+        public static Vector3? Viewpoint;
+        private Vector3 Where => Viewpoint ?? game.Player.transform.position;
         public SkyMood Now { get; private set; }
         public int RegionIndex { get; private set; } = -2;
         public float Rain { get; private set; }
@@ -50,7 +53,7 @@ namespace SoulsGame.Visuals
         // انتقال فوري (بداية اللعب، والانتقال السريع، والتصوير)
         public void Snap()
         {
-            RegionIndex = SkyMoods.IndexAt(game.Player.transform.position, -2);
+            RegionIndex = SkyMoods.IndexAt(Where, -2);
             from = to = Target(); blend = 1f; Rain = to.rain; wet = to.rain;
             Apply(0f);
             DynamicGI.UpdateEnvironment();
@@ -62,7 +65,7 @@ namespace SoulsGame.Visuals
         {
             if (game == null || game.Player == null) return;
             bool ended = game.Loop != null && game.Loop.Story != null && game.Loop.Story.IsSet(StoryFlag.AshPlaced);
-            int region = SkyMoods.IndexAt(game.Player.transform.position, RegionIndex);
+            int region = SkyMoods.IndexAt(Where, RegionIndex);
             if (region != RegionIndex || ended != dawn)
             {
                 RegionIndex = region; dawn = ended;
@@ -83,7 +86,7 @@ namespace SoulsGame.Visuals
 
             // رشقة مطر عابرة في المناطق الجافة كل بضع دقائق
             spell = dawn ? 0f : Mathf.Clamp01((Mathf.PerlinNoise(Time.time * 0.009f, 3.7f) - 0.6f) * 6f) * 0.55f;
-            bool sheltered = Indoors(game.Player.transform.position);
+            bool sheltered = Indoors(Where);
             float target = m.ashRate > 0.1f ? 0f : Mathf.Max(m.rain, spell);
             Rain = Mathf.MoveTowards(Rain, target, dt * 0.25f);
             wet = Mathf.MoveTowards(wet, Rain, dt * (Rain > wet ? 0.2f : 0.03f));

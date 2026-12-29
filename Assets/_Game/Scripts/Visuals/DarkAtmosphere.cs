@@ -32,6 +32,7 @@ namespace SoulsGame.Visuals
             StageDirector.Install(game, CharacterCatalog.Load());
             if (game != null && game.Player != null && art != null) GrassField.Install(art.grass, game.Player.transform);
             SkyDirector.Install(game, art);
+            TitleStage.Install(game);
         }
 
         private void BuildVolume()

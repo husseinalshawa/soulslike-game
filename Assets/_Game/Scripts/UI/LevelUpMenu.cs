@@ -1,3 +1,4 @@
+using SoulsGame.Combat;
 using SoulsGame.Player;
 using SoulsGame.Progression;
 using UnityEngine;
@@ -5,20 +6,17 @@ using UnityEngine.UI;
 
 namespace SoulsGame.UI
 {
-    // قائمة رفع المستوى عند الراحة: الأرواح، المستوى، ثلاث إحصائيات بأزرار +،
-    // وتكلفة المستوى التالي. تقفل إدخال القتال وهي مفتوحة.
+    // قائمة رفع المستوى عند الراحة: لكل صفة قيمتها وأثر النقطة التالية قبل
+    // شرائها. تقفل إدخال القتال وهي مفتوحة.
     public class LevelUpMenu : MonoBehaviour
     {
+        public static readonly StatId[] Stats = { StatId.Vigor, StatId.Mind, StatId.Endurance, StatId.Strength };
+
         public GameObject panel;
-        public Text header;
-        public Text vigorValue;
-        public Text enduranceValue;
-        public Text strengthValue;
-        public Text mindValue;
-        public Button vigorButton;
-        public Button enduranceButton;
-        public Button strengthButton;
-        public Button mindButton;
+        public Text levelLabel, soulsLabel, costLabel;
+        public Text[] values, effects;
+        public Button[] buttons;
+        public Button closeButton;
 
         private PlayerAvatar player;
 
@@ -27,10 +25,11 @@ namespace SoulsGame.UI
         public void Initialize(PlayerAvatar playerAvatar)
         {
             player = playerAvatar;
-            vigorButton.onClick.AddListener(() => Buy(StatId.Vigor));
-            enduranceButton.onClick.AddListener(() => Buy(StatId.Endurance));
-            strengthButton.onClick.AddListener(() => Buy(StatId.Strength));
-            mindButton.onClick.AddListener(() => Buy(StatId.Mind));
+            for (int i = 0; i < Stats.Length; i++)
+            {
+                var stat = Stats[i];
+                buttons[i].onClick.AddListener(() => Buy(stat));
+            }
         }
 
         public void Open()
@@ -39,6 +38,7 @@ namespace SoulsGame.UI
             player.InputLocked = true;
             Enemies.EnemyAvatar.AggroSuppressed = true; // لا اعتداء والقائمة مفتوحة
             Refresh();
+            HudBuilder.Select(buttons[0].interactable ? buttons[0] : closeButton);
         }
 
         public void Close()
@@ -48,31 +48,46 @@ namespace SoulsGame.UI
             Enemies.EnemyAvatar.AggroSuppressed = false;
         }
 
-        private void Buy(StatId stat)
+        public void Buy(StatId stat)
         {
-            if (player.Progression.TryLevelUp(stat, player.Wallet))
+            if (!player.Progression.TryLevelUp(stat, player.Wallet)) return;
+            player.ApplyProgression();
+            Refresh();
+            if (!buttons[0].interactable) HudBuilder.Select(closeButton);
+        }
+
+        private string Effect(StatId stat)
+        {
+            var p = player.Progression;
+            var d = player.progressionData;
+            switch (stat)
             {
-                player.ApplyProgression();
-                Refresh();
+                case StatId.Vigor: return Step("Health", p.MaxHealth, d.vigorHpPerPoint);
+                case StatId.Mind: return Step("Focus", p.MaxFocus, d.mindFocusPerPoint);
+                case StatId.Endurance: return Step("Stamina", p.MaxStamina, d.enduranceStaminaPerPoint);
+                default: return Step("Attack", player.CurrentAttackDamage(AttackType.Light), d.strengthDamagePerPoint);
             }
         }
 
+        private static string Step(string label, float now, float gain) =>
+            $"{label}  {now:0}  <color=#8FBF7A>+{gain:0}</color>";
+
         private void Refresh()
         {
-            if (player == null || header == null)
+            if (player == null || levelLabel == null)
                 return;
             var p = player.Progression;
-            header.text = $"Level {p.Level}   Souls {player.Wallet.Current}   Next: {p.NextLevelCost}";
-            vigorValue.text = $"Vigor {p.GetStat(StatId.Vigor)}  (+12 HP)";
-            enduranceValue.text = $"Endurance {p.GetStat(StatId.Endurance)}  (+6 ST)";
-            strengthValue.text = $"Strength {p.GetStat(StatId.Strength)}  (+2 DMG)";
-            mindValue.text = $"Mind {p.GetStat(StatId.Mind)}  (+5 FP)";
-
             bool affordable = player.Wallet.Current >= p.NextLevelCost;
-            vigorButton.interactable = affordable;
-            enduranceButton.interactable = affordable;
-            strengthButton.interactable = affordable;
-            mindButton.interactable = affordable;
+            levelLabel.text = $"Level {p.Level}";
+            soulsLabel.text = player.Wallet.Current.ToString();
+            costLabel.text = p.NextLevelCost.ToString();
+            costLabel.color = affordable ? UiArt.Bone : new Color(0.85f, 0.32f, 0.26f);
+            for (int i = 0; i < Stats.Length; i++)
+            {
+                values[i].text = p.GetStat(Stats[i]).ToString();
+                effects[i].text = Effect(Stats[i]);
+                buttons[i].interactable = affordable;
+            }
         }
     }
 }

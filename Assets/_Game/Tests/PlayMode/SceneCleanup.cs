@@ -18,7 +18,10 @@ namespace SoulsGame.Tests
 
         public void BeforeTest(ITest test) { }
 
-        public void AfterTest(ITest test)
+        public void AfterTest(ITest test) => Wipe();
+
+        // تُستدعى مباشرة أيضاً: اختبارات UnityTest قد تترك عالمها بعدها
+        public static void Wipe()
         {
             if (!Application.isPlaying) return;
             for (int i = 0; i < SceneManager.sceneCount; i++)

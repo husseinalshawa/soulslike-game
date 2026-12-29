@@ -15,11 +15,15 @@ namespace SoulsGame.UI
 
         public GameObject panel;
         public Image cover;
+        public CanvasGroup content;
+        public bool liveBackdrop; // العالم يُرى خلف العنوان (تفعّله طبقة المرئيات)
         public Text sensitivityLabel;
         public ThirdPersonCamera cameraRig;
 
         public TitleLogic Logic { get; } = new TitleLogic();
         public FadeLogic Fade { get; } = new FadeLogic();
+
+        private float veil = 1f;
 
         public bool IsOpen => !Logic.Started;
 
@@ -31,8 +35,10 @@ namespace SoulsGame.UI
             if (cameraRig != null)
                 cameraRig.SensitivityMultiplier = Logic.Sensitivity;
             if (sensitivityLabel != null)
-                sensitivityLabel.text = $"Camera Sensitivity  ◀ {Logic.Sensitivity:0.00} ▶";
+                sensitivityLabel.text = SensitivityText(Logic.Sensitivity);
         }
+
+        public static string SensitivityText(float value) => $"Camera Sensitivity   <   {value:0.00}   >";
 
         // يعيد true عند البدء الفعلي (المرة الأولى فقط).
         public bool BeginGame()
@@ -48,6 +54,9 @@ namespace SoulsGame.UI
             // ضبط الحساسية بالأسهم/الـ dpad وهي مفتوحة فقط
             if (IsOpen)
             {
+                veil = Mathf.MoveTowards(veil, liveBackdrop ? 0f : 1f, Time.deltaTime * 0.6f);
+                if (cover != null) cover.color = new Color(0f, 0f, 0f, veil);
+                if (content != null) content.alpha = Mathf.MoveTowards(content.alpha, 1f, Time.deltaTime * 0.8f);
                 var keyboard = Keyboard.current;
                 if (keyboard != null)
                 {
@@ -64,6 +73,7 @@ namespace SoulsGame.UI
             }
 
             // بعد البدء: تلاشي الغطاء ثم إخفاء اللوحة كلها
+            if (content != null) content.alpha = 0f;
             Fade.Tick(Time.deltaTime);
             if (cover != null)
                 cover.color = new Color(0f, 0f, 0f, Fade.Alpha);

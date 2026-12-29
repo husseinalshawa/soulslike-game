@@ -4,13 +4,16 @@ using UnityEngine.UI;
 
 namespace SoulsGame.UI
 {
-    // عداد الأرواح أسفل يمين الشاشة.
+    // عداد الأرواح: الرقم يجري نحو قيمته، والمكسب يظهر فوقه لحظة.
     public class SoulsCounter : MonoBehaviour
     {
         public Text label;
+        public Text gainLabel;
+        public Image glow;
 
         private Func<int> provider;
-        private int lastShown = -1;
+        private int target = -1;
+        private float shown, gain, gainLeft;
 
         public void Bind(Func<int> soulsProvider) => provider = soulsProvider;
 
@@ -19,11 +22,19 @@ namespace SoulsGame.UI
             if (provider == null || label == null)
                 return;
             int value = provider();
-            if (value != lastShown)
+            if (target < 0) shown = target = value;
+            if (value != target)
             {
-                lastShown = value;
-                label.text = value.ToString();
+                if (value > target) { gain += value - target; gainLeft = 1.8f; }
+                target = value;
             }
+            gainLeft -= Time.unscaledDeltaTime;
+            if (gainLeft <= 0f) gain = 0f;
+            float step = Mathf.Max(60f, Mathf.Abs(target - shown) * 5f) * Time.unscaledDeltaTime;
+            shown = Mathf.MoveTowards(shown, target, step);
+            label.text = Mathf.RoundToInt(shown).ToString();
+            if (gainLabel != null) gainLabel.text = gain > 0f ? "+" + gain.ToString("0") : "";
+            if (glow != null) { var c = glow.color; c.a = 0.18f + 0.5f * Mathf.Clamp01(gainLeft); glow.color = c; }
         }
     }
 }

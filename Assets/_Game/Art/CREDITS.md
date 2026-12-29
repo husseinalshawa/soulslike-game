@@ -1,6 +1,6 @@
 # Art sources
 
-Everything here is CC0 1.0 (public domain). Credit is not required; it is recorded so the origin of every file stays traceable. Licences on the OpenGameArt pages were checked on 2026-12-28.
+Everything here is CC0 1.0 (public domain), except the two interface fonts (see "Interface"). Credit is not required; it is recorded so the origin of every file stays traceable. Licences on the OpenGameArt pages were checked on 2026-12-28.
 
 Models were re-rigged, re-proportioned, retopologised or re-exported in Blender, so the files differ from the originals.
 
@@ -31,3 +31,9 @@ Everything in `Art/World/Tex` and `Art/World/Models` is CC0 from https://polyhav
 - Models: rock_face_01, rock_face_02, namaqualand_boulder_04, rock_moss_set_02, nettle_plant, weed_plant_02, shrub_04, dry_branches_medium_01
 
 `WorldKit.fbx` (47 pieces) was modelled for this project in Blender. `Bough.png` is rendered from Poly Haven's fir_sapling.
+
+## Interface
+
+- `Resources/Ui/Fonts/Cinzel.ttf`: Cinzel, https://github.com/NDISCOVER/Cinzel, SIL Open Font License 1.1 (`Cinzel-OFL.txt`)
+- `Resources/Ui/Fonts/EBGaramond.ttf`: EB Garamond, https://github.com/octaviopardo/EBGaramond12, SIL Open Font License 1.1 (`EBGaramond-OFL.txt`)
+- `Resources/Ui/Icons` are rendered from the weapon models above by `UiIconBaker`; frames and glyphs are drawn in code by `UiArt`.
