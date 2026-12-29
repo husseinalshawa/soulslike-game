@@ -42,7 +42,17 @@ namespace SoulsGame.Player
         public Transform StrafeTarget { get; set; }
 
         // أثناء الركوب: الحصان هو من يتحرك — المحرك متجمد تماماً
-        public bool Frozen { get; set; }
+        public bool Frozen
+        {
+            get => frozen;
+            set
+            {
+                frozen = value;
+                if (value) knockback.Clear(); // لا دفعة مؤجلة تنتظر الترجّل
+            }
+        }
+        private bool frozen;
+        public bool IsPushed => knockback.Active;
 
         // ملف تفادي الدرع: المسافة والمدة تُضربان بمضاعفي الدرع المجهز
         public float DodgeDistanceMultiplier { get; set; } = 1f;
@@ -79,7 +89,15 @@ namespace SoulsGame.Player
         public void BeginAttack(float step, Data.AttackTimeline timeline)
         {
             bool aimed = StrafeTarget != null || MoveInput.sqrMagnitude > 0.01f;
-            attackStep.Begin(aimed ? step : step * 0.5f, timeline);
+            attackStep.Begin(aimed ? step : step * 0.5f, timeline, StopGapFor(StrafeTarget));
+        }
+
+        // أمام الأجساد الكبيرة يقف قبل التماس: نصفا القطرين (بحجم الهدف) وشبر.
+        public static float StopGapFor(Transform target)
+        {
+            var body = target != null ? target.GetComponent<CharacterController>() : null;
+            return body == null ? AttackStepLogic.StopGap
+                : Mathf.Max(AttackStepLogic.StopGap, body.radius * target.localScale.x + 0.4f + 0.2f);
         }
 
         // دفعة تلقي الضربة أو صدّها
@@ -141,8 +159,11 @@ namespace SoulsGame.Player
                     toTarget.y = 0f;
                     if (attackStep.CanTurn)
                         FaceTowards(StrafeTarget != null ? toTarget : WorldMoveDirection(), dt, AttackTurnDegrees);
-                    planar = transform.forward * attackStep.Tick(dt,
-                        StrafeTarget != null ? toTarget.magnitude : float.MaxValue);
+                    float advance = attackStep.Tick(dt, StrafeTarget != null ? toTarget.magnitude : float.MaxValue);
+                    // هدف خلف الظهر (بعد تفادٍ يعبره): الخطوة لا تبعدك عنه
+                    if (StrafeTarget != null)
+                        advance *= Mathf.Clamp01(Vector3.Dot(transform.forward, toTarget.normalized));
+                    planar = transform.forward * advance;
                     break;
                 }
                 // Cast/Stagger/Death: لا حركة أفقية — الالتزام بالحركة

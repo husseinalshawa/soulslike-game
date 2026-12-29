@@ -289,7 +289,9 @@ namespace SoulsGame.Player
                     if (horse != null)
                         horse.DismountRider();
                 }
-                motor.Push(transform.position - packet.SourcePosition, KnockbackLogic.DistanceFor(packet.PoiseDamage));
+                if (!Damageable.Health.IsDead) // Died يسبق Damaged: الجثة لا تنزلق
+                    motor.Push(transform.position - packet.SourcePosition,
+                        KnockbackLogic.DistanceFor(packet.PoiseDamage));
             };
             Damageable.Died += () =>
             {

@@ -256,21 +256,20 @@ namespace SoulsGame.Feel
             if (tipKnown && Action == FigureAction.Strike)
             {
                 float sweep = Vector3.Distance(point, lastTip);
-                if (sweep > 0.08f)
+                if (sweep <= 0.08f)
+                    return; // يُجمع مع الإطار التالي: الأثر نفسه عند 240 إطاراً
+                int pieces = (int)Mathf.Min(5f, Mathf.CeilToInt(sweep / 0.28f));
+                Color steel = Color.white;
+                if (weaponSource != null) steel = weaponSource.material.color;
+                steel = new Color(steel.r * 0.35f + 0.6f, steel.g * 0.35f + 0.6f, steel.b * 0.35f + 0.62f);
+                float height = edge.magnitude * 0.34f; // الثلث الأبعد من النصل: قوس رفيع لا ستارة
+                Vector3 from = OnArc(0f, shoulder, point, edge);
+                for (int i = 1; i <= pieces; i++)
                 {
-                    int pieces = (int)Mathf.Min(5f, Mathf.CeilToInt(sweep / 0.28f));
-                    Color steel = Color.white;
-                    if (weaponSource != null) steel = weaponSource.material.color;
-                    steel = new Color(steel.r * 0.35f + 0.6f, steel.g * 0.35f + 0.6f, steel.b * 0.35f + 0.62f);
-                    float height = edge.magnitude * 0.34f; // الثلث الأبعد من النصل: قوس رفيع لا ستارة
-                    Vector3 from = OnArc(0f, shoulder, point, edge);
-                    for (int i = 1; i <= pieces; i++)
-                    {
-                        float t = i / (float)pieces;
-                        Vector3 to = OnArc(t, shoulder, point, edge);
-                        Effects.Trail(from, to, Bend(lastEdge, edge, t), height, steel);
-                        from = to;
-                    }
+                    float t = i / (float)pieces;
+                    Vector3 to = OnArc(t, shoulder, point, edge);
+                    Effects.Trail(from, to, Bend(lastEdge, edge, t), height, steel);
+                    from = to;
                 }
             }
             lastArm = shoulder;

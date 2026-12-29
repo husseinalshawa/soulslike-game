@@ -175,6 +175,17 @@ namespace SoulsGame.World
             collider.sharedMesh = mesh;
         }
 
+        // خامة شرر: لا تتأثر بالإضاءة فتبدو متوهجة.
+        public static Material Unlit(Color color)
+        {
+            var shader = Shader.Find("Universal Render Pipeline/Unlit");
+            if (shader == null)
+                return null;
+            var material = new Material(shader);
+            material.SetColor("_BaseColor", color);
+            return material;
+        }
+
         // URP Unlit شفاف، أو null حيث لا يتوفر الشيدر (الاختبارات) فيبقى اللون المصمت.
         public static Material TransparentUnlit(Color color)
         {

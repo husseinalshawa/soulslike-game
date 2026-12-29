@@ -381,6 +381,7 @@ namespace SoulsGame.Core
             Player.GearChanged += message => Loop.toast?.Show(message);
         }
 
+        public const float HeavyPoise = 30f;
         private static readonly Color SteelSparks = new Color(1f, 0.86f, 0.5f);
         private static readonly Color HurtSparks = new Color(0.62f, 0.12f, 0.1f);
 
@@ -393,14 +394,10 @@ namespace SoulsGame.Core
 
             target.Damaged += packet =>
             {
-                var weapon = Player.Brain.CurrentWeapon;
-                var state = Player.Brain.CurrentState;
-                bool heavy = state == PlayerStateId.AttackHeavy || state == PlayerStateId.Skill;
-                float poise = state == PlayerStateId.Skill ? weapon.skill.poiseDamage
-                    : heavy ? weapon.heavyPoiseDamage : weapon.lightPoiseDamage;
+                bool heavy = packet.PoiseDamage >= HeavyPoise; // وزن الضربة نفسها: السحر لا يرث وزن السلاح
                 bool killed = target.Health.IsDead;
 
-                HitStop.Request(killed ? 0.13f : Feel.HitStopLogic.ForPoise(poise));
+                HitStop.Request(killed ? 0.13f : Feel.HitStopLogic.ForPoise(packet.PoiseDamage));
                 if (heavy || killed) rig?.Shake.Shake(0.15f, 0.25f);
                 else rig?.Shake.Shake(0.045f, 0.12f);
 
@@ -408,8 +405,10 @@ namespace SoulsGame.Core
                 Vector3 away = position - Player.transform.position;
                 away.y = 0f;
                 if (figure != null) figure.Flinch(away, heavy ? flinch * 1.4f : flinch);
-                Effects.Sparks(position + Vector3.up * chestHeight - away.normalized * 0.35f,
-                    away, SteelSparks, heavy || killed ? 14 : 7, heavy ? 6f : 4.5f);
+                // من سطح الجسد باتجاه اللاعب: لا تولد داخل الحارس ولا يخفيها خلفه
+                float surface = 0.45f * target.transform.localScale.x + 0.05f;
+                Effects.Sparks(position + Vector3.up * chestHeight - away.normalized * surface,
+                    away * -1f, SteelSparks, heavy || killed ? 14 : 7, heavy ? 6f : 4.5f);
                 Feel.DamageNumber.Spawn(position + Vector3.up * numberHeight, packet.HealthDamage);
             };
             // كسر التوازن = فرصة العقاب: أوضح لحظة في القتال

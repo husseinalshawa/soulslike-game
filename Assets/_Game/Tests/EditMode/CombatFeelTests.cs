@@ -52,6 +52,43 @@ namespace SoulsGame.Tests
         }
 
         [Test]
+        public void AttackStep_KeepsClearOfBigBodies()
+        {
+            var bootstrap = Build();
+            // نصف قطر الحارس مضروب بحجمه + اللاعب: الوقوف قبل التماس لا بعده
+            float touching = bootstrap.Boss.GetComponent<CharacterController>().radius
+                * bootstrap.Boss.transform.localScale.x + 0.4f;
+            Assert.Greater(PlayerMotor.StopGapFor(bootstrap.Boss.transform), touching);
+            Assert.AreEqual(AttackStepLogic.StopGap, PlayerMotor.StopGapFor(bootstrap.Enemy.transform), 0.01f);
+            Assert.AreEqual(AttackStepLogic.StopGap, PlayerMotor.StopGapFor(null));
+        }
+
+        [Test]
+        public void KillingBlow_DoesNotSlideThePlayersCorpse_AndMountingDropsThePush()
+        {
+            var player = Build().Player;
+            var motor = player.GetComponent<PlayerMotor>();
+            Vector3 front = player.transform.position + Vector3.forward;
+            player.Damageable.ApplyDamage(new DamagePacket(5f, 0f, front));
+            Assert.IsTrue(motor.IsPushed);
+            motor.Frozen = true;
+            Assert.IsFalse(motor.IsPushed, "الدفعة لا تنتظر الترجّل");
+            motor.Frozen = false;
+            player.Damageable.ApplyDamage(new DamagePacket(99999f, 0f, front));
+            Assert.IsFalse(motor.IsPushed);
+        }
+
+        [Test]
+        public void SpellHit_FeelsLikeTheSpell_NotTheWeaponInHand()
+        {
+            var bootstrap = Build();
+            bootstrap.Player.AcquireWeapon(GearLibrary.Warhammer());
+            bootstrap.Enemy.Damageable.ApplyDamage(new DamagePacket(20f, 10f, Vector3.zero));
+            bootstrap.HitStop.Tick(0.06f);
+            Assert.IsFalse(bootstrap.HitStop.Active, "سحر خفيف بيد المطرقة ليس ضربة مطرقة");
+        }
+
+        [Test]
         public void AttackStep_CancelStopsIt()
         {
             var step = new AttackStepLogic();

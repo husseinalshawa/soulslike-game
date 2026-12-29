@@ -87,8 +87,10 @@ namespace SoulsGame.Feel
                 }
                 pool[slot].Body = go.transform;
                 pool[slot].Renderer = go.GetComponent<Renderer>();
-                var glass = trail ? World.WorldBuilder.TransparentUnlit(color) : null;
-                if (glass != null) pool[slot].Renderer.material = glass;
+                pool[slot].Renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                var unlit = trail ? World.WorldBuilder.TransparentUnlit(color) : World.WorldBuilder.Unlit(color);
+                if (unlit != null) pool[slot].Renderer.material = unlit;
+                else if (trail) pool[slot].Renderer.forceRenderingOff = true; // أثر مصمت أسوأ من لا أثر
             }
             var body = pool[slot].Body;
             body.position = position;

@@ -16,13 +16,15 @@ namespace SoulsGame.Player
         private float start;
         private float end;
         private float speed;
+        private float stopGap = StopGap;
         private bool active;
 
         // التوجيه مسموح في التحضير فقط؛ الضربة الحية التزام
         public bool CanTurn => active && elapsed < windup;
 
-        public void Begin(float distance, AttackTimeline timeline)
+        public void Begin(float distance, AttackTimeline timeline, float stopAt = StopGap)
         {
+            stopGap = stopAt;
             elapsed = 0f;
             windup = timeline.windup;
             start = timeline.windup * StartInWindup;
@@ -45,7 +47,7 @@ namespace SoulsGame.Player
                 active = false;
             if (inside <= 0f)
                 return 0f;
-            return Mathf.Min(speed * inside, Mathf.Max(0f, gap - StopGap)) / dt;
+            return Mathf.Min(speed * inside, Mathf.Max(0f, gap - stopGap)) / dt;
         }
     }
 }

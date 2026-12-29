@@ -40,6 +40,8 @@ namespace UnityEngine
             get => mat;
             set { mat = value; mat.user = this; Web.Bridge.Recolor.Add(this); }
         }
+        public bool forceRenderingOff;
+        public Rendering.ShadowCastingMode shadowCastingMode; // الظل تقرره دفعات game.js
         public bool enabled { get => on; set { if (on != value) { on = value; transform.Touch(); } } }
         internal override void Attached() { Web.Bridge.Renderers.Add(this); transform.Touch(); }
         internal override void Detached() { Web.Bridge.Renderers.Remove(this); }
@@ -111,4 +113,9 @@ namespace UnityEngine
         internal override void Attached() => All.Add(this);
         internal override void Detached() { All.Remove(this); Web.Bridge.JsLabel(owner.id, null, 0, 0, 0, 0); }
     }
+}
+
+namespace UnityEngine.Rendering
+{
+    public enum ShadowCastingMode { Off, On, TwoSided, ShadowsOnly }
 }

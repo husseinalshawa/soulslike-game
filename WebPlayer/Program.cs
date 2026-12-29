@@ -28,9 +28,8 @@ public static partial class WebGame
         player.Brain.HitBlocked += _ => Web.Bridge.JsSound("block");
         void Struck(SoulsGame.Combat.Damageable target)
         {
-            target.Damaged += _ => Web.Bridge.JsSound(target.Health.IsDead ? "kill"
-                : Weighty() || player.Brain.CurrentState is SoulsGame.Player.PlayerStateId.AttackHeavy
-                    or SoulsGame.Player.PlayerStateId.Skill ? "hitHeavy" : "hit");
+            target.Damaged += hit => Web.Bridge.JsSound(target.Health.IsDead ? "kill"
+                : hit.PoiseDamage >= GameBootstrap.HeavyPoise ? "hitHeavy" : "hit");
             target.PoiseBroken += () => Web.Bridge.JsSound("crack");
         }
         player.Brain.SkillWindowOpen += () => Web.Bridge.JsSound("heavy");

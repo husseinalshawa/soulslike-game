@@ -59,6 +59,8 @@ namespace UnityEngine
     {
         public Material material = new Material();
         public bool enabled;
+        public bool forceRenderingOff;
+        public Rendering.ShadowCastingMode shadowCastingMode;
     }
 
     public class MeshRenderer : Renderer { }
@@ -145,6 +147,11 @@ namespace UnityEngine
         public void Move(Vector3 motion) { }
         public void SimpleMove(Vector3 speed) { }
     }
+}
+
+namespace UnityEngine.Rendering
+{
+    public enum ShadowCastingMode { Off, On, TwoSided, ShadowsOnly }
 }
 
 namespace UnityEngine.InputSystem.Controls
