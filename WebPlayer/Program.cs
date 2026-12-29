@@ -1,0 +1,111 @@
+using System;
+using System.Runtime.InteropServices.JavaScript;
+using SoulsGame.Core;
+using UnityEngine;
+using UnityEngine.InputSystem;
+
+public static partial class WebGame
+{
+    private static GameBootstrap bootstrap;
+
+    public static void Main() { }
+
+    [JSExport]
+    internal static void Boot()
+    {
+        bootstrap = new GameObject("Bootstrap").AddComponent<GameBootstrap>();
+        WireSounds();
+        Web.Bridge.Sync();
+    }
+
+    private static void WireSounds()
+    {
+        var player = bootstrap.Player;
+        player.Brain.HitboxOpen += type => Web.Bridge.JsSound(type == SoulsGame.Combat.AttackType.Heavy ? "heavy" : "swing");
+        player.Brain.SkillWindowOpen += () => Web.Bridge.JsSound("heavy");
+        player.Brain.SpellReleased += _ => Web.Bridge.JsSound("cast");
+        player.Brain.GuardBroken += () => Web.Bridge.JsSound("slam");
+        player.Brain.StateChanged += state =>
+        {
+            if (state == SoulsGame.Player.PlayerStateId.Dodge) Web.Bridge.JsSound("dodge");
+            if (state == SoulsGame.Player.PlayerStateId.Death) Web.Bridge.JsSound("death");
+        };
+        player.Damageable.Damaged += _ => Web.Bridge.JsSound(player.Brain.IsBlocking ? "block" : "hurt");
+        foreach (var enemy in bootstrap.AllEnemies)
+        {
+            enemy.Damageable.Damaged += _ => Web.Bridge.JsSound("hit");
+            enemy.Brain.HitboxOpen += () => Web.Bridge.JsSound("swing");
+        }
+        bootstrap.Boss.Damageable.Damaged += _ => Web.Bridge.JsSound("hit");
+        bootstrap.Boss.Brain.HitboxOpen += _ => Web.Bridge.JsSound("heavy");
+        bootstrap.Boss.SlamLanded += () => Web.Bridge.JsSound("slam");
+        bootstrap.Boss.Defeated += () => Web.Bridge.JsSound("fell");
+        bootstrap.Echo.Damageable.Damaged += _ => Web.Bridge.JsSound("hit");
+        bootstrap.Echo.Brain.HitboxOpen += _ => Web.Bridge.JsSound("swing");
+        bootstrap.Echo.WaveLanded += () => Web.Bridge.JsSound("bell");
+        bootstrap.Echo.Defeated += () => Web.Bridge.JsSound("fell");
+        bootstrap.Loop.Story.FlagChanged += _ => Web.Bridge.JsSound("bell");
+    }
+
+    [JSExport]
+    internal static void Frame(double dt)
+    {
+        Scene.Step((float)Math.Clamp(dt, 0.0, 0.05));
+        Web.Bridge.Sync();
+    }
+
+    [JSExport] internal static void Key(string path, bool down) => Devices.Set(path, down);
+    [JSExport] internal static void ReleaseKeys() => Devices.ReleaseAll();
+    [JSExport] internal static void MouseDelta(double x, double y) => Devices.Mouse += new Vector2((float)x, (float)y);
+    [JSExport] internal static void Sticks(double lx, double ly, double rx, double ry)
+    {
+        Devices.LeftStick = new Vector2((float)lx, (float)ly);
+        Devices.RightStick = new Vector2((float)rx, (float)ry);
+    }
+    [JSExport] internal static void Click(int id) => Web.Bridge.Click(id);
+
+    // للاختبار الآلي وأدوات الفحص: نقل اللاعب وقراءة حاله
+    [JSExport]
+    internal static void Teleport(double x, double y, double z)
+    {
+        if (bootstrap.Player.IsRiding) bootstrap.Player.ForceDismount();
+        bootstrap.Player.transform.position = new Vector3((float)x, (float)y, (float)z);
+    }
+
+    private static readonly string[] placeNames = { "بوابة الحصن", "المرج", "الكهف", "الكنيسة الغارقة", "السرداب" };
+
+    // مواقع الراحة نفسها، لقائمة «انتقل مباشرة»
+    [JSExport]
+    internal static string Places()
+    {
+        var rows = new System.Collections.Generic.List<string>();
+        for (int i = 0; i < placeNames.Length; i++)
+        {
+            var p = bootstrap.Loop.Graces.PositionOf(i);
+            rows.Add(FormattableString.Invariant($"{{\"name\":\"{placeNames[i]}\",\"x\":{p.x},\"y\":{p.y},\"z\":{p.z}}}"));
+        }
+        return "[" + string.Join(",", rows) + "]";
+    }
+
+    [JSExport]
+    internal static string State()
+    {
+        var p = bootstrap.Player;
+        var t = p.transform.position;
+        string locked = p.lockOn.CurrentTarget is UnityEngine.Component c ? c.gameObject.name : "";
+        return FormattableString.Invariant(
+            $"{{\"x\":{t.x:0.00},\"y\":{t.y:0.00},\"z\":{t.z:0.00},\"state\":\"{p.Brain.CurrentState}\",\"hp\":{p.Damageable.Health.Current:0},\"hpMax\":{p.Damageable.Health.Max:0},\"stamina\":{p.Stamina.Current:0},\"souls\":{p.Wallet.Current},\"locked\":\"{locked}\",\"riding\":{(p.IsRiding ? "true" : "false")},\"boss\":\"{bootstrap.Boss.Brain.CurrentState}\",\"bossHp\":{bootstrap.Boss.Damageable.Health.Current:0},\"echo\":\"{bootstrap.Echo.Brain.CurrentState}\",\"echoHp\":{bootstrap.Echo.Damageable.Health.Current:0},\"grounded\":{(p.GetComponent<CharacterController>().isGrounded ? "true" : "false")}}}");
+    }
+
+    [JSExport]
+    internal static void Cheat(string what)
+    {
+        switch (what)
+        {
+            case "ash": bootstrap.Loop.Story.Set(SoulsGame.Story.StoryFlag.AshPlaced); break;
+            case "die": bootstrap.Player.Damageable.Health.TakeDamage(99999f); break;
+            case "heal": bootstrap.Player.Damageable.ResetToFull(); break;
+            case "boss": bootstrap.Boss.Damageable.Health.TakeDamage(99999f); break;
+        }
+    }
+}

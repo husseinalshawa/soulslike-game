@@ -259,10 +259,12 @@ namespace SoulsGame.Core
 
         private void Update()
         {
-            if (player == null || player.Damageable.Health.IsDead)
+            if (player == null)
                 return;
 
-            ProcessDeathSequence();
+            ProcessDeathSequence(); // قبل حارس الموت: هي التي تُظهر YOU DIED ثم الإحياء
+            if (player.Damageable.Health.IsDead)
+                return;
 
             int recovered = Ledger.TryRecover(player.transform.position, RecoverRadius);
             if (recovered > 0)

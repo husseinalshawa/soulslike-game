@@ -66,7 +66,7 @@ namespace SoulsGame.UI
             rect.anchorMin = new Vector2(0.5f, 0f);
             rect.anchorMax = new Vector2(0.5f, 0f);
             rect.pivot = new Vector2(0.5f, 0f);
-            rect.anchoredPosition = new Vector2(0f, 120f);
+            rect.anchoredPosition = new Vector2(0f, 168f);
             rect.sizeDelta = new Vector2(600f, 40f);
             textGo.SetActive(false);
 
@@ -252,7 +252,8 @@ namespace SoulsGame.UI
             rect.anchorMin = new Vector2(0.5f, 0f);
             rect.anchorMax = new Vector2(0.5f, 0f);
             rect.pivot = new Vector2(0.5f, 0f);
-            rect.anchoredPosition = new Vector2(0f, 60f);
+            // فوق أشرطة اللاعب وسطر العتاد: على عرض أقل من 1360 كانا يتراكبان
+            rect.anchoredPosition = new Vector2(0f, 116f);
             rect.sizeDelta = new Vector2(700f, 18f);
 
             var fill = CreateImage(background.transform, "Fill", new Color(0.65f, 0.55f, 0.2f));

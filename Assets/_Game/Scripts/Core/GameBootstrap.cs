@@ -275,7 +275,7 @@ namespace SoulsGame.Core
 
             go.SetActive(false); // اربط ثم فعّل
 
-            Destroy(go.GetComponent<CapsuleCollider>());
+            RemoveBodyCollider(go);
             var controller = go.AddComponent<CharacterController>();
             controller.height = 2f;
             controller.radius = 0.4f;
@@ -313,6 +313,10 @@ namespace SoulsGame.Core
             echo.playerDamageable = Player.Damageable;
 
             go.SetActive(true);
+            var figure = Feel.FigureVisual.Attach(go, bladeGo, Feel.FigureStyle.Echo);
+            echo.Brain.StateChanged += state => figure.Play(Feel.FigurePose.From(state));
+            echo.Brain.HitboxOpen += _ => figure.Play(Feel.FigureAction.Strike);
+            echo.Brain.HitboxClose += () => figure.Play(Feel.FigurePose.From(echo.Brain.CurrentState));
             return echo;
         }
 
@@ -447,6 +451,7 @@ namespace SoulsGame.Core
             // جسد صلب يقف في مكانه — لا Damageable ولا Hurtbox: لا يُقتل ولا يُستهدف
             var npc = go.AddComponent<Story.NpcAvatar>();
             npc.Questline = questline;
+            Feel.FigureVisual.Attach(go, null, Feel.FigureStyle.Villager);
             return npc;
         }
 
@@ -518,8 +523,9 @@ namespace SoulsGame.Core
                 BuildEnemy(WorldBuilder.OnGround(128f, 72f, 1.4f),
                     WorldBuilder.OnGround(126f, 70f, 1.4f), WorldBuilder.OnGround(130f, 74f, 1.4f),
                     chanterStats, chanterWeapon, tint),
-                BuildEnemy(WorldBuilder.OnGround(120f, 94f, 1.4f),
-                    WorldBuilder.OnGround(118f, 93f, 1.4f), WorldBuilder.OnGround(122f, 95f, 1.4f),
+                // غرب المذبح: ختم السرداب يشغل وسط الصدر (z 93.5-94.5)
+                BuildEnemy(WorldBuilder.OnGround(114f, 92f, 1.4f),
+                    WorldBuilder.OnGround(113f, 90f, 1.4f), WorldBuilder.OnGround(115f, 94f, 1.4f),
                     chanterStats, chanterWeapon, tint)
             };
         }
@@ -578,13 +584,14 @@ namespace SoulsGame.Core
             body.transform.SetParent(go.transform, false);
             body.transform.localScale = new Vector3(0.9f, 0.9f, 1.8f);
             Tint(body, new Color(0.45f, 0.32f, 0.22f));
-            Destroy(body.GetComponent<CapsuleCollider>());
+            RemoveBodyCollider(body);
 
             var controller = go.AddComponent<CharacterController>();
             controller.height = 1.8f;
             controller.radius = 0.5f;
             controller.center = Vector3.zero;
 
+            Feel.SteedVisual.Attach(go, new Color(0.45f, 0.32f, 0.22f));
             Horse = go.AddComponent<HorseAvatar>();
             Horse.cameraTransform = Camera.main != null ? Camera.main.transform
                 : Player.cameraRig != null ? Player.cameraRig.transform : null;
@@ -744,7 +751,7 @@ namespace SoulsGame.Core
 
             go.SetActive(false); // نمط «اربط ثم فعّل»
 
-            Destroy(go.GetComponent<CapsuleCollider>());
+            RemoveBodyCollider(go);
             var controller = go.AddComponent<CharacterController>();
             controller.height = 2f;
             controller.radius = 0.45f;
@@ -782,6 +789,10 @@ namespace SoulsGame.Core
             boss.playerDamageable = Player.Damageable;
 
             go.SetActive(true);
+            var figure = Feel.FigureVisual.Attach(go, weaponGo, Feel.FigureStyle.Warden);
+            boss.Brain.StateChanged += state => figure.Play(Feel.FigurePose.From(state));
+            boss.Brain.HitboxOpen += _ => figure.Play(Feel.FigureAction.Strike);
+            boss.Brain.HitboxClose += () => figure.Play(Feel.FigurePose.From(boss.Brain.CurrentState));
             return boss;
         }
 
@@ -789,7 +800,8 @@ namespace SoulsGame.Core
         {
             var go = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
             go.name = $"Grace_{siteId}";
-            go.transform.position = position + Vector3.up * 0.45f;
+            // بجانب نقطة الراحة لا فوقها: الإحياء يقع على النقطة نفسها
+            go.transform.position = position + new Vector3(1.2f, 0.45f, 0f);
             go.transform.localScale = new Vector3(0.6f, 0.45f, 0.6f);
             var collider = go.GetComponent<Collider>();
             if (collider != null) collider.enabled = false;
@@ -817,7 +829,7 @@ namespace SoulsGame.Core
 
             // جسم العدو: CharacterController بدل الـ collider الصلب حتى لا يخترق
             // الجدران والصناديق واللاعب أثناء المطاردة
-            Destroy(go.GetComponent<CapsuleCollider>());
+            RemoveBodyCollider(go);
             var controller = go.AddComponent<CharacterController>();
             controller.height = 2f;
             controller.radius = 0.4f;
@@ -858,6 +870,9 @@ namespace SoulsGame.Core
             enemy.baseTint = tint;
 
             go.SetActive(true);
+            var figure = Feel.FigureVisual.Attach(go, weaponGo,
+                statsOverride != null ? Feel.FigureStyle.Chanter : Feel.FigureStyle.Soldier);
+            enemy.Brain.StateChanged += state => figure.Play(Feel.FigurePose.From(state));
             enemy.Damageable.Died += () => Player.Wallet.Add(stats.soulsReward);
             return enemy;
         }
@@ -920,7 +935,7 @@ namespace SoulsGame.Core
             go.SetActive(false);
 
             // الكبسولة البدائية تأتي بـ CapsuleCollider صلب — نستبدله بـ CharacterController
-            Destroy(go.GetComponent<CapsuleCollider>());
+            RemoveBodyCollider(go);
             var controller = go.AddComponent<CharacterController>();
             controller.height = 2f;
             controller.radius = 0.4f;
@@ -970,7 +985,22 @@ namespace SoulsGame.Core
             avatar.spellBuff = buffSpellData;
 
             go.SetActive(true); // الآن تجري Awake وكل الحقول مضبوطة
+            var figure = Feel.FigureVisual.Attach(go, weaponGo, Feel.FigureStyle.Wanderer);
+            avatar.Brain.StateChanged += state => figure.Play(Feel.FigurePose.From(state));
+            avatar.Brain.HitboxOpen += _ => figure.Play(Feel.FigureAction.Strike);
+            avatar.Brain.HitboxClose += () => figure.Play(Feel.FigureAction.Recover);
+            avatar.Brain.SkillWindowOpen += () => figure.Play(Feel.FigureAction.Strike);
+            avatar.Brain.SkillWindowClose += () => figure.Play(Feel.FigureAction.Recover);
             return avatar;
+        }
+
+        // Destroy مؤجل لآخر الإطار: بلا تعطيل فوري تصطدم الشخصية بكبسولتها في إطارها الأول
+        private static void RemoveBodyCollider(GameObject go)
+        {
+            var body = go.GetComponent<CapsuleCollider>();
+            if (body == null) return;
+            body.enabled = false;
+            Destroy(body);
         }
 
         public static void Tint(GameObject go, Color color)
