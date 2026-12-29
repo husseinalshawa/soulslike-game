@@ -143,7 +143,7 @@ namespace SoulsGame.Tests
             Assert.IsTrue(player.IsRiding);
 
             player.transform.position = new Vector3(
-                WorldHeightmap.MarshCenter.x, WorldHeightmap.MarshFloorY,
+                WorldHeightmap.MarshCenter.x, WorldHeightmap.MarshFloorY + 2.1f, // مركز الراكب فوق السرج
                 WorldHeightmap.MarshCenter.z);
             player.EnforceMarshRules();
 

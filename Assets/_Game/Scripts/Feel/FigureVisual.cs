@@ -37,6 +37,8 @@ namespace SoulsGame.Feel
         private float speed;
         private float dodgeTime;
 
+        public System.Func<bool> IsRiding { get; set; } // يجلس بدل أن يمشي على ظهر الحصان
+
         public FigureAction Action { get; private set; }
         public FigurePose Current => current;
         public int PartCount => parts.Count;
@@ -222,7 +224,8 @@ namespace SoulsGame.Feel
             float swing = FigurePose.LegSwing(walked, speed);
             // التفادي: خفضة سريعة للأمام ثم نهوض، لا دوران كامل يربك العين
             float duck = Action == FigureAction.Dodge ? Mathf.Sin(Mathf.Clamp01(dodgeTime / 0.6f) * Mathf.PI) : 0f;
-            tilt.localPosition = new Vector3(0f, -0.35f * duck + Mathf.Abs(swing) * 0.0012f, 0f);
+            bool riding = IsRiding != null && IsRiding();
+            tilt.localPosition = new Vector3(0f, riding ? -0.1f : -0.35f * duck + Mathf.Abs(swing) * 0.0012f, 0f);
             tilt.localRotation = Quaternion.Euler(current.Lean + 25f * duck, 0f, 0f);
             arm.localRotation = Quaternion.Euler(current.ArmPitch, current.ArmYaw, 0f);
             if (blade != null)
@@ -232,8 +235,10 @@ namespace SoulsGame.Feel
             }
             if (leftLeg != null)
             {
-                leftLeg.localRotation = Quaternion.Euler(swing - 40f * duck, 0f, 0f);
-                rightLeg.localRotation = Quaternion.Euler(-swing - 60f * duck, 0f, 0f);
+                leftLeg.localRotation = riding ? Quaternion.Euler(-35f, 0f, -38f)
+                    : Quaternion.Euler(swing - 40f * duck, 0f, 0f);
+                rightLeg.localRotation = riding ? Quaternion.Euler(-35f, 0f, 38f)
+                    : Quaternion.Euler(-swing - 60f * duck, 0f, 0f);
             }
         }
 

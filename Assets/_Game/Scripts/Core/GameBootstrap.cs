@@ -391,7 +391,10 @@ namespace SoulsGame.Core
             };
 
             // الماء الضحل يبطئ اللاعب، والحصان ممنوع في المستنقع
-            Player.marsh = new MarshZone(WorldHeightmap.MarshCenter, WorldHeightmap.MarshRadius);
+            // الحد عند مركز لاعب واقف على القاع ناقص هامش: أول نزلة في درج السرداب جافة
+            Vector3 marshCenter = WorldHeightmap.MarshCenter;
+            marshCenter.y = WorldHeightmap.MarshFloorY + 0.8f;
+            Player.marsh = new MarshZone(marshCenter, WorldHeightmap.MarshRadius);
             Player.mountForbiddenZones.Add(new ForbiddenZone
             {
                 Center = WorldHeightmap.MarshCenter,
@@ -582,7 +585,8 @@ namespace SoulsGame.Core
             var body = GameObject.CreatePrimitive(PrimitiveType.Capsule);
             body.name = "Body";
             body.transform.SetParent(go.transform, false);
-            body.transform.localScale = new Vector3(0.9f, 0.9f, 1.8f);
+            body.transform.localPosition = new Vector3(0f, 0.25f, 0f); // مرفوع عن القوائم
+            body.transform.localScale = new Vector3(0.75f, 0.5f, 1.8f);
             Tint(body, new Color(0.45f, 0.32f, 0.22f));
             RemoveBodyCollider(body);
 
@@ -774,7 +778,7 @@ namespace SoulsGame.Core
             weaponGo.transform.SetParent(go.transform, false);
             weaponGo.transform.localPosition = new Vector3(0f, 0.2f, 1.1f);
             weaponGo.transform.localScale = new Vector3(0.35f, 0.35f, 1.4f);
-            Tint(weaponGo, new Color(0.3f, 0.22f, 0.2f));
+            Tint(weaponGo, new Color(0.72f, 0.57f, 0.37f)); // السلاح هو الإعلان: أفتح ما في العدو
             var weaponCollider = weaponGo.GetComponent<Collider>();
             weaponCollider.isTrigger = true;
             var weaponBody = weaponGo.AddComponent<Rigidbody>();
@@ -852,7 +856,7 @@ namespace SoulsGame.Core
             weaponGo.transform.SetParent(go.transform, false);
             weaponGo.transform.localPosition = new Vector3(0f, 0.2f, 1.0f);
             weaponGo.transform.localScale = new Vector3(0.25f, 0.25f, 1.6f);
-            Tint(weaponGo, new Color(0.4f, 0.25f, 0.25f));
+            Tint(weaponGo, new Color(0.78f, 0.75f, 0.7f));
             var weaponCollider = weaponGo.GetComponent<Collider>();
             weaponCollider.isTrigger = true;
             var weaponBody = weaponGo.AddComponent<Rigidbody>();
@@ -986,6 +990,7 @@ namespace SoulsGame.Core
 
             go.SetActive(true); // الآن تجري Awake وكل الحقول مضبوطة
             var figure = Feel.FigureVisual.Attach(go, weaponGo, Feel.FigureStyle.Wanderer);
+            figure.IsRiding = () => avatar.IsRiding;
             avatar.Brain.StateChanged += state => figure.Play(Feel.FigurePose.From(state));
             avatar.Brain.HitboxOpen += _ => figure.Play(Feel.FigureAction.Strike);
             avatar.Brain.HitboxClose += () => figure.Play(Feel.FigureAction.Recover);

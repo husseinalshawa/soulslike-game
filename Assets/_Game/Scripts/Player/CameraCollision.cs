@@ -8,6 +8,7 @@ namespace SoulsGame.Player
     {
         public const float ProbeRadius = 0.25f;
         private const float ReturnSpeed = 6f;
+        public const float Skin = 0.03f; // فسحة كي لا يبدأ الفحص الثاني ملامساً للسقف
 
         // كم متراً تقطع كرة الفحص من origin قبل أول عائق (distance إن كان الطريق حراً).
         public delegate float Probe(Vector3 origin, Vector3 direction, float distance);
@@ -40,12 +41,16 @@ namespace SoulsGame.Player
             return new View(aim, aim + offset * fraction);
         }
 
-        private static Vector3 Reach(Vector3 origin, Vector3 offset, Probe probe) =>
-            origin + offset.normalized * probe(origin, offset.normalized, offset.magnitude);
+        private static Vector3 Reach(Vector3 origin, Vector3 offset, Probe probe)
+        {
+            float length = offset.magnitude, free = probe(origin, offset.normalized, length);
+            return origin + offset.normalized * (free < length ? Mathf.Max(0f, free - Skin) : length);
+        }
 
-        // المشاهد الصلبة فقط: لا مشغلات ولا شخصيات (اللاعب، العدو، الحصان).
+        // المشاهد الصلبة فقط: لا مشغلات ولا شخصيات (اللاعب، العدو، الحصان، أهل القصة).
         public static bool Blocks(Collider collider) =>
-            !collider.isTrigger && collider.GetComponentInParent<CharacterController>() == null;
+            !collider.isTrigger && collider.GetComponentInParent<CharacterController>() == null
+            && collider.GetComponentInParent<Story.NpcAvatar>() == null;
 
         private static readonly RaycastHit[] Hits = new RaycastHit[32];
 

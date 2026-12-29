@@ -50,7 +50,7 @@ namespace SoulsGame.Tests
         {
             var view = new CameraCollision().Resolve(Pivot, Aim, Desired, 0.016f,
                 (o, d, distance) => d.y > 0.9f ? 0.4f : distance);
-            Assert.AreEqual(1.9f, view.Aim.y, 0.001f);
+            Assert.AreEqual(1.9f - CameraCollision.Skin, view.Aim.y, 0.001f, "لا تلامس السقف: الفحص التالي يبدأ حراً");
         }
 
         [Test]
@@ -64,6 +64,10 @@ namespace SoulsGame.Tests
             Assert.IsTrue(CameraCollision.Blocks(wall));
             Assert.IsFalse(CameraCollision.Blocks(trigger), "المشغلات شفافة");
             Assert.IsFalse(CameraCollision.Blocks(enemy), "الشخصيات لا تدفع الكاميرا");
+
+            var npc = new GameObject("Npc");
+            npc.AddComponent<SoulsGame.Story.NpcAvatar>();
+            Assert.IsFalse(CameraCollision.Blocks(npc.AddComponent<CapsuleCollider>()), "ولا أهل القصة");
         }
 
         [Test]

@@ -28,6 +28,9 @@ namespace SoulsGame.Tests
             RunUpdate(loop);
 
             Assert.IsTrue(loop.deathScreen.panel.activeSelf, "شاشة الموت لم تظهر: سواد دائم");
+            var panel = loop.deathScreen.panel.transform;
+            Assert.AreEqual(panel.parent.childCount - 1, panel.GetSiblingIndex(),
+                "YOU DIED تُرسم تحت غطاء التعتيم");
             loop.deathScreen.OnRespawnRequested();
             Assert.IsFalse(bootstrap.Player.Damageable.Health.IsDead);
         }

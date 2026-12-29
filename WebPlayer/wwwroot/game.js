@@ -18,7 +18,8 @@ const sun = new THREE.DirectionalLight(0xffffff, 3);
 sun.castShadow = true;
 sun.shadow.mapSize.setScalar(touchDevice ? 1024 : 2048);
 Object.assign(sun.shadow.camera, { left: -34, right: 34, top: 34, bottom: -34, near: 1, far: 220 });
-sun.shadow.normalBias = 0.06;
+sun.shadow.normalBias = 0.12;
+sun.shadow.bias = -0.0006;
 const fill = new THREE.HemisphereLight(0xffffff, 0x8a775c, 1);
 scene.add(sun, sun.target, fill);
 
@@ -28,7 +29,7 @@ const sky = new THREE.Mesh(new THREE.SphereGeometry(600, 24, 16), new THREE.Shad
   vertexShader: 'varying vec3 d; void main(){ d = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.); }',
   fragmentShader: `varying vec3 d; uniform vec3 low, high, sunColor, sunDir;
     void main(){ vec3 n = normalize(d); float s = max(dot(n, sunDir), 0.);
-      vec3 c = mix(low, high, smoothstep(0., .55, n.y));
+      vec3 c = mix(low, high, smoothstep(.02, .3, n.y));
       c += sunColor * (pow(s, 6.) * .18 + pow(s, 900.) * 2.);
       gl_FragColor = vec4(c, 1.); #include <colorspace_fragment>
     }`.replace(' #include', '\n#include')
@@ -38,16 +39,30 @@ sky.renderOrder = -1;
 scene.add(sky);
 
 // آلاف الأشكال البسيطة: دفعة رسم واحدة لكل شكل
-const solid = () => new THREE.MeshStandardMaterial({ roughness: 0.92, flatShading: false });
+const noiseCode = `
+float hash2(vec2 p){ return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5453); }
+float noise2(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f);
+  return mix(mix(hash2(i), hash2(i+vec2(1,0)), f.x), mix(hash2(i+vec2(0,1)), hash2(i+vec2(1,1)), f.x), f.y); }`;
+const solid = rim => {
+  const material = new THREE.MeshStandardMaterial({ roughness: 0.92, flatShading: false });
+  if (rim) { // حافة ضوئية تفصل المقاتل عن خلفيته
+    material.onBeforeCompile = shader => {
+      shader.fragmentShader = shader.fragmentShader.replace('#include <opaque_fragment>',
+        'outgoingLight += pow(1. - saturate(dot(normal, normalize(vViewPosition))), 3.) * .3 * vec3(1., .88, .68);\n#include <opaque_fragment>');
+    };
+  }
+  return material;
+};
 class Batch {
-  constructor(geometry) {
+  constructor(geometry, rim) {
     this.geometry = geometry;
+    this.rim = rim;
     this.free = [];
     this.count = 0;
     this.grow(256);
   }
   grow(size) {
-    const next = new THREE.InstancedMesh(this.geometry, solid(), size);
+    const next = new THREE.InstancedMesh(this.geometry, solid(this.rim), size);
     next.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(size * 3).fill(1), 3);
     next.castShadow = next.receiveShadow = true;
     next.frustumCulled = false;
@@ -77,7 +92,7 @@ const shapes = {
   Capsule: new THREE.CapsuleGeometry(0.5, 1, 5, 14),
   Cylinder: new THREE.CylinderGeometry(0.5, 0.5, 2, 10),
 };
-const batches = Object.fromEntries(Object.entries(shapes).map(([k, g]) => [k, new Batch(g)]));
+const batches = Object.fromEntries(Object.entries(shapes).map(([k, g]) => [k, new Batch(g, k === 'Capsule' || k === 'Sphere')]));
 const things = new Map(); // id → { kind, slot } أو { mesh }
 const matrix = new THREE.Matrix4(), at = new THREE.Vector3();
 const tone = new THREE.Color(), hidden = new THREE.Matrix4().makeScale(0, 0, 0);
@@ -93,9 +108,109 @@ function detach(id, thing) { // شفاف: يخرج من الدفعة إلى شك
   scene.add(thing.mesh);
 }
 
+// الأرض: تبقع لوني يكسر المساحة الواحدة ويعطي إحساساً بالسرعة
+function groundMaterial() {
+  const material = new THREE.MeshStandardMaterial({ roughness: 1, vertexColors: true });
+  material.onBeforeCompile = shader => {
+    shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 groundAt;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\ngroundAt = (modelMatrix * vec4(position, 1.)).xz;');
+    shader.fragmentShader = shader.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec2 groundAt;${noiseCode}`)
+      .replace('#include <color_fragment>', `#include <color_fragment>
+        float patches = noise2(groundAt * .09) * .65 + noise2(groundAt * .31) * .35;
+        diffuseColor.rgb *= mix(vec3(.66, .7, .66), vec3(1.26, 1.14, .92), smoothstep(.2, .8, patches));
+        diffuseColor.rgb *= .9 + .2 * noise2(groundAt * 2.5);`);
+  };
+  return material;
+}
+
+// العشب اليابس: خصل على سطح التضاريس نفسه، كل قطعة أرض تحمل عشبها فتُستبعد خارج النظر
+const tuft = (() => {
+  const v = [];
+  for (let i = 0; i < 5; i++) {
+    const a = i * 2.51, x = Math.cos(a), z = Math.sin(a), r = 0.09, h = 0.28 + 0.07 * (i % 3);
+    v.push(x * r - z * 0.025, 0, z * r + x * 0.025, x * r + z * 0.025, 0, z * r - x * 0.025, x * r * 3, h, z * r * 3);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3));
+  g.setAttribute('normal', new THREE.Float32BufferAttribute(v.map((_, i) => i % 3 === 1 ? 1 : 0), 3));
+  return g;
+})();
+const grassMaterial = new THREE.MeshStandardMaterial({ roughness: 1, side: THREE.DoubleSide });
+let seed = 7;
+const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+const marsh = { x: 120, z: 80, r: 34 }, fort = 21;
+function sowGrass(mesh, v, order) {
+  const spots = [], a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(), side = new THREE.Vector3(), up = new THREE.Vector3();
+  const density = touchDevice ? 0.05 : 0.11; // خصلة لكل متر مربع
+  const m = new THREE.Matrix4(), q = new THREE.Quaternion(), size = new THREE.Vector3(), y = new THREE.Vector3(0, 1, 0);
+  for (let i = 0; i < order.length; i += 3) {
+    a.fromArray(v, order[i] * 3); b.fromArray(v, order[i + 1] * 3); c.fromArray(v, order[i + 2] * 3);
+    up.crossVectors(b.sub(a), c.sub(a));
+    const area = up.length() / 2;
+    if (up.y / (area * 2) < 0.8) continue; // لا عشب على المنحدرات
+    for (let n = area * density; n > 0; n--) {
+      if (n < 1 && random() > n) break;
+      let s = random(), t = random();
+      if (s + t > 1) { s = 1 - s; t = 1 - t; }
+      const p = a.clone().addScaledVector(b, s).addScaledVector(c, t);
+      const wx = p.x + mesh.matrix.elements[12], wz = -(p.z + mesh.matrix.elements[14]);
+      if (Math.hypot(wx - marsh.x, wz - marsh.z) < marsh.r || (Math.abs(wx) < fort && wz > -fort && wz < 42) || (Math.hypot(wx + 140, wz - 20) < 26)) continue;
+      spots.push(m.compose(p, q.setFromAxisAngle(y, random() * 6.28), size.setScalar(0.8 + random() * 1.1)).clone());
+    }
+  }
+  if (!spots.length) return;
+  const grass = new THREE.InstancedMesh(tuft, grassMaterial, spots.length);
+  spots.forEach((spot, i) => { grass.setMatrixAt(i, spot); grass.setColorAt(i, tone.setHSL(0.115 + random() * 0.03, 0.34, 0.3 + random() * 0.16)); });
+  grass.receiveShadow = true;
+  grass.computeBoundingSphere();
+  mesh.add(grass);
+}
+
+// بوابات الضباب: سديم يتحرك بدل لوح مصمت
+const clock = { value: 0 };
+const mist = () => new THREE.ShaderMaterial({
+  transparent: true, depthWrite: false, side: THREE.DoubleSide,
+  uniforms: { time: clock, hue: { value: new THREE.Color() } },
+  vertexShader: 'varying vec3 p; void main(){ p = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
+  fragmentShader: `varying vec3 p; uniform float time; uniform vec3 hue;${noiseCode}
+    void main(){ vec2 q = p.xy * vec2(5., 3.);
+      float n = noise2(q + vec2(time * .12, -time * .35)) * .6 + noise2(q * 2.3 + vec2(-time * .2, -time * .5)) * .4;
+      float edge = (1. - smoothstep(.4, .5, abs(p.x))) * (1. - smoothstep(.38, .5, p.y));
+      gl_FragColor = vec4(hue * (.75 + n), (.4 + n * .5) * edge);
+      #include <colorspace_fragment>
+    }`,
+});
+
+// مواقع الراحة: لهب وعمود نور يُرى من بعيد حين تُكتشف
+const flame = new THREE.LatheGeometry([[0, -0.9], [0.12, -0.75], [0.17, -0.5], [0.13, -0.1], [0.05, 0.35], [0, 0.7]].map(p => new THREE.Vector2(...p)), 12); // لهب مدبب
+const shaft = new THREE.CylinderGeometry(0.05, 0.22, 18, 12, 6, true).translate(0, 9, 0);
+{ // يتلاشى صعوداً
+  const y = shaft.attributes.position, fade = new Float32Array(y.count * 3);
+  for (let i = 0; i < y.count; i++) fade.fill(1 - y.getY(i) / 18, i * 3, i * 3 + 3);
+  shaft.setAttribute('color', new THREE.BufferAttribute(fade, 3));
+}
+const graces = new Map(), bells = [];
+const glows = [0, 1, 2].map(() => { const l = new THREE.PointLight(0xffb060, 0, 18, 1.6); scene.add(l); return l; });
+
 const host = {
-  create(id, kind) {
+  create(id, kind, name) {
     const thing = { kind };
+    if (/^(Crypt|Wall_|BossWall_)/.test(name)) thing.lift = 1.8; // حجر يُقرأ أمامه المقاتل
+    if (/Fog(Visual|Barrier)$/.test(name) || /^Grace_\d/.test(name)) {
+      const fog = !name.startsWith('Grace');
+      thing.mesh = new THREE.Mesh(fog ? shapes.Cube : flame, fog ? mist() : new THREE.MeshBasicMaterial());
+      thing.mesh.matrixAutoUpdate = false;
+      if (!fog) {
+        const beam = new THREE.Mesh(shaft, new THREE.MeshBasicMaterial({ color: 0xffd27a, vertexColors: true, transparent: true, opacity: 0.16, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false }));
+        scene.add(beam);
+        graces.set(id, thing.beam = beam);
+      }
+      thing.effect = true;
+      scene.add(thing.mesh);
+      things.set(id, thing);
+      return;
+    }
+    if (name.startsWith('FallenBell_')) bells.push(thing);
     if (batches[kind]) { thing.slot = batches[kind].take(); batches[kind].set(thing.slot, hidden); }
     things.set(id, thing);
   },
@@ -110,10 +225,11 @@ const host = {
     if (c.length) geometry.setAttribute('color', new THREE.BufferAttribute(c, 3));
     geometry.setIndex(new THREE.BufferAttribute(order, 1));
     geometry.computeVertexNormals();
-    const mesh = new THREE.Mesh(geometry, new THREE.MeshStandardMaterial({ roughness: 1, vertexColors: c.length > 0 }));
+    const mesh = new THREE.Mesh(geometry, c.length ? groundMaterial() : new THREE.MeshStandardMaterial({ roughness: 1 }));
     mesh.receiveShadow = true;
     mesh.matrixAutoUpdate = false;
     things.get(id).mesh = mesh;
+    if (c.length) things.get(id).sow = () => sowGrass(mesh, v, order);
     scene.add(mesh);
   },
   move(rows) {
@@ -125,13 +241,24 @@ const host = {
         rows[i + 2], rows[i + 5], -rows[i + 8], rows[i + 11],
         -rows[i + 3], -rows[i + 6], rows[i + 9], -rows[i + 12],
         0, 0, 0, 1);
-      if (thing.mesh) thing.mesh.visible = rows[i + 5] !== 0 || rows[i + 1] !== 0;
+      thing.at = [rows[i + 10], rows[i + 11], -rows[i + 12]];
+      if (thing.beam) { m.makeTranslation(...thing.at); thing.beam.position.set(...thing.at); thing.beam.updateMatrixWorld(); }
+      if (thing.sow) { thing.sow(); thing.sow = null; }
+      if (thing.mesh) thing.mesh.visible = thing.beam ? true : rows[i + 5] !== 0 || rows[i + 1] !== 0;
       else batches[thing.kind].set(thing.slot, m);
     }
   },
   tint(id, r, g, b, a, transparent) {
     const thing = things.get(id);
     if (!thing) return;
+    if (thing.effect) {
+      if (thing.beam) {
+        thing.beam.visible = r > 0.6; // المطفأة رمادية داكنة
+        thing.mesh.material.color.copy(paint(r, g, b)).multiplyScalar(thing.beam.visible ? 1.6 : 1);
+      } else thing.mesh.material.uniforms.hue.value.copy(paint(r, g, b));
+      return;
+    }
+    if (thing.lift) { r = Math.min(1, r * thing.lift); g = Math.min(1, g * thing.lift); b = Math.min(1, b * thing.lift); }
     if (transparent && !thing.mesh) detach(id, thing);
     if (!thing.mesh) return batches[thing.kind].paint(thing.slot, paint(r, g, b));
     const material = thing.mesh.material;
@@ -166,6 +293,17 @@ const host = {
     scene.fog.density = e[16];
     fill.color.copy(paint(Math.min(1, e[17] * 1.7), Math.min(1, e[18] * 1.75), Math.min(1, e[19] * 1.95)));
     fill.intensity = 2.6;
+    // أقرب ثلاثة مصادر دافئة حول الكاميرا: أجراس السرداب ومواقع الراحة المضاءة
+    const near = [...bells, ...[...graces.values()].filter(g => g.visible).map(g => ({ at: g.position.toArray() }))]
+      .filter(t => t.at).map(t => [t.at, Math.hypot(t.at[0] - e[0], t.at[1] - e[1], t.at[2] + e[2])]).sort((a, b) => a[1] - b[1]);
+    // العمود معلم للبعيد: يخفت حين تقف عنده
+    for (const beam of graces.values())
+      beam.material.opacity = Math.max(0, Math.min(0.2, (Math.hypot(beam.position.x - e[0], beam.position.z + e[2]) - 7) * 0.012));
+    glows.forEach((light, i) => {
+      if (!near[i] || near[i][1] > 45) { light.intensity = 0; return; }
+      light.position.set(near[i][0][0], near[i][0][1] + 2.5, near[i][0][2]);
+      light.intensity = 26 + Math.sin(clock.value * 7 + i * 2) * 2;
+    });
     sky.position.copy(camera.position);
     sky.material.uniforms.low.value.copy(scene.fog.color);
     sky.material.uniforms.high.value.copy(paint(e[20], e[21], e[22])).lerp(tone.clone().set(0x3d4452), 0.55);
@@ -489,7 +627,7 @@ let last = 0;
 function frame(now) {
   const dt = Math.min(0.05, (now - last) / 1000 || 0);
   last = now;
-  if (running) { pollPads(); game.Frame(dt); }
+  if (running) { clock.value += dt; pollPads(); game.Frame(dt); }
   if (layoutDirty) layout();
   hangWorldBars();
   renderer.render(scene, camera);
