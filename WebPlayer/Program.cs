@@ -105,6 +105,11 @@ public static partial class WebGame
         bootstrap.Echo.Brain.HitboxOpen += _ => Web.Bridge.JsSound("swing");
         bootstrap.Echo.WaveLanded += () => Web.Bridge.JsSound("bell");
         bootstrap.Echo.Defeated += () => Web.Bridge.JsSound("fell");
+        Struck(bootstrap.Knight.Damageable);
+        bootstrap.Knight.Brain.HitboxOpen += _ => Web.Bridge.JsSound("swing");
+        bootstrap.Knight.HeavyLanded += () => Web.Bridge.JsSound("fell");
+        bootstrap.Knight.HorseFell += () => Web.Bridge.JsSound("fell");
+        bootstrap.Loop.levelUpMenu.Reinforced += () => Web.Bridge.JsSound("bell");
         bootstrap.Loop.Story.FlagChanged += _ => Web.Bridge.JsSound("bell");
     }
 
@@ -135,7 +140,7 @@ public static partial class WebGame
         bootstrap.Player.transform.position = new Vector3((float)x, (float)y, (float)z);
     }
 
-    private static readonly string[] placeNames = { "بوابة الحصن", "المرج", "الكهف", "الكنيسة الغارقة", "السرداب" };
+    private static readonly string[] placeNames = { "بوابة الحصن", "المرج", "الكهف", "الكنيسة الغارقة", "السرداب", "غابة الرماد" };
 
     // مواقع الراحة نفسها، لقائمة «انتقل مباشرة»
     [JSExport]
@@ -159,7 +164,7 @@ public static partial class WebGame
         Vector3 to = p.lockOn.CurrentTarget is UnityEngine.Component aim ? aim.transform.position - t : Vector3.zero;
         to.y = 0f;
         return FormattableString.Invariant(
-            $"{{\"gap\":{to.magnitude:0.00},\"aim\":{Vector3.Angle(p.transform.forward, to):0},\"x\":{t.x:0.00},\"y\":{t.y:0.00},\"z\":{t.z:0.00},\"state\":\"{p.Brain.CurrentState}\",\"hp\":{p.Damageable.Health.Current:0},\"hpMax\":{p.Damageable.Health.Max:0},\"stamina\":{p.Stamina.Current:0},\"souls\":{p.Wallet.Current},\"flasks\":{p.Flasks.Charges},\"flaskMax\":{p.Flasks.Max},\"rest\":{bootstrap.Loop.Graces.LastRestId},\"level\":{p.Progression.Level},\"menu\":{(bootstrap.Loop.levelUpMenu.IsOpen ? "true" : "false")},\"locked\":\"{locked}\",\"riding\":{(p.IsRiding ? "true" : "false")},\"boss\":\"{bootstrap.Boss.Brain.CurrentState}\",\"bossHp\":{bootstrap.Boss.Damageable.Health.Current:0},\"echo\":\"{bootstrap.Echo.Brain.CurrentState}\",\"echoHp\":{bootstrap.Echo.Damageable.Health.Current:0},\"grounded\":{(p.GetComponent<CharacterController>().isGrounded ? "true" : "false")}}}");
+            $"{{\"gap\":{to.magnitude:0.00},\"aim\":{Vector3.Angle(p.transform.forward, to):0},\"x\":{t.x:0.00},\"y\":{t.y:0.00},\"z\":{t.z:0.00},\"state\":\"{p.Brain.CurrentState}\",\"hp\":{p.Damageable.Health.Current:0},\"hpMax\":{p.Damageable.Health.Max:0},\"stamina\":{p.Stamina.Current:0},\"souls\":{p.Wallet.Current},\"flasks\":{p.Flasks.Charges},\"flaskMax\":{p.Flasks.Max},\"rest\":{bootstrap.Loop.Graces.LastRestId},\"level\":{p.Progression.Level},\"menu\":{(bootstrap.Loop.levelUpMenu.IsOpen ? "true" : "false")},\"locked\":\"{locked}\",\"riding\":{(p.IsRiding ? "true" : "false")},\"boss\":\"{bootstrap.Boss.Brain.CurrentState}\",\"bossHp\":{bootstrap.Boss.Damageable.Health.Current:0},\"echo\":\"{bootstrap.Echo.Brain.CurrentState}\",\"echoHp\":{bootstrap.Echo.Damageable.Health.Current:0},\"knight\":\"{bootstrap.Knight.Brain.CurrentState}\",\"knightAttack\":\"{bootstrap.Knight.Brain.CurrentAttack}\",\"knightHp\":{bootstrap.Knight.Damageable.Health.Current:0},\"kx\":{bootstrap.Knight.transform.position.x:0.00},\"kz\":{bootstrap.Knight.transform.position.z:0.00},\"stones\":{p.Upgrades.Stones},\"grounded\":{(p.GetComponent<CharacterController>().isGrounded ? "true" : "false")}}}");
     }
 
     [JSExport]
@@ -172,6 +177,9 @@ public static partial class WebGame
             case "heal": bootstrap.Player.Damageable.ResetToFull(); break;
             case "hurt": bootstrap.Player.Damageable.Health.TakeDamage(60f); break;
             case "echo": bootstrap.Echo.Damageable.Health.TakeDamage(99999f); break;
+            case "knight": bootstrap.Knight.Damageable.Health.TakeDamage(99999f); break;
+            case "knightHalf": bootstrap.Knight.Damageable.ApplyDamage(new SoulsGame.Combat.DamagePacket(626f, 0f, bootstrap.Player.transform.position)); break;
+            case "stones": bootstrap.Player.Upgrades.AddStones(6); bootstrap.Player.Wallet.Add(5000); break;
             case "boss": bootstrap.Boss.Damageable.Health.TakeDamage(99999f); break;
         }
     }

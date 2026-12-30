@@ -12,7 +12,7 @@ namespace SoulsGame.Enemies
     [RequireComponent(typeof(Damageable))]
     public class KnightAvatar : MonoBehaviour, ITargetable, IBossFight
     {
-        public const float SeatHeight = 1.2f;
+        public const float SeatHeight = 1.35f, FootHeight = 0.2f; // الفارس أطول من بشر بخُمس
         private const float EdgeMargin = 1.8f;
         private const float RetreatSpeed = 10f;
         private const float ChargeHitRadius = 1.7f;   // عرض الحصان + اللاعب
@@ -22,7 +22,7 @@ namespace SoulsGame.Enemies
         private const float StaggerPoiseMultiplier = 1.5f;
         private const float StaggerPoiseWindowSeconds = 10f;
 
-        public static readonly Color PhaseTwoTint = new Color(0.62f, 0.3f, 0.2f);
+        public static readonly Color PhaseTwoTint = new Color(0.5f, 0.29f, 0.23f);
         private static readonly Color DeadTint = new Color(0.12f, 0.11f, 0.11f);
 
         public CharacterStats stats;
@@ -159,7 +159,7 @@ namespace SoulsGame.Enemies
             if (horseHurtbox != null) horseHurtbox.SetActive(false);
             rear = 0f;
             if (saddle != null) saddle.localRotation = Quaternion.identity;
-            if (rider != null) rider.localPosition = Vector3.zero;
+            if (rider != null) rider.localPosition = new Vector3(0f, FootHeight, 0f);
             if (horse != null)
             {
                 // يبقى حيث سقط والفارس يمشي عنه
@@ -222,7 +222,7 @@ namespace SoulsGame.Enemies
         }
 
         // ITargetable
-        public Vector3 Position => transform.position + Vector3.up * (HorseFallen ? 1f : 1.5f);
+        public Vector3 Position => transform.position + Vector3.up * (HorseFallen ? 1.2f : 1.6f);
         public bool IsAlive => Damageable != null && !Damageable.Health.IsDead;
 
         private void OnEnable() => LockOnSystem.Register(this);

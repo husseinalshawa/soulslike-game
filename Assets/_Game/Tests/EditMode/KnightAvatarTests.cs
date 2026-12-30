@@ -96,7 +96,7 @@ namespace SoulsGame.Tests
             knight.Damageable.ApplyDamage(new DamagePacket(GameBootstrap.KnightHealth * 0.5f, 0f, Vector3.zero));
             Assert.AreEqual(1, fell);
             Assert.IsTrue(knight.HorseFallen);
-            Assert.AreEqual(0f, knight.rider.localPosition.y);
+            Assert.AreEqual(KnightAvatar.FootHeight, knight.rider.localPosition.y);
             Assert.IsNull(knight.horse.parent);
 
             knight.ResetFight();

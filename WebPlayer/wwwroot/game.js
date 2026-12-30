@@ -99,6 +99,7 @@ const shapes = {
 };
 const batches = Object.fromEntries(Object.entries(shapes).map(([k, g]) => [k, new Batch(g, k === 'Capsule' || k === 'Sphere')]));
 batches.Spark = new Batch(shapes.Cube, false, new THREE.MeshBasicMaterial());
+batches.Glow = new Batch(shapes.Sphere, false, new THREE.MeshBasicMaterial()); // فوانيس الغابة
 batches.Trail = new Batch(shapes.Cube, false, new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.4, depthWrite: false }));
 const things = new Map(); // id → { kind, slot } أو { mesh }
 const matrix = new THREE.Matrix4(), at = new THREE.Vector3();
@@ -145,7 +146,7 @@ const tuft = (() => {
 const grassMaterial = new THREE.MeshStandardMaterial({ roughness: 1, side: THREE.DoubleSide });
 let seed = 7;
 const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-const marsh = { x: 120, z: 80, r: 34 }, fort = 21;
+const marsh = { x: 120, z: 80, r: 34 }, fort = 21, ash = { x: -104, z: 116, r: 47 };
 function sowGrass(mesh, v, order) {
   const spots = [], a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(), side = new THREE.Vector3(), up = new THREE.Vector3();
   const density = touchDevice ? 0.05 : 0.11; // خصلة لكل متر مربع
@@ -162,6 +163,7 @@ function sowGrass(mesh, v, order) {
       const p = a.clone().addScaledVector(b, s).addScaledVector(c, t);
       const wx = p.x + mesh.matrix.elements[12], wz = -(p.z + mesh.matrix.elements[14]);
       if (Math.hypot(wx - marsh.x, wz - marsh.z) < marsh.r || (Math.abs(wx) < fort && wz > -fort && wz < 42) || (Math.hypot(wx + 140, wz - 20) < 26)) continue;
+      if (Math.hypot(wx - ash.x, wz - ash.z) < ash.r && random() > 0.12) continue; // رماد لا عشب
       spots.push(m.compose(p, q.setFromAxisAngle(y, random() * 6.28), size.setScalar(0.8 + random() * 1.1)).clone());
     }
   }
@@ -202,6 +204,8 @@ const glows = [0, 1, 2].map(() => { const l = new THREE.PointLight(0xffb060, 0, 
 const host = {
   create(id, kind, name) {
     if (name.startsWith('Combat')) kind = name.slice(6); // CombatSpark / CombatTrail
+    if (name.startsWith('Lantern_')) kind = 'Glow';
+    if (name.startsWith('AshStone_')) kind = 'Spark'; // يُرى في الضباب
     const thing = { kind };
     if (/^(Crypt|Wall_|BossWall_)/.test(name)) thing.lift = 1.8; // حجر يُقرأ أمامه المقاتل
     if (/Fog(Visual|Barrier)$/.test(name) || /^Grace_\d/.test(name)) {
@@ -218,7 +222,7 @@ const host = {
       things.set(id, thing);
       return;
     }
-    if (name.startsWith('FallenBell_')) bells.push(thing);
+    if (/^(FallenBell|Lantern)_/.test(name)) bells.push(thing);
     if (batches[kind]) { thing.slot = batches[kind].take(); batches[kind].set(thing.slot, hidden); }
     things.set(id, thing);
   },

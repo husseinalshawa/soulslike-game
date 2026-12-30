@@ -85,10 +85,12 @@ namespace SoulsGame.Core
             });
 
             Vector3 gateCenter = AshForest.GateCenter + Vector3.up * (level + 2.4f);
-            forestFog = CreateBox("ForestFogVisual", gateCenter, new Vector3(0.3f, 5f, 4.6f), new Color(0.7f, 0.68f, 0.64f));
+            forestFog = CreateBox("ForestFogVisual", gateCenter, new Vector3(4.6f, 5f, 0.3f), new Color(0.7f, 0.68f, 0.64f));
             var fogCollider = forestFog.GetComponent<Collider>();
             if (fogCollider != null) fogCollider.enabled = false;
-            ForestGateBarrier = CreateBox("ForestFogBarrier", gateCenter, new Vector3(0.5f, 5f, 4.6f), new Color(0.55f, 0.5f, 0.46f));
+            ForestGateBarrier = CreateBox("ForestFogBarrier", gateCenter, new Vector3(4.6f, 5f, 0.5f), new Color(0.55f, 0.5f, 0.46f));
+            // المدخل شرقي: اللوحان بعرضهما على محور z
+            forestFog.transform.rotation = ForestGateBarrier.transform.rotation = Quaternion.Euler(0f, 90f, 0f);
             ForestGateBarrier.SetActive(false);
 
             var triggerGo = new GameObject("ForestFogTrigger");
@@ -140,6 +142,7 @@ namespace SoulsGame.Core
             var body = GameObject.CreatePrimitive(PrimitiveType.Capsule);
             body.name = "KnightBody";
             body.transform.SetParent(saddle, false);
+            body.transform.localScale = new Vector3(1.2f, 1.2f, 1.2f);
             Tint(body, armor);
             RemoveBodyCollider(body);
             var hurt = new GameObject("Hurtbox");
@@ -161,6 +164,16 @@ namespace SoulsGame.Core
             barrel.transform.localScale = new Vector3(0.8f, 0.52f, 1.85f);
             Tint(barrel, coat);
             RemoveBodyCollider(barrel);
+            foreach (var (z, length) in new[] { (0.62f, 0.62f), (-0.62f, 0.72f) })
+            {
+                // درع قماش على صدر الحصان وكفله
+                var drape = CreateBox("Caparison", Vector3.zero, Vector3.one, new Color(0.3f, 0.17f, 0.15f));
+                var drapeCollider = drape.GetComponent<Collider>();
+                if (drapeCollider != null) drapeCollider.enabled = false;
+                drape.transform.SetParent(horse, false);
+                drape.transform.localPosition = new Vector3(0f, 0.12f, z);
+                drape.transform.localScale = new Vector3(0.9f, 0.86f, length);
+            }
             Feel.SteedVisual.Attach(horse.gameObject, coat);
             var flank = new GameObject("SteedHurtbox");
             flank.transform.SetParent(root.transform, false);

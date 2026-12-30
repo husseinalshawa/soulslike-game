@@ -108,7 +108,7 @@ namespace SoulsGame.World
                 segments.Add(new Segment
                 {
                     Position = ArenaCenter + new Vector3(Mathf.Cos(angle), 0f, Mathf.Sin(angle)) * ThicketRadius,
-                    Scale = new Vector3(3.7f, 7f, 1.2f),
+                    Scale = new Vector3(3.7f, 4.4f, 1f),
                     Yaw = 90f - i * 10f
                 });
             }
@@ -139,19 +139,32 @@ namespace SoulsGame.World
 
             float level = WorldHeightmap.GetHeight(ArenaCenter.x, ArenaCenter.z);
             var thorn = new Color(0.2f, 0.17f, 0.17f);
+            uint state = 4711;
             foreach (var segment in ThicketSegments())
             {
-                var wall = GameBootstrap.CreateBox("Thicket", segment.Position + Vector3.up * (level + 2f), segment.Scale, thorn);
+                // جدار تصادم غير مرئي، وقلب داكن منخفض تغطيه سيقان متشابكة
+                var wall = GameBootstrap.CreateBox("Thicket", segment.Position + Vector3.up * (level + 1.4f), segment.Scale, thorn);
+                var hiddenCore = wall.GetComponent<Renderer>();
+                if (hiddenCore != null) hiddenCore.enabled = false; // تصادم فقط: الشوك هو ما يُرى
                 wall.transform.rotation = Quaternion.Euler(0f, segment.Yaw, 0f);
                 wall.transform.SetParent(parent, true);
-                // أغصان متشابكة تكسر سطح الجدار
-                for (int i = 0; i < 3; i++)
+                Quaternion facing = Quaternion.Euler(0f, segment.Yaw, 0f);
+                var core = Decoration(PrimitiveType.Cube, "BrambleCore", parent, thorn);
+                core.transform.position = segment.Position + Vector3.up * (level + 0.9f);
+                core.transform.rotation = facing;
+                core.transform.localScale = new Vector3(3.8f, 2.6f, 0.7f);
+                for (int i = 0; i < 15; i++)
                 {
-                    var branch = Decoration(PrimitiveType.Cylinder, "Branch", parent, thorn);
-                    branch.transform.position = segment.Position + Vector3.up * (level + 2f + i * 1.5f);
-                    branch.transform.rotation = Quaternion.Euler(0f, segment.Yaw, 0f) *
-                        Quaternion.Euler(i % 2 == 0 ? 14f : -14f, 0f, 40f + i * 50f);
-                    branch.transform.localScale = new Vector3(0.32f, 2.6f, 0.32f);
+                    float Next(float low, float high) => low + WorldScatter.Next01(ref state) * (high - low);
+                    float reach = Next(1.5f, 3f), shade = Next(0.75f, 1.35f);
+                    var stem = Decoration(PrimitiveType.Cylinder, "Bramble", parent,
+                        new Color(bark.r * 0.62f * shade, bark.g * 0.58f * shade, bark.b * 0.56f * shade));
+                    Quaternion lean = facing * Quaternion.Euler(Next(-16f, 16f), 0f, Next(-42f, 42f));
+                    stem.transform.position = segment.Position + facing * new Vector3(Next(-1.8f, 1.8f), 0f, Next(-0.75f, 0.75f))
+                        + Vector3.up * (level + reach * 0.86f);
+                    stem.transform.rotation = lean;
+                    float thick = Next(0.14f, 0.38f);
+                    stem.transform.localScale = new Vector3(thick, reach, thick);
                 }
             }
 
