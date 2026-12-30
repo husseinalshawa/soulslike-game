@@ -169,7 +169,11 @@ namespace SoulsGame.Core
                 // درع قماش على صدر الحصان وكفله
                 var drape = CreateBox("Caparison", Vector3.zero, Vector3.one, new Color(0.3f, 0.17f, 0.15f));
                 var drapeCollider = drape.GetComponent<Collider>();
-                if (drapeCollider != null) drapeCollider.enabled = false;
+                if (drapeCollider != null)
+                {
+                    drapeCollider.enabled = false;
+                    Destroy(drapeCollider);
+                }
                 drape.transform.SetParent(horse, false);
                 drape.transform.localPosition = new Vector3(0f, 0.12f, z);
                 drape.transform.localScale = new Vector3(0.9f, 0.86f, length);
@@ -177,10 +181,18 @@ namespace SoulsGame.Core
             Feel.SteedVisual.Attach(horse.gameObject, coat);
             var flank = new GameObject("SteedHurtbox");
             flank.transform.SetParent(root.transform, false);
-            var flankBox = flank.AddComponent<BoxCollider>();
-            flankBox.isTrigger = true;
-            flankBox.size = new Vector3(1.1f, 2f, 2.6f);
-            flank.AddComponent<Hurtbox>().owner = damageable;
+            foreach (float z in new[] { 0.7f, -0.7f })
+            {
+                // كبسولتان لا صندوق: محرك المتصفح لا يختبر السلاح إلا مع الكبسولات
+                var part = new GameObject("SteedFlank");
+                part.transform.SetParent(flank.transform, false);
+                part.transform.localPosition = new Vector3(0f, 0f, z);
+                var capsule = part.AddComponent<CapsuleCollider>();
+                capsule.isTrigger = true;
+                capsule.radius = 0.6f;
+                capsule.height = 2f;
+                part.AddComponent<Hurtbox>().owner = damageable;
+            }
 
             var lance = GameObject.CreatePrimitive(PrimitiveType.Cube);
             lance.name = "KnightLance";

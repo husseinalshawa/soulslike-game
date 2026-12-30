@@ -30,8 +30,8 @@ namespace SoulsGame.World
             new[] { P(-86, 126), P(-78, 136), P(-86, 148) }
         };
         public static readonly Vector3[] StoneSpots = { P(-128, 97), P(-134, 109), P(-73, 121), P(-86, 148) };
-        // كل رامٍ في نهاية مقطع مستقيم من الطريق: يراك وتراه
-        public static readonly Vector3[] ArcherSpots = { P(-106, 94), P(-91, 115.5f), P(-124, 104), P(-76, 134) };
+        // كل رامٍ يغطي مقطعاً من الطريق: يراك وتراه. ولا أحد منهم يبلغ الراحة بنظره
+        public static readonly Vector3[] ArcherSpots = { P(-106, 94), P(-91, 109), P(-124, 104), P(-70, 146) };
         public static readonly Vector3[] SoldierSpots = { P(-86, 91), P(-111, 103), P(-72, 116), P(-83, 144) };
 
         private static Vector3 P(float x, float z) => new Vector3(x, 0f, z);
@@ -221,7 +221,11 @@ namespace SoulsGame.World
             go.transform.SetParent(parent, false);
             GameBootstrap.Tint(go, color);
             var solid = go.GetComponent<Collider>();
-            if (solid != null) solid.enabled = false;
+            if (solid != null)
+            {
+                solid.enabled = false;
+                Object.Destroy(solid); // آلاف الزينة: المتصفح يفحص كل متصادم مسجل كل إطار
+            }
             return go;
         }
     }

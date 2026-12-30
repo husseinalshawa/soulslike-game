@@ -260,6 +260,7 @@ namespace SoulsGame.Core
                 foreach (var enemy in enemies)
                     if (enemy != null)
                         enemy.ResetToSpawn();
+            SoulsGame.Combat.ArrowAvatar.ClearAll();
             ResetActiveBossFights();
         }
 

@@ -43,6 +43,13 @@ namespace SoulsGame.Tests
         }
 
         [Test]
+        public void Grace_IsOutOfEveryArchersSight()
+        {
+            foreach (var spot in AshForest.ArcherSpots)
+                Assert.Greater(Vector3.Distance(spot, AshForest.GraceSpot) - 0.8f, SoulsGame.Enemies.EnemyAvatar.ArcherSight, $"{spot}");
+        }
+
+        [Test]
         public void MainTrail_ReachesTheGate_AndBranchesEndAtStones()
         {
             var main = AshForest.Trails[0];

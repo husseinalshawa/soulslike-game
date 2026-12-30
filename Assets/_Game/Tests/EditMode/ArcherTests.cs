@@ -55,6 +55,27 @@ namespace SoulsGame.Tests
         }
 
         [Test]
+        public void Arrow_OnASlowFrame_StillStopsAtTheTrunkInFrontOfThePlayer()
+        {
+            for (float gap = 0.7f; gap < 1.4f; gap += 0.05f)
+            {
+                ArrowAvatar.Obstacle = (o, d, max) => Mathf.Min(max, Mathf.Max(0f, 5f - o.z));
+                var target = Target(new Vector3(0f, 0f, 5f + gap)); // ملتصق بالجذع من خلفه
+                var arrow = Shoot(target);
+                for (int i = 0; i < 60 && !arrow.Spent; i++) arrow.Tick(0.05f);
+                Assert.IsTrue(arrow.Spent);
+                Assert.AreEqual(100f, target.Health.Current, $"gap {gap}");
+            }
+        }
+
+        [Test]
+        public void Archer_AtArmsLength_IsNotBlindedByTheTrunkBesideHim()
+        {
+            ArrowAvatar.Obstacle = (o, d, max) => 0.4f;
+            Assert.AreEqual(1f, EnemyAvatar.SeenDistance(1f, true, Vector3.zero, new Vector3(0f, 0f, 1f)));
+        }
+
+        [Test]
         public void Arrow_PassesADodgingPlayer_AndADeadOneIsLeftAlone()
         {
             ArrowAvatar.Obstacle = (o, d, max) => max;

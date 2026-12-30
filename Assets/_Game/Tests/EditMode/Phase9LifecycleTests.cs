@@ -103,6 +103,34 @@ namespace SoulsGame.Tests
         }
 
         [Test]
+        public void HorseFlank_IsMadeOfTriggerCapsules_ThatHurtTheRider()
+        {
+            var b = Begin();
+            // المتصفح لا يختبر السلاح إلا مع كبسولات المشغلات
+            var parts = new System.Collections.Generic.List<CapsuleCollider>();
+            var flank = b.Knight.horseHurtbox.transform;
+            for (int i = 0; i < flank.childCount; i++)
+                parts.Add(flank.GetChild(i).GetComponent<CapsuleCollider>());
+            Assert.AreEqual(2, parts.Count);
+            foreach (var part in parts)
+            {
+                Assert.IsTrue(part.isTrigger);
+                Assert.AreSame(b.Knight.GetComponent<Damageable>(), part.GetComponent<Hurtbox>().owner);
+            }
+            Assert.Less(parts[0].transform.localPosition.z * parts[1].transform.localPosition.z, 0f, "صدر وكفل");
+        }
+
+        [Test]
+        public void Rest_ClearsArrowsInFlight()
+        {
+            var b = Begin();
+            var arrow = new GameObject("Arrow").AddComponent<ArrowAvatar>();
+            arrow.Launch(Vector3.zero, Vector3.forward * 9f, 17f, 30f, new DamagePacket(18f, 10f, Vector3.zero), b.Player.Damageable);
+            b.Loop.RestAtGrace(0);
+            Assert.IsTrue(arrow.Spent);
+        }
+
+        [Test]
         public void TowerDoor_AnswersByWhatYouCarry()
         {
             var b = Begin();

@@ -58,7 +58,8 @@ const solid = rim => {
   return material;
 };
 class Batch {
-  constructor(geometry, rim, bare) {
+  constructor(geometry, rim, bare, casts = true) {
+    this.casts = casts;
     this.geometry = geometry;
     this.rim = rim;
     this.bare = bare; // مؤثرات: خامة بلا إضاءة ولا ظل
@@ -69,7 +70,8 @@ class Batch {
   grow(size) {
     const next = new THREE.InstancedMesh(this.geometry, this.bare ?? solid(this.rim), size);
     next.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(size * 3).fill(1), 3);
-    next.castShadow = next.receiveShadow = !this.bare;
+    next.receiveShadow = !this.bare;
+    next.castShadow = !this.bare && this.casts;
     next.frustumCulled = false;
     if (this.mesh) {
       next.instanceMatrix.array.set(this.mesh.instanceMatrix.array);
@@ -93,13 +95,16 @@ class Batch {
 }
 const shapes = {
   Cube: new THREE.BoxGeometry(1, 1, 1),
-  Sphere: new THREE.SphereGeometry(0.5, 16, 12),
-  Capsule: new THREE.CapsuleGeometry(0.5, 1, 5, 14),
+  Sphere: new THREE.SphereGeometry(0.5, 14, 9),
+  Capsule: new THREE.CapsuleGeometry(0.5, 1, 3, 12),
   Cylinder: new THREE.CylinderGeometry(0.5, 0.5, 2, 10),
 };
 const batches = Object.fromEntries(Object.entries(shapes).map(([k, g]) => [k, new Batch(g, k === 'Capsule' || k === 'Sphere')]));
 batches.Spark = new Batch(shapes.Cube, false, new THREE.MeshBasicMaterial());
 batches.Glow = new Batch(shapes.Sphere, false, new THREE.MeshBasicMaterial()); // فوانيس الغابة
+// أكثر من ألف جذع وغصن: أضلاع قليلة، والأغصان بلا ظل — وإلا تضاعف عبء الرسم في العالم كله
+batches.Trunk = new Batch(new THREE.CylinderGeometry(0.5, 0.5, 2, 7), false);
+batches.Twig = new Batch(new THREE.CylinderGeometry(0.5, 0.5, 2, 5), false, null, false);
 batches.Trail = new Batch(shapes.Cube, false, new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.4, depthWrite: false }));
 const things = new Map(); // id → { kind, slot } أو { mesh }
 const matrix = new THREE.Matrix4(), at = new THREE.Vector3();
@@ -204,6 +209,8 @@ const glows = [0, 1, 2].map(() => { const l = new THREE.PointLight(0xffb060, 0, 
 const host = {
   create(id, kind, name) {
     if (name.startsWith('Combat')) kind = name.slice(6); // CombatSpark / CombatTrail
+    if (name === 'AshTree') kind = 'Trunk';
+    if (name === 'Branch' || name === 'Bramble') kind = 'Twig';
     if (name.startsWith('Lantern_')) kind = 'Glow';
     if (name.startsWith('AshStone_')) kind = 'Spark'; // يُرى في الضباب
     const thing = { kind };

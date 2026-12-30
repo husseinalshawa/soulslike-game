@@ -31,6 +31,7 @@ namespace SoulsGame.Enemies
         public bool ranged;
         public Damageable playerDamageable;
         public const float ArcherSight = 24f;
+        private const float PointBlank = 2f; // ملتصقان: جذع بجانبهما لا يحجب شيئاً
         public const float ArcherRange = 18f;
         public const float ArrowSpeed = 17f;
         private const float ArrowReach = 32f;
@@ -137,7 +138,7 @@ namespace SoulsGame.Enemies
         // الرامي لا يرصد ولا يرمي عبر جذع أو جدار: يقترب حتى ينفتح الخط.
         public static float SeenDistance(float distance, bool archer, Vector3 eye, Vector3 target)
         {
-            if (!archer || distance > ArcherSight || distance < 0.01f)
+            if (!archer || distance > ArcherSight || distance < PointBlank)
                 return distance;
             Vector3 to = target - eye;
             float length = to.magnitude;
