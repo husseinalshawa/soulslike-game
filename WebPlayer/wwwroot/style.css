@@ -22,8 +22,13 @@ h1 span{display:block;font:500 clamp(19px,2.6vw,30px)/1.3 'EB Garamond',Georgia,
 #loading{position:relative;max-width:340px;height:44px;border:1px solid #a98a45;background:#0008;overflow:hidden}
 #loading b{position:absolute;inset:0;background:#7b6126;transform:scaleX(0);transform-origin:100% 50%;transition:transform .25s}
 #loading span{position:absolute;inset:0;display:grid;place-items:center}
-#play{min-height:52px;padding:4px 44px;border:0;background:var(--gold);color:#1b1712;font-size:22px;font-weight:700;cursor:pointer}
-#play:hover{background:#f0d07c}
+#choices,#confirm{display:flex;flex-wrap:wrap;align-items:center;gap:12px}
+#warning{flex-basis:100%;margin:0;max-width:34em;text-shadow:0 1px 6px #000}
+#play,#no{min-height:52px;padding:4px 44px;border:0;background:var(--gold);color:#1b1712;font-size:22px;font-weight:700;cursor:pointer}
+#play:hover,#no:hover{background:#f0d07c}
+#play:disabled{background:#7b6a44;cursor:default}
+.quiet{min-height:52px;padding:4px 24px;border:1px solid #a98a45;background:#1b1712cc;cursor:pointer}
+.quiet:hover{background:#40351f}
 #help{align-self:stretch;padding:clamp(20px,3.5vw,44px);background:#1b1712f2;display:flex;flex-direction:column;justify-content:center;gap:14px}
 h2{margin:0;font-size:24px;line-height:1.2;color:var(--gold)}
 dl{margin:0;display:grid;grid-template-columns:auto minmax(0,1fr);gap:3px 18px}
@@ -44,6 +49,7 @@ dd{margin:0;color:#cfc4a8}
 #stick i{position:absolute;left:36px;top:36px;width:48px;height:48px;border-radius:50%;background:#ece3cd88}
 #pads{position:absolute;right:10px;bottom:76px;width:212px;height:214px}
 #pads button{position:absolute;width:50px;height:50px;border-radius:50%;border:1px solid #ece3cd77;background:#1b171299;pointer-events:auto;touch-action:none;font-size:14px;line-height:1.1;padding:0}
+#pads button.heal{background:#8c2b1899;border-color:#e09a7a}
 #pads button.big{width:70px;height:70px;font-size:17px;background:#6d1f1899}
 #pads button.on{background:#e0b95aaa;color:#1b1712}
 

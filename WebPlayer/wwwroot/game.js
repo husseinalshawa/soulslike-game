@@ -2,10 +2,13 @@
 // Unity يسارية الاتجاه وthree.js يمينية: كل z تُعكس عند العبور.
 import * as THREE from './three.module.min.js';
 import { dotnet } from './runtime/dotnet.js';
+import { openSaves } from './save.js';
 
+let ask = null; // قرار يمسح رحلة: ينتظر تأكيداً
 const $ = id => document.getElementById(id);
 const touchDevice = matchMedia('(pointer: coarse)').matches;
-let game = null, started = false, running = false, sensitivity = 1;
+let game = null, started = false, touring = false, running = false, sensitivity = 1;
+const saves = openSaves(() => { if (!running && !ask) drawMenu(); });
 
 // ---------- المشهد ----------
 const renderer = new THREE.WebGLRenderer({ canvas: $('view'), antialias: true, powerPreference: 'high-performance' });
@@ -315,6 +318,7 @@ const host = {
     sky.material.uniforms.sunDir.value.copy(at);
   },
   sound: name => play(name),
+  save: text => saves.write(text),
   label(id, text, x, y, z, alpha) {
     let element = labels.get(id);
     if (text === null) { element?.remove(); labels.delete(id); return; }
@@ -504,14 +508,14 @@ if (touchDevice) {
     look.x = e.clientX; look.y = e.clientY;
   });
 
-  const pads = [ // النص، المسار، يمين، أسفل، كبير
-    ['ضربة', '<Gamepad>/rightShoulder', 0, 0, 1], ['تفادٍ', '<Gamepad>/buttonEast', 78, 0], ['صدّ', '<Gamepad>/leftShoulder', 72, 56],
+  const pads = [ // النص، المسار، يمين، أسفل، الشكل
+    ['ضربة', '<Gamepad>/rightShoulder', 0, 0, 'big'], ['تفادٍ', '<Gamepad>/buttonEast', 78, 0], ['صدّ', '<Gamepad>/leftShoulder', 72, 56],
     ['ثقيلة', '<Gamepad>/rightTrigger', 10, 78], ['قفل', '<Gamepad>/rightStickPress', 134, 0], ['تفاعل', '<Gamepad>/buttonSouth', 128, 56],
-    ['سحر', '<Gamepad>/buttonWest', 66, 112], ['مهارة', '<Gamepad>/leftTrigger', 8, 134], ['حصان', '<Gamepad>/select', 122, 112], ['سلاح', '<Gamepad>/dpad/right', 64, 166],
+    ['سحر', '<Gamepad>/buttonWest', 66, 112], ['مهارة', '<Gamepad>/leftTrigger', 8, 134], ['علاج', '<Gamepad>/dpad/up', 122, 112, 'heal'], ['حصان', '<Gamepad>/select', 120, 168], ['سلاح', '<Gamepad>/dpad/right', 64, 166],
   ];
-  for (const [text, path, right, bottom, big] of pads) {
+  for (const [text, path, right, bottom, look] of pads) {
     const b = document.createElement('button');
-    b.type = 'button'; b.textContent = text; b.className = big ? 'big' : '';
+    b.type = 'button'; b.textContent = text; b.className = look ?? '';
     Object.assign(b.style, { right: right + 'px', bottom: bottom + 'px' });
     b.addEventListener('pointerdown', e => { e.preventDefault(); b.classList.add('on'); game.Key(path, true); });
     for (const type of ['pointerup', 'pointercancel', 'pointerleave'])
@@ -521,7 +525,7 @@ if (touchDevice) {
 }
 
 const padPaths = ['buttonSouth', 'buttonEast', 'buttonWest', null, 'leftShoulder', 'rightShoulder', 'leftTrigger', 'rightTrigger',
-  'select', null, 'leftStickPress', 'rightStickPress', null, 'dpad/down', 'dpad/left', 'dpad/right'];
+  'select', null, 'leftStickPress', 'rightStickPress', 'dpad/up', 'dpad/down', 'dpad/left', 'dpad/right'];
 let padDown = [];
 function pollPads() {
   const dead = v => Math.abs(v) < 0.18 ? 0 : v;
@@ -582,6 +586,8 @@ const sounds = {
   dodge: () => hiss(500, 230, 0.3, 0.2),
   slam: () => { tonal(85, 28, 0.7, 0.7); hiss(300, 80, 0.6, 0.5); },
   cast: () => tonal(420, 1250, 0.4, 0.12, 'triangle'),
+  drink: () => { [0, 0.11, 0.22].forEach((t, i) => tonal(300 - i * 40, 190 - i * 25, 0.1, 0.2, 'sine', t)); tonal(392, 588, 0.6, 0.09, 'triangle', 0.3); },
+  empty: () => { tonal(900, 700, 0.06, 0.12, 'triangle'); hiss(2600, 1500, 0.05, 0.1); },
   bell: () => bell(196),
   fell: () => { bell(98); bell(147); },
   death: () => { tonal(110, 41, 1.8, 0.4, 'sawtooth'); hiss(400, 90, 1.6, 0.25); },
@@ -596,9 +602,9 @@ function play(name) {
 
 // ---------- القائمة ----------
 const keyRows = touchDevice
-  ? [['العصا', 'الحركة، وادفعها خارج الدائرة للعدو'], ['السحب', 'تحريك الكاميرا'], ['تفاعل', 'راحة، حوار، جرس']]
+  ? [['العصا', 'الحركة، وادفعها خارج الدائرة للعدو'], ['السحب', 'تحريك الكاميرا'], ['تفاعل', 'راحة وسفر، حوار، جرس'], ['علاج', 'شرب قارورة']]
   : [['W A S D', 'الحركة، ومع Shift عدو'], ['Mouse', 'الكاميرا (أو الأسهم)'], ['Left click', 'ضربة خفيفة، ومع Shift ثقيلة'], ['Right click', 'صدّ'],
-    ['Space', 'تفادٍ'], ['Q', 'قفل على العدو'], ['E', 'راحة، حوار، جرس'], ['C / V', 'سحر / تبديله'], ['F', 'مهارة السلاح'], ['R', 'الحصان'],
+    ['Space', 'تفادٍ'], ['X', 'شرب قارورة علاج'], ['Q', 'قفل على العدو'], ['E', 'راحة وسفر، حوار، جرس'], ['C / V', 'سحر / تبديله'], ['F', 'مهارة السلاح'], ['R', 'الحصان'],
     ['Tab / G', 'تبديل السلاح / الدرع'], ['Esc', 'إيقاف مؤقت']];
 for (const [key, what] of keyRows) {
   const dt = document.createElement('dt'), dd = document.createElement('dd');
@@ -617,21 +623,76 @@ function resume() {
   $('touch').hidden = !touchDevice || menuOpen;
   if (!menuOpen) lockPointer();
   wakeAudio();
-  if (!started) { started = true; game.Key('<Keyboard>/e', true); game.Key('<Keyboard>/e', false); }
 }
 function pause() {
   running = false;
   game.ReleaseKeys();
+  keep();
   audio?.suspend();
   for (const k in arrows) arrows[k] = 0;
   $('menu').hidden = false;
   $('touch').hidden = $('pauseButton').hidden = true;
-  $('travel').hidden = false;
-  $('line').textContent = 'اللعبة متوقفة.';
-  $('play').textContent = 'متابعة';
+  drawMenu();
   if (document.pointerLockElement) document.exitPointerLock();
 }
-$('play').addEventListener('click', resume);
+// يكتب الآن ما لم يُكتب: عند الإيقاف وإخفاء الصفحة
+function keep() {
+  if (!started || touring) return;
+  game.Flush();
+  saves.flush();
+}
+addEventListener('pagehide', () => { if (game) keep(); });
+
+const describe = j => `المستوى ${j.level}${j.place ? `، ${j.place}` : ''}`;
+const when = new Intl.DateTimeFormat('ar', { day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit', numberingSystem: 'latn' });
+const describeFully = j => `${describe(j)}، حُفظت ${when.format(j.at * 1000)}`; // رحلتان: الوقت يميّزهما
+function drawMenu() {
+  const { list, exists } = saves.journeys();
+  const waiting = !started && saves.waiting;
+  $('play').disabled = waiting;
+  $('play').textContent = started ? 'متابعة' : waiting ? 'يبحث عن رحلتك…' : list.length ? 'متابعة الرحلة' : exists ? 'رحلة جديدة' : 'ابدأ اللعب';
+  $('fresh').hidden = started || waiting || !list.length;
+  $('other').hidden = started || waiting || list.length < 2;
+  if (list[1]) $('other').textContent = `الرحلة الأخرى: ${describeFully(list[1])}`;
+  $('travel').hidden = started && !touring;
+  $('choices').hidden = !!ask;
+  $('confirm').hidden = !ask;
+  if (ask) $('warning').textContent = ask.warning;
+  $('line').textContent = touring ? 'جولة تفرّج لا تُحفظ. لتعود إلى رحلتك أعد فتح الصفحة.'
+    : started ? `اللعبة متوقفة. ${saves.describe()}`
+    : list.length ? `آخر راحة: ${(list[1] ? describeFully : describe)(list[0])}.`
+    : exists && !waiting ? 'وُجدت رحلة محفوظة لكن تعذّرت قراءتها.' : opening;
+}
+const opening = $('line').textContent;
+function start(text, fresh) {
+  ask = null;
+  saves.begin(text);
+  started = true;
+  game.Start(text ?? '', fresh);
+  resume();
+}
+// رحلة تحل محل أخرى: لا مسح بلا تأكيد
+function replace(warning, yes, go) {
+  ask = { warning, go };
+  $('yes').textContent = yes;
+  drawMenu();
+  $('no').focus();
+}
+const askFresh = () => replace('الرحلة المحفوظة ستُمسح نهائياً.', 'امسحها وابدأ من جديد', () => start(null, true));
+$('play').addEventListener('click', () => {
+  if (started) return resume();
+  const { list, exists } = saves.journeys();
+  if (list.length > 1) return replace(`الرحلة الأخرى (${describe(list[1])}) ستُمسح نهائياً.`, 'تابع وامسح الأخرى', () => start(list[0].text, false));
+  if (list.length) return start(list[0].text, false);
+  exists ? askFresh() : start(null, true);
+});
+$('other').addEventListener('click', () => {
+  const { list } = saves.journeys();
+  replace(`الرحلة الأخرى (${describe(list[0])}) ستُمسح نهائياً.`, 'تابع وامسح الأخرى', () => start(list[1].text, false));
+});
+$('fresh').addEventListener('click', askFresh);
+$('yes').addEventListener('click', () => ask.go());
+$('no').addEventListener('click', () => { ask = null; drawMenu(); $('play').focus(); });
 $('pauseButton').addEventListener('click', pause);
 
 // ---------- الإقلاع والحلقة ----------
@@ -663,11 +724,17 @@ try {
   for (const place of JSON.parse(game.Places())) {
     const b = document.createElement('button');
     b.type = 'button'; b.textContent = place.name;
-    b.addEventListener('click', () => { game.Teleport(place.x, place.y, place.z); resume(); });
+    b.addEventListener('click', () => {
+      if (touring) game.Teleport(place.x, place.y, place.z);
+      else { touring = started = true; ask = null; game.Tour(place.x, place.y, place.z); }
+      resume();
+    });
     $('places').append(b);
   }
   $('loading').hidden = true;
-  $('play').hidden = false;
+  saves.ready(text => JSON.parse(game.SaveInfo(text)));
+  drawMenu();
+  $('actions').hidden = false;
   $('play').focus();
   window.withered = { game, renderer, scene, camera, V: THREE.Vector3, state: () => JSON.parse(game.State()) };
   // لقطة الافتتاح: الحصن من أسفل المرج
