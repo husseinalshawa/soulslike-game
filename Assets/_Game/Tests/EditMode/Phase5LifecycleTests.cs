@@ -31,7 +31,7 @@ namespace SoulsGame.Tests
 
             // المرتّلون: إحصاءات الغارقين لا الجنود
             var chanter = bootstrap.AllEnemies[8];
-            Assert.AreEqual(200f, chanter.Damageable.Health.Max, "صحة المرتّل 200");
+            Assert.AreEqual(230f, chanter.Damageable.Health.Max, "صحة المرتّل 230 — موازنة المرحلة 8");
         }
 
         [Test]

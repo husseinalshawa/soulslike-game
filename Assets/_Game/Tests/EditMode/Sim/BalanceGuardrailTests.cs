@@ -1,4 +1,5 @@
 using NUnit.Framework;
+using SoulsGame.Core;
 using SoulsGame.Data;
 using UnityEngine;
 
@@ -17,7 +18,7 @@ namespace SoulsGame.Tests.Sim
         private static CharacterStats SoldierStats()
         {
             var s = ScriptableObject.CreateInstance<CharacterStats>();
-            s.maxHealth = 150f; s.maxPoise = 30f;
+            s.maxHealth = GameBootstrap.SoldierHealth; s.maxPoise = 30f;
             return s;
         }
 
@@ -32,7 +33,7 @@ namespace SoulsGame.Tests.Sim
         private static CharacterStats BossStats()
         {
             var s = ScriptableObject.CreateInstance<CharacterStats>();
-            s.maxHealth = 1000f; s.maxPoise = 120f;
+            s.maxHealth = GameBootstrap.WardenHealth; s.maxPoise = 120f;
             return s;
         }
 
@@ -105,6 +106,33 @@ namespace SoulsGame.Tests.Sim
             Assert.GreaterOrEqual(result.Seconds, 60f, "بوس ثانٍ — أصعب من الحارس");
             Assert.LessOrEqual(result.Seconds, 300f, "ولا حائط مللٍ");
         }
+
+        // المرحلة 8: القوارير هي الفارق بين لاعب يخطئ أحياناً ولاعب يخطئ كثيراً.
+        [Test]
+        public void Guardrail7_Warden_ThreeFlasks_ForgiveSomeMistakes_NotMost()
+        {
+            CombatSim.DuelResult Fight(int missEvery, int flasks) =>
+                CombatSim.PlayerVsBoss(GearLibrary.Longsword(), GearLibrary.Cloth(), BossStats(),
+                    new CombatSim.Habits { MissEvery = missEvery, Flasks = flasks });
+
+            Assert.IsFalse(Fight(4, 0).PlayerWon, "بلا قوارير: ربع التفاديات الفائتة يقتل");
+            var saved = Fight(4, 3);
+            Assert.IsTrue(saved.PlayerWon, "وثلاث قوارير تنقذه");
+            Assert.AreEqual(3, saved.FlasksDrunk, "كلها — لا نصر مجانياً");
+            Assert.IsFalse(Fight(2, 3).PlayerWon, "ونصفها فائت يخسر رغم القوارير");
+        }
+
+        [Test]
+        public void Guardrail8_Soldier_TakesEightLongswordHits()
+        {
+            int hits = Mathf.CeilToInt(GameBootstrap.SoldierHealth / GearLibrary.Longsword().lightDamage);
+            Assert.That(hits, Is.InRange(7, 8), "كانت 6 — الكومبو صار أسرع فصار الجندي أصلب");
+        }
+
+        // الشربة تسع أوسع نافذة للصدى (0.9 + 0.45 − مهلة التفادي 0.27)
+        [Test]
+        public void Guardrail9_ADrinkFitsTheEchosWidestOpening() =>
+            Assert.LessOrEqual(Player.PlayerBrain.DrinkDuration, 0.9f + 0.45f - 0.27f);
 
         [Test]
         public void Guardrail5_PlateAddsAtLeast2Hits()

@@ -48,9 +48,9 @@ namespace SoulsGame.Tests
             brain.FlaskDrunk += () => drunk++;
 
             Assert.IsTrue(brain.RequestDrink());
-            Run(brain, 0.65f);
+            Run(brain, 0.6f);
             Assert.AreEqual(PlayerStateId.Drink, brain.CurrentState);
-            Assert.AreEqual(0, drunk, "قبل 0.7ث لا علاج");
+            Assert.AreEqual(0, drunk, "قبل 0.65ث لا علاج");
             Assert.AreEqual(3, flasks.Charges, "ولا خصم");
             Run(brain, 0.1f);
             Assert.AreEqual(1, drunk);

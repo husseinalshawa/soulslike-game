@@ -48,7 +48,7 @@ namespace SoulsGame.EditorTools
             }
             CreateAssetIfMissing<CharacterStats>("Assets/_Game/Data/EnemyMeleeStats.asset", s =>
             {
-                s.maxHealth = 150f;
+                s.maxHealth = GameBootstrap.SoldierHealth;
                 s.maxPoise = 30f;
                 s.soulsReward = 100;
             });
@@ -70,7 +70,7 @@ namespace SoulsGame.EditorTools
             // المرتّلون الغارقون (المرحلة 5)
             CreateAssetIfMissing<CharacterStats>("Assets/_Game/Data/ChanterStats.asset", s =>
             {
-                s.maxHealth = 200f;
+                s.maxHealth = GameBootstrap.ChanterHealth;
                 s.maxPoise = 40f;
                 s.runSpeed = 2.5f;
                 s.soulsReward = 150;
@@ -85,7 +85,7 @@ namespace SoulsGame.EditorTools
             CreateAssetIfMissing<WorldTheme>("Assets/_Game/Data/WorldTheme.asset", null);
             CreateAssetIfMissing<CharacterStats>("Assets/_Game/Data/BossStats.asset", s =>
             {
-                s.maxHealth = 1000f;
+                s.maxHealth = GameBootstrap.WardenHealth;
                 s.maxPoise = 120f;
                 s.runSpeed = 3.5f;
                 s.soulsReward = 2000;
@@ -103,7 +103,7 @@ namespace SoulsGame.EditorTools
             // المرحلة 7 — صدى الجوقة ونصل المرتّل
             CreateAssetIfMissing<CharacterStats>("Assets/_Game/Data/EchoStats.asset", s =>
             {
-                s.maxHealth = 1400f;
+                s.maxHealth = GameBootstrap.EchoHealth;
                 s.maxPoise = 90f;
                 s.runSpeed = 6f;
                 s.soulsReward = 4000;

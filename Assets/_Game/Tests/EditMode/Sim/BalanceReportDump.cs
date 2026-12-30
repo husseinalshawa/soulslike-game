@@ -1,4 +1,5 @@
 using NUnit.Framework;
+using SoulsGame.Core;
 using SoulsGame.Data;
 using UnityEngine;
 
@@ -18,21 +19,21 @@ namespace SoulsGame.Tests.Sim
             };
 
             var soldier = ScriptableObject.CreateInstance<CharacterStats>();
-            soldier.maxHealth = 150f; soldier.maxPoise = 30f;
+            soldier.maxHealth = GameBootstrap.SoldierHealth; soldier.maxPoise = 30f;
             var soldierWeapon = ScriptableObject.CreateInstance<WeaponData>();
             soldierWeapon.lightDamage = 20f; soldierWeapon.lightPoiseDamage = 20f;
             soldierWeapon.lightStaminaCost = 0f;
             soldierWeapon.light = new AttackTimeline(0.6f, 0.3f, 1.2f, 1.2f);
 
             var chanter = ScriptableObject.CreateInstance<CharacterStats>();
-            chanter.maxHealth = 200f; chanter.maxPoise = 40f;
+            chanter.maxHealth = GameBootstrap.ChanterHealth; chanter.maxPoise = 40f;
             var chanterWeapon = ScriptableObject.CreateInstance<WeaponData>();
             chanterWeapon.lightDamage = 30f; chanterWeapon.lightPoiseDamage = 30f;
             chanterWeapon.lightStaminaCost = 0f;
             chanterWeapon.light = new AttackTimeline(0.8f, 0.3f, 1.2f, 1.2f);
 
             var boss = ScriptableObject.CreateInstance<CharacterStats>();
-            boss.maxHealth = 1000f; boss.maxPoise = 120f;
+            boss.maxHealth = GameBootstrap.WardenHealth; boss.maxPoise = 120f;
 
             var cloth = GearLibrary.Cloth();
             System.Console.WriteLine("| Weapon | lightTotal | vsSoldier s (hits taken, stalls) | vsChanter s | vsBoss s |");
@@ -52,6 +53,18 @@ namespace SoulsGame.Tests.Sim
                 System.Console.WriteLine(
                     $"| {w.weaponName} | {e.Seconds:0.0} won={e.PlayerWon} (taken {e.PlayerHitsTaken}, stalls {e.StaminaStalls}) |");
             }
+
+            // لاعب يخطئ (المرحلة 8): يفوّت كل تفادٍ رقم N، بصفر/3/5 قوارير
+            foreach (int miss in new[] { 6, 4, 3, 2 })
+                foreach (int flasks in new[] { 0, 3, 5 })
+                {
+                    var habits = new CombatSim.Habits { MissEvery = miss, Flasks = flasks };
+                    var warden = CombatSim.PlayerVsBoss(weapons[0], cloth, Copy(boss), habits);
+                    habits.BonusHealth = 60f; habits.BonusDamage = 14f;
+                    habits.MissEvery = miss * 2;
+                    var echo = CombatSim.PlayerVsEcho(weapons[0], cloth, habits);
+                    System.Console.WriteLine($"| flasks {flasks} | Warden miss 1/{miss} won={warden.PlayerWon} {warden.Seconds:0.0}s drunk={warden.FlasksDrunk} | Echo grown miss 1/{miss * 2} won={echo.PlayerWon} {echo.Seconds:0.0}s |");
+                }
 
             System.Console.WriteLine("| Armor | hits to die vs 20 / 30 / 40 |");
             foreach (var a in new[] { GearLibrary.Cloth(), GearLibrary.Leather(), GearLibrary.Plate() })

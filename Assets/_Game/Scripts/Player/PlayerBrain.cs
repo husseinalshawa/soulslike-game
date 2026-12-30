@@ -17,8 +17,8 @@ namespace SoulsGame.Player
         public const float DodgeIFrameEnd = 0.4f;
         public const float StaggerDuration = 0.8f;
         public const float InputBufferSeconds = 0.2f;
-        public const float DrinkDuration = 1.1f;
-        public const float DrinkHealAt = 0.7f; // قبلها كسر التوازن يلغي الشربة بلا خصم
+        public const float DrinkDuration = 1f;
+        public const float DrinkHealAt = 0.65f; // قبلها كسر التوازن يلغي الشربة بلا خصم
 
         // timeline الإلقاء الموحد: تحضير/فعل/استراحة
         private static readonly AttackTimeline CastTimeline = new AttackTimeline(0.35f, 0.15f, 0.4f, 0.9f);

@@ -41,6 +41,12 @@ namespace SoulsGame.Core
         public SpellData boltSpellData;
         public SpellData buffSpellData;
 
+        // صحة الخصوم الافتراضية — من تقرير الموازنة، يقرؤها المحاكي وقائمة المحرر أيضاً
+        public const float SoldierHealth = 180f;
+        public const float ChanterHealth = 230f;
+        public const float WardenHealth = 1150f;
+        public const float EchoHealth = 1400f;
+
         public int TerrainChunkCount { get; private set; }
 
         // مواضع محتوى المرج (يستهلكها البناء والنثر كمناطق إقصاء)
@@ -87,7 +93,7 @@ namespace SoulsGame.Core
             if (enemyStats == null)
             {
                 enemyStats = ScriptableObject.CreateInstance<CharacterStats>();
-                enemyStats.maxHealth = 150f;
+                enemyStats.maxHealth = SoldierHealth;
                 enemyStats.maxPoise = 30f;
                 enemyStats.soulsReward = 100;
             }
@@ -103,7 +109,7 @@ namespace SoulsGame.Core
             if (bossStats == null)
             {
                 bossStats = ScriptableObject.CreateInstance<CharacterStats>();
-                bossStats.maxHealth = 1000f;
+                bossStats.maxHealth = WardenHealth;
                 bossStats.maxPoise = 120f;
                 bossStats.runSpeed = 3.5f;
                 bossStats.soulsReward = 2000;
@@ -114,7 +120,7 @@ namespace SoulsGame.Core
             if (chanterStats == null)
             {
                 chanterStats = ScriptableObject.CreateInstance<CharacterStats>();
-                chanterStats.maxHealth = 200f;
+                chanterStats.maxHealth = ChanterHealth;
                 chanterStats.maxPoise = 40f;
                 chanterStats.runSpeed = 2.5f;
                 chanterStats.soulsReward = 150;
@@ -130,7 +136,7 @@ namespace SoulsGame.Core
             if (echoStats == null)
             {
                 echoStats = ScriptableObject.CreateInstance<CharacterStats>();
-                echoStats.maxHealth = 1400f;
+                echoStats.maxHealth = EchoHealth;
                 echoStats.maxPoise = 90f;
                 echoStats.runSpeed = 6f;
                 echoStats.soulsReward = 4000;
