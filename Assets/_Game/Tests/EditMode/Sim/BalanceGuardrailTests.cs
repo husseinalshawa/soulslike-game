@@ -138,6 +138,43 @@ namespace SoulsGame.Tests.Sim
             Assert.GreaterOrEqual(duel.FlasksDrunk, 2);
         }
 
+        // المرحلة 9: كل سلاح غير مرقّى يهزم الفارس بلعب نظيف — الترقية تسهّل ولا تلزم
+        [Test]
+        public void Guardrail10_Knight_FallsToAnUnreinforcedWeapon()
+        {
+            foreach (var weapon in new[] { GearLibrary.Longsword(), GearLibrary.Greatsword(),
+                GearLibrary.TwinDaggers(), GearLibrary.Spear(), GearLibrary.Warhammer() })
+            {
+                var duel = CombatSim.PlayerVsKnight(weapon, GearLibrary.Cloth(),
+                    new CombatSim.Habits { Flasks = 3 });
+                Assert.IsTrue(duel.PlayerWon, weapon.weaponName);
+                Assert.That(duel.Seconds, Is.InRange(60f, 300f), weapon.weaponName);
+            }
+        }
+
+        [Test]
+        public void Guardrail11_Reinforcement_ShortensTheKnight_ButDoesNotTrivialiseHim()
+        {
+            var plain = GearLibrary.Longsword();
+            var best = GearLibrary.Longsword();
+            best.lightDamage *= 1.3f;
+            best.heavyDamage *= 1.3f;
+            float before = CombatSim.PlayerVsKnight(plain, GearLibrary.Cloth()).Seconds;
+            float after = CombatSim.PlayerVsKnight(best, GearLibrary.Cloth()).Seconds;
+            Assert.That(after / before, Is.InRange(0.6f, 0.92f));
+        }
+
+        [Test]
+        public void Guardrail12_Knight_FlasksForgiveSomeMistakes()
+        {
+            CombatSim.DuelResult Fight(int missEvery, int flasks) =>
+                CombatSim.PlayerVsKnight(GearLibrary.Longsword(), GearLibrary.Cloth(),
+                    new CombatSim.Habits { MissEvery = missEvery, Flasks = flasks });
+            Assert.IsFalse(Fight(5, 0).PlayerWon, "بلا قوارير: خُمس التفاديات الفائتة يقتل");
+            Assert.IsTrue(Fight(8, 3).PlayerWon, "وثلاث قوارير تنقذ من يخطئ مرة كل ثمانٍ");
+            Assert.IsFalse(Fight(2, 3).PlayerWon);
+        }
+
         [Test]
         public void Guardrail5_PlateAddsAtLeast2Hits()
         {

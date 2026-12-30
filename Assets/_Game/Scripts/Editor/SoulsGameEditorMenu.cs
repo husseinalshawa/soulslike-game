@@ -109,6 +109,27 @@ namespace SoulsGame.EditorTools
                 s.soulsReward = 4000;
             });
             CreateGearAssetIfMissing("Assets/_Game/Data/Weapon_CantorsBlade.asset", GearLibrary.CantorsBlade());
+            // المرحلة 9 — رماة الرماد وفارسهم
+            CreateAssetIfMissing<CharacterStats>("Assets/_Game/Data/ArcherStats.asset", s =>
+            {
+                s.maxHealth = GameBootstrap.ArcherHealth;
+                s.maxPoise = GameBootstrap.ArcherPoise;
+                s.soulsReward = 120;
+            });
+            CreateAssetIfMissing<WeaponData>("Assets/_Game/Data/Archer_Bow.asset", w =>
+            {
+                w.lightDamage = 18f;
+                w.lightPoiseDamage = 10f;
+                w.lightStaminaCost = 0f;
+                w.light = new AttackTimeline(1.1f, 0.15f, 1.6f, 1.6f);
+            });
+            CreateAssetIfMissing<CharacterStats>("Assets/_Game/Data/KnightStats.asset", s =>
+            {
+                s.maxHealth = GameBootstrap.KnightHealth;
+                s.maxPoise = GameBootstrap.KnightPoise;
+                s.runSpeed = 4.5f;
+                s.soulsReward = 3000;
+            });
 
             // ترحيل موازنة المرحلة 8: الأصل الذي لم يعدّله أحد يأخذ الصحة الجديدة
             MigrateHealth("Assets/_Game/Data/EnemyMeleeStats.asset", 150f, GameBootstrap.SoldierHealth);
@@ -148,6 +169,10 @@ namespace SoulsGame.EditorTools
             // المرحلة 7
             bootstrap.echoStats = AssetDatabase.LoadAssetAtPath<CharacterStats>("Assets/_Game/Data/EchoStats.asset");
             bootstrap.cantorsBladeData = AssetDatabase.LoadAssetAtPath<WeaponData>("Assets/_Game/Data/Weapon_CantorsBlade.asset");
+            // المرحلة 9
+            bootstrap.archerStats = AssetDatabase.LoadAssetAtPath<CharacterStats>("Assets/_Game/Data/ArcherStats.asset");
+            bootstrap.archerWeapon = AssetDatabase.LoadAssetAtPath<WeaponData>("Assets/_Game/Data/Archer_Bow.asset");
+            bootstrap.knightStats = AssetDatabase.LoadAssetAtPath<CharacterStats>("Assets/_Game/Data/KnightStats.asset");
 
             System.IO.Directory.CreateDirectory("Assets/_Game/Scenes");
             EditorSceneManager.SaveScene(scene, "Assets/_Game/Scenes/Arena.unity");

@@ -32,6 +32,10 @@ namespace SoulsGame.World
             Place(items, ScatterKind.DeadTree, TreeTarget, exclusionCenters, exclusionRadii, ref state);
             Place(items, ScatterKind.Rock, RockTarget, exclusionCenters, exclusionRadii, ref state);
             Place(items, ScatterKind.Ruin, RuinTarget, exclusionCenters, exclusionRadii, ref state);
+            // بعد التوليد لا قبله: حذف ما يقع في منطقة جديدة لا يحرك بقية المرج
+            items.RemoveAll(item =>
+                AshForest.Distance(item.Position.x, item.Position.z, AshForest.Center) <= AshForest.Radius + 1f ||
+                AshForest.Distance(item.Position.x, item.Position.z, BellTower.Center) <= BellTower.ClearRadius);
             return items;
         }
 
@@ -91,7 +95,7 @@ namespace SoulsGame.World
         }
 
         // مولد حتمي بسيط (xorshift) — لا System.Random ولا UnityEngine.Random
-        private static float Next01(ref uint state)
+        internal static float Next01(ref uint state)
         {
             state ^= state << 13;
             state ^= state >> 17;

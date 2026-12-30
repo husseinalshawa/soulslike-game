@@ -29,6 +29,14 @@ namespace SoulsGame.UI
         public Button[] siteButtons;
         public Text[] siteLabels;
 
+        // صفحة تقوية السلاح المجهز
+        public GameObject reinforcePage;
+        public Button reinforceTab;
+        public Text weaponLabel;
+        public Text weaponDamageLabel;
+        public Text reinforceCostLabel;
+        public Button reinforceButton;
+
         private PlayerAvatar player;
         private Func<List<int>> destinations;
         private Func<int, string> nameOf;
@@ -44,6 +52,8 @@ namespace SoulsGame.UI
             enduranceButton.onClick.AddListener(() => Buy(StatId.Endurance));
             strengthButton.onClick.AddListener(() => Buy(StatId.Strength));
             mindButton.onClick.AddListener(() => Buy(StatId.Mind));
+            reinforceTab.onClick.AddListener(() => ShowReinforce(true));
+            reinforceButton.onClick.AddListener(Reinforce);
         }
 
         public void BindTravel(Func<List<int>> destinationIds, Func<int, string> siteName, Action<int> onTravel)
@@ -72,7 +82,26 @@ namespace SoulsGame.UI
             }
             statsPage.SetActive(!on);
             travelPage.SetActive(on);
+            reinforcePage.SetActive(false);
         }
+
+        public void ShowReinforce(bool on)
+        {
+            travelPage.SetActive(false);
+            statsPage.SetActive(!on);
+            reinforcePage.SetActive(on);
+            Refresh();
+        }
+
+        public void Reinforce()
+        {
+            var weapon = player.Weapons.Current;
+            if (weapon != null && player.Upgrades.TryUpgrade(weapon.weaponName, player.Wallet))
+                Reinforced?.Invoke();
+            Refresh();
+        }
+
+        public event Action Reinforced;
 
         public void ChooseSite(int row)
         {
@@ -123,6 +152,34 @@ namespace SoulsGame.UI
             enduranceButton.interactable = affordable;
             strengthButton.interactable = affordable;
             mindButton.interactable = affordable;
+            RefreshReinforce();
+        }
+
+        private void RefreshReinforce()
+        {
+            var weapon = player.Weapons.Current;
+            var upgrades = player.Upgrades;
+            if (weapon == null || weaponLabel == null)
+                return;
+            int level = upgrades.LevelOf(weapon.weaponName);
+            string name = level > 0 ? $"{weapon.weaponName} +{level}" : weapon.weaponName;
+            string Hit(float damage, int at) =>
+                (damage * (1f + WeaponUpgrades.DamagePerLevel * at)).ToString("0.#", System.Globalization.CultureInfo.InvariantCulture);
+            weaponLabel.text = name;
+            if (level >= WeaponUpgrades.MaxLevel)
+            {
+                weaponDamageLabel.text = $"Light {Hit(weapon.lightDamage, level)}   Heavy {Hit(weapon.heavyDamage, level)}";
+                reinforceCostLabel.text = "Fully reinforced";
+                reinforceButton.interactable = false;
+                return;
+            }
+            weaponDamageLabel.text =
+                $"Light {Hit(weapon.lightDamage, level)} → {Hit(weapon.lightDamage, level + 1)}   " +
+                $"Heavy {Hit(weapon.heavyDamage, level)} → {Hit(weapon.heavyDamage, level + 1)}";
+            reinforceCostLabel.text =
+                $"Stones {upgrades.Stones} / {WeaponUpgrades.StoneCost(level + 1)}   " +
+                $"Souls {player.Wallet.Current} / {WeaponUpgrades.SoulCost(level + 1)}";
+            reinforceButton.interactable = upgrades.CanUpgrade(weapon.weaponName, player.Wallet);
         }
     }
 }

@@ -278,9 +278,14 @@ namespace UnityEngine
 
         private static readonly HashSet<(Collider, Collider)> touching = new();
 
+        private static readonly List<Collider> struck = new(); // من يصح أن يدخل مشغلاً: عشرات من أصل ألف
+
         internal static void StepTriggers()
         {
             Bake();
+            struck.Clear();
+            foreach (var c in All)
+                if (c is CharacterController || (c.isTrigger && c is CapsuleCollider)) struck.Add(c);
             for (int i = 0; i < All.Count; i++)
             {
                 var zone = All[i];
@@ -293,11 +298,11 @@ namespace UnityEngine
                 if (listener is null || listener.onTriggerEnter is null) continue;
                 bool body = zone.owner.GetComponent<Rigidbody>() is not null;
                 var shape = Shape.Of(zone);
-                for (int j = 0; j < All.Count && zone.Live; j++)
+                for (int j = 0; j < struck.Count && zone.Live; j++)
                 {
-                    var other = All[j];
+                    var other = struck[j];
                     // Unity: مشغلان يتصادمان فقط إن حمل أحدهما Rigidbody
-                    if (!(other is CharacterController || (body && other.isTrigger && other is CapsuleCollider)) || !other.Live) continue;
+                    if (!(body || other is CharacterController) || !other.Live) continue;
                     if (shape.Touches(Shape.Of(other)))
                     {
                         if (touching.Add((zone, other))) listener.onTriggerEnter(other);

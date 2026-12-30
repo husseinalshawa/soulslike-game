@@ -13,7 +13,8 @@ namespace SoulsGame.Story
         BellReturned,
         AshCarried,
         AshPlaced,
-        EchoDefeated // المرحلة 7: نوم «صدى الجوقة»
+        EchoDefeated, // المرحلة 7: نوم «صدى الجوقة»
+        KnightDefeated // المرحلة 9: سقوط «فارس الرماد» ونصف المفتاح
     }
 
     // مخزن الأعلام: الأنظمة ترفع، خطوط المهام تقرأ، والحدث يُعلم المهتمين.

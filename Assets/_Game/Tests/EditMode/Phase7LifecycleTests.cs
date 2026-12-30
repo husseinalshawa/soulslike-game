@@ -20,8 +20,8 @@ namespace SoulsGame.Tests
         public void Phase7_WorldBuilt()
         {
             var bootstrap = Build();
-            Assert.AreEqual(5, bootstrap.Loop.Graces.SiteCount, "راحة السرداب هي الخامسة");
-            Assert.AreEqual(13, bootstrap.AllEnemies.Length, "11 + حارسا السرداب");
+            Assert.AreEqual(6, bootstrap.Loop.Graces.SiteCount, "خامستها السرداب وسادستها الغابة");
+            Assert.AreEqual(21, bootstrap.AllEnemies.Length, "13 + ثمانية الغابة (مرحلة 9)");
             Assert.IsNotNull(bootstrap.Echo, "الصدى مبني");
             Assert.AreEqual(1400f, bootstrap.Echo.Damageable.Health.Max);
             Assert.AreEqual(EchoStateId.Dormant, bootstrap.Echo.Brain.CurrentState);

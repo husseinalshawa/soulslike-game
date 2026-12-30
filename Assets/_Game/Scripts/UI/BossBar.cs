@@ -29,6 +29,13 @@ namespace SoulsGame.UI
                 echo.Damageable.Health.Current / echo.Damageable.Health.Max;
         }
 
+        public void Bind(KnightAvatar knight)
+        {
+            FightActive = () => knight.FightActive;
+            HealthPercent = () =>
+                knight.Damageable.Health.Current / knight.Damageable.Health.Max;
+        }
+
         private void LateUpdate()
         {
             if (FightActive == null || root == null)

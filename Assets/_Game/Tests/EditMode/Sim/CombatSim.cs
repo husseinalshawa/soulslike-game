@@ -191,6 +191,64 @@ namespace SoulsGame.Tests.Sim
             return arena.Result(!echoHealth.IsDead ? false : !arena.PlayerDead);
         }
 
+        // نزال «فارس الرماد»: المسافة هنا جزء من القتال — الانقضاض يصل بعد زمن
+        // قطعه، ثم يركض اللاعب إلى الحصان المتوقف قبل أن تبدأ نافذة عقابه.
+        public static DuelResult PlayerVsKnight(WeaponData weapon, ArmorData armor,
+            Habits habits = default, float knightHealth = GameBootstrap.KnightHealth)
+        {
+            const float reach = 2f, playerRun = 5f, retreatSpeed = 10f, passed = 4.5f;
+            var arena = new Arena(weapon, armor, habits);
+            arena.TradeMode = weapon.light.Total > 1.5f + 0.55f - DodgeLead - 0.02f;
+            var knight = new KnightBrain();
+            var health = new HealthPool(knightHealth);
+            var poise = new PoiseMeter(GameBootstrap.KnightPoise, 10f);
+            float distance = 14f, chargeArrives = -1f, enteredAt = 0f;
+
+            arena.OnPlayerHitLands = (damage, poiseDamage) =>
+            {
+                if (health.IsDead || distance > reach + 0.6f) return;
+                health.TakeDamage(damage);
+                if (health.IsDead) { knight.NotifyDied(); return; }
+                knight.NotifyHealthRatio(health.Current / health.Max);
+                if (poise.TakePoiseDamage(poiseDamage)) knight.NotifyPoiseBroken();
+            };
+            knight.StateChanged += _ => enteredAt = arena.Time;
+            knight.HitboxOpen += attack =>
+            {
+                if (attack == KnightAttack.Charge) chargeArrives = arena.Time + distance / KnightBrain.ChargeSpeed;
+                else arena.EnemyStrikes(KnightBrain.Def(attack).Damage);
+            };
+
+            knight.Activate();
+            while (!health.IsDead && !arena.PlayerDead && arena.Time < TimeCap)
+            {
+                if (chargeArrives >= 0f && arena.Time >= chargeArrives)
+                {
+                    chargeArrives = -1f;
+                    arena.EnemyStrikes(KnightBrain.Def(KnightAttack.Charge).Damage);
+                    knight.NotifyChargePassed();
+                    distance = passed;
+                }
+                var state = knight.CurrentState;
+                var def = KnightBrain.Def(knight.CurrentAttack);
+                float travel = knight.CurrentAttack == KnightAttack.Charge ? distance / KnightBrain.ChargeSpeed : 0f;
+                arena.PlanDodge(state == KnightStateId.Windup || chargeArrives >= 0f, def.Windup + travel - DodgeLead);
+
+                if (state == KnightStateId.Retreat) distance += retreatSpeed * Dt;
+                else if (state != KnightStateId.Windup && state != KnightStateId.Active)
+                    distance = Mathf.Max(reach, distance - playerRun * Dt);
+
+                bool open = state == KnightStateId.Recovery || state == KnightStateId.Stagger;
+                float duration = state == KnightStateId.Recovery ? def.Recovery
+                    : knight.Mounted || health.Current < health.Max * 0.45f ? KnightBrain.StaggerDuration : KnightBrain.FallDuration;
+                float remaining = open && distance <= reach + 0.1f ? duration - (arena.Time - enteredAt) : 0f;
+                arena.Step(remaining, knight.Mounted ? 0.7f : 0.55f);
+                knight.Tick(Dt, distance);
+                poise.Tick(Dt);
+            }
+            return arena.Result(health.IsDead && !arena.PlayerDead);
+        }
+
         // الساحة المشتركة: عقل اللاعب ومجمّعاته وسياسته.
         private class Arena
         {

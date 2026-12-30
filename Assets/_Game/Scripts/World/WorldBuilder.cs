@@ -26,6 +26,8 @@ namespace SoulsGame.World
             int chunks = BuildTerrain(theme);
             BuildScatter(theme, exclusionCenters, exclusionRadii);
             BuildCave(theme);
+            AshForest.Build(new GameObject("AshForest").transform, theme);
+            BellTower.Build(new GameObject("BellTower").transform, theme);
             return chunks;
         }
 
@@ -116,6 +118,8 @@ namespace SoulsGame.World
             return mesh;
         }
 
+        private static readonly Color AshGround = new Color(0.4f, 0.385f, 0.37f);
+
         public static Mesh GenerateChunkMesh(float originX, float originZ, WorldTheme theme)
         {
             int quads = (int)(ChunkSize / Resolution); // 25
@@ -134,7 +138,8 @@ namespace SoulsGame.World
                     vertices[index] = new Vector3(vx * Resolution, height, vz * Resolution);
                     // عشب ذابل في المنخفض، صخر شاحب في المرتفع
                     float t = Mathf.Clamp01(height / WorldHeightmap.MaxHeight);
-                    colors[index] = LerpColor(theme.grassColor, theme.highGroundColor, t);
+                    colors[index] = LerpColor(LerpColor(theme.grassColor, theme.highGroundColor, t), AshGround,
+                        AshForest.Cover(worldX, worldZ));
                 }
 
             var triangles = new List<int>(quads * quads * 6);
@@ -207,7 +212,7 @@ namespace SoulsGame.World
         private static Material LitMaterial() =>
             new Material(Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard"));
 
-        private static Color LerpColor(Color a, Color b, float t) =>
+        public static Color LerpColor(Color a, Color b, float t) =>
             new Color(a.r + (b.r - a.r) * t, a.g + (b.g - a.g) * t, a.b + (b.b - a.b) * t);
 
         private static void BuildScatter(WorldTheme theme,

@@ -110,7 +110,8 @@ namespace SoulsGame.Core
                 Weapon = player.Weapons.Current?.weaponName ?? "",
                 Armor = player.Armors.Current?.armorName ?? "",
                 Spell = player.Spells.Current?.spellName ?? "",
-                CacheTaken = game.Cache != null && game.Cache.Collected
+                CacheTaken = game.Cache != null && game.Cache.Collected,
+                Stones = player.Upgrades.Stones
             };
             foreach (StoryFlag flag in Enum.GetValues(typeof(StoryFlag)))
                 if (loop.Story.IsSet(flag))
@@ -120,6 +121,10 @@ namespace SoulsGame.Core
             foreach (var shard in game.Shards)
                 if (shard.Collected)
                     data.Shards.Add(shard.id);
+            foreach (var stone in game.Stones)
+                if (stone.Collected)
+                    data.StoneIds.Add(stone.id);
+            foreach (var pair in player.Upgrades.Levels) data.Levels[pair.Key] = pair.Value;
             if (loop.Ledger.HasStain)
             {
                 data.StainSouls = loop.Ledger.Amount;

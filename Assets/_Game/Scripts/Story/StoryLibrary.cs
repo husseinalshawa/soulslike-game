@@ -11,6 +11,8 @@ namespace SoulsGame.Story
         public const string WardensAshesDescription =
             "Still warm. They smell of wet stone and old hymns.";
 
+        public const string TowerKeyHalf = "Half of the Tower Key";
+
         public const int BellReward = 500;
 
         public static NpcQuestline Mara() => new NpcQuestline
