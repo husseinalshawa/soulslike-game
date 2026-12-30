@@ -11,6 +11,16 @@ namespace SoulsGame.UI
 
         public float Sensitivity { get; private set; } = 1f;
         public bool Started { get; private set; }
+        public bool ConfirmingNew { get; private set; }
+
+        // رحلة جديدة فوق أخرى: الضغطة الأولى تحذّر والثانية تنفّذ.
+        public bool RequestNew(bool erasesSave)
+        {
+            if (!erasesSave || ConfirmingNew)
+                return true;
+            ConfirmingNew = true;
+            return false;
+        }
 
         public void AdjustSensitivity(int direction)
         {

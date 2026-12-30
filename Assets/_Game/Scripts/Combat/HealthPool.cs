@@ -37,6 +37,14 @@ namespace SoulsGame.Combat
             }
         }
 
+        // العلاج لا يُحيي ميتاً ولا يتجاوز الحد.
+        public void Heal(float amount)
+        {
+            if (IsDead || amount <= 0f)
+                return;
+            Current = Math.Min(Max, Current + amount);
+        }
+
         public void ResetToFull()
         {
             Current = Max;

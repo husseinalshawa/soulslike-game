@@ -1,4 +1,5 @@
 using SoulsGame.Combat;
+using SoulsGame.Core;
 using SoulsGame.Data;
 using SoulsGame.Enemies;
 using SoulsGame.Player;
@@ -24,6 +25,17 @@ namespace SoulsGame.Tests.Sim
             public bool PlayerWon;
             public int PlayerHitsTaken;
             public int StaminaStalls;
+            public int FlasksDrunk;
+        }
+
+        // لاعب غير نظيف: يفوّت كل تفادٍ رقم MissEvery (0 = لا يفوّت) ويحمل قوارير
+        // يشربها في نافذة العقاب بدل الضرب حين تهبط صحته تحت النصف.
+        public struct Habits
+        {
+            public int MissEvery;
+            public int Flasks;
+            public float BonusHealth;  // لاعب رفع مستواه (Vigor)
+            public float BonusDamage;  // و(Strength)
         }
 
         // عدد ضربات موت اللاعب (صحة 100) تحت تخفيض الدرع — حساب مباشر.
@@ -34,9 +46,9 @@ namespace SoulsGame.Tests.Sim
         }
 
         public static DuelResult PlayerVsEnemy(WeaponData weapon, ArmorData armor,
-            CharacterStats enemyStats, WeaponData enemyWeapon)
+            CharacterStats enemyStats, WeaponData enemyWeapon, Habits habits = default)
         {
-            var arena = new Arena(weapon, armor);
+            var arena = new Arena(weapon, armor, habits);
             // نظيف إن وسعت التصويبة أوسع نافذة (استراحة + إعلان − مهلة تفادٍ)
             arena.TradeMode = weapon.light.Total >
                 enemyWeapon.light.recovery + enemyWeapon.light.windup - DodgeLead - 0.02f;
@@ -70,9 +82,9 @@ namespace SoulsGame.Tests.Sim
         }
 
         public static DuelResult PlayerVsBoss(WeaponData weapon, ArmorData armor,
-            CharacterStats bossStats)
+            CharacterStats bossStats, Habits habits = default)
         {
-            var arena = new Arena(weapon, armor);
+            var arena = new Arena(weapon, armor, habits);
             var boss = new BossBrain();
             var bossHealth = new HealthPool(bossStats.maxHealth);
             var bossPoise = new PoiseMeter(bossStats.maxPoise, 10f);
@@ -132,13 +144,14 @@ namespace SoulsGame.Tests.Sim
 
         // نزال «صدى الجوقة»: مبارز بطورين — مهلة التفادي من إعلان الهجمة
         // الحالية × مقياس الطور، والعقاب من استراحتها × المقياس.
-        public static DuelResult PlayerVsEcho(WeaponData weapon, ArmorData armor)
+        public static DuelResult PlayerVsEcho(WeaponData weapon, ArmorData armor,
+            Habits habits = default, float echoMaxHealth = GameBootstrap.EchoHealth)
         {
-            var arena = new Arena(weapon, armor);
+            var arena = new Arena(weapon, armor, habits);
             // مقايضة إن ضاقت أوسع نافذة نظيفة (استراحة القطع + إعلانه − مهلة القطع)
             arena.TradeMode = weapon.light.Total > 0.9f + 0.45f - 0.15f - 0.02f;
             var echo = new EchoBrain();
-            var echoHealth = new HealthPool(1400f);
+            var echoHealth = new HealthPool(echoMaxHealth);
             var echoPoise = new PoiseMeter(90f, 10f);
 
             arena.OnPlayerHitLands = (damage, poise) =>
@@ -201,24 +214,30 @@ namespace SoulsGame.Tests.Sim
 
             private int hitsTaken;
             private int staminaStalls;
+            private readonly Habits habits;
+            private readonly FlaskPool flasks;
+            private int windupsSeen;
 
-            public Arena(WeaponData playerWeapon, ArmorData playerArmor)
+            public Arena(WeaponData playerWeapon, ArmorData playerArmor, Habits playerHabits)
             {
+                habits = playerHabits;
+                flasks = new FlaskPool(habits.Flasks);
                 weapon = playerWeapon;
                 armor = playerArmor;
                 var stats = ScriptableObject.CreateInstance<CharacterStats>();
                 stamina = new StaminaPool(stats.maxStamina, stats.staminaRegenPerSecond,
                     stats.staminaRegenDelay, stats.blockingRegenMultiplier);
-                brain = new PlayerBrain(stamina, playerWeapon, stats, new FocusPool(60f));
+                brain = new PlayerBrain(stamina, playerWeapon, stats, new FocusPool(60f)) { Flasks = flasks };
                 brain.SetDodgeProfile(playerArmor.dodgeDurationMultiplier);
-                health = new HealthPool(stats.maxHealth);
+                health = new HealthPool(stats.maxHealth + habits.BonusHealth);
 
                 brain.InvulnerabilityChanged += v => invulnerable = v;
+                brain.FlaskDrunk += () => health.Heal(health.Max * FlaskPool.HealFraction);
                 brain.HitboxOpen += type =>
                 {
                     float damage = type == AttackType.Heavy ? weapon.heavyDamage : weapon.lightDamage;
                     float poise = type == AttackType.Heavy ? weapon.heavyPoiseDamage : weapon.lightPoiseDamage;
-                    OnPlayerHitLands?.Invoke(damage, poise);
+                    OnPlayerHitLands?.Invoke(damage + habits.BonusDamage, poise);
                 };
             }
 
@@ -243,7 +262,9 @@ namespace SoulsGame.Tests.Sim
                     if (windupStartedAt < 0f)
                     {
                         windupStartedAt = Time;
-                        dodgeAt = Time + Mathf.Max(0.02f, impactLeadFromWindupStart);
+                        windupsSeen++;
+                        bool slips = habits.MissEvery > 0 && windupsSeen % habits.MissEvery == 0;
+                        dodgeAt = slips ? -1f : Time + Mathf.Max(0.02f, impactLeadFromWindupStart);
                     }
                     return;
                 }
@@ -269,6 +290,12 @@ namespace SoulsGame.Tests.Sim
                 bool inLightAttack = brain.CurrentState == PlayerStateId.AttackLight;
                 if (!inLightAttack)
                     comboRequested = false;
+                if (idle && punishWindow && flasks.Charges > 0 && health.Current < health.Max * 0.5f &&
+                    PlayerBrain.DrinkDuration <= budget)
+                {
+                    brain.RequestDrink();
+                    idle = false;
+                }
                 // تسلسل الكومبو: أثناء الضربة يُطلب التالي (مرة) إن انتهى
                 // التسلسل الممدد قبل موعد التفادي — الخناجر تعيش على هذا
                 bool comboing = inLightAttack && punishWindow && !comboRequested &&
@@ -313,7 +340,8 @@ namespace SoulsGame.Tests.Sim
                 Seconds = Time,
                 PlayerWon = won,
                 PlayerHitsTaken = hitsTaken,
-                StaminaStalls = staminaStalls
+                StaminaStalls = staminaStalls,
+                FlasksDrunk = habits.Flasks - flasks.Charges
             };
         }
     }

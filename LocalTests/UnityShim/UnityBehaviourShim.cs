@@ -48,6 +48,13 @@ namespace UnityEngine
         }
     }
 
+    // خارج اللعب: البناء في الاختبار لا يمس قرصاً
+    public static class Application
+    {
+        public static bool isPlaying => false;
+        public static string persistentDataPath => "";
+    }
+
     public static class Time
     {
         public static float deltaTime => 0f;

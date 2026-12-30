@@ -48,7 +48,7 @@ namespace SoulsGame.EditorTools
             }
             CreateAssetIfMissing<CharacterStats>("Assets/_Game/Data/EnemyMeleeStats.asset", s =>
             {
-                s.maxHealth = 150f;
+                s.maxHealth = GameBootstrap.SoldierHealth;
                 s.maxPoise = 30f;
                 s.soulsReward = 100;
             });
@@ -70,7 +70,7 @@ namespace SoulsGame.EditorTools
             // المرتّلون الغارقون (المرحلة 5)
             CreateAssetIfMissing<CharacterStats>("Assets/_Game/Data/ChanterStats.asset", s =>
             {
-                s.maxHealth = 200f;
+                s.maxHealth = GameBootstrap.ChanterHealth;
                 s.maxPoise = 40f;
                 s.runSpeed = 2.5f;
                 s.soulsReward = 150;
@@ -85,7 +85,7 @@ namespace SoulsGame.EditorTools
             CreateAssetIfMissing<WorldTheme>("Assets/_Game/Data/WorldTheme.asset", null);
             CreateAssetIfMissing<CharacterStats>("Assets/_Game/Data/BossStats.asset", s =>
             {
-                s.maxHealth = 1000f;
+                s.maxHealth = GameBootstrap.WardenHealth;
                 s.maxPoise = 120f;
                 s.runSpeed = 3.5f;
                 s.soulsReward = 2000;
@@ -103,12 +103,17 @@ namespace SoulsGame.EditorTools
             // المرحلة 7 — صدى الجوقة ونصل المرتّل
             CreateAssetIfMissing<CharacterStats>("Assets/_Game/Data/EchoStats.asset", s =>
             {
-                s.maxHealth = 1400f;
+                s.maxHealth = GameBootstrap.EchoHealth;
                 s.maxPoise = 90f;
                 s.runSpeed = 6f;
                 s.soulsReward = 4000;
             });
             CreateGearAssetIfMissing("Assets/_Game/Data/Weapon_CantorsBlade.asset", GearLibrary.CantorsBlade());
+
+            // ترحيل موازنة المرحلة 8: الأصل الذي لم يعدّله أحد يأخذ الصحة الجديدة
+            MigrateHealth("Assets/_Game/Data/EnemyMeleeStats.asset", 150f, GameBootstrap.SoldierHealth);
+            MigrateHealth("Assets/_Game/Data/ChanterStats.asset", 200f, GameBootstrap.ChanterHealth);
+            MigrateHealth("Assets/_Game/Data/BossStats.asset", 1000f, GameBootstrap.WardenHealth);
 
             AssetDatabase.SaveAssets();
             Debug.Log("SoulsGame: data assets ready under Assets/_Game/Data/");
@@ -157,6 +162,15 @@ namespace SoulsGame.EditorTools
                 return;
             }
             AssetDatabase.CreateAsset(instance, path);
+        }
+
+        private static void MigrateHealth(string path, float from, float to)
+        {
+            var stats = AssetDatabase.LoadAssetAtPath<CharacterStats>(path);
+            if (stats == null || stats.maxHealth != from)
+                return;
+            stats.maxHealth = to;
+            EditorUtility.SetDirty(stats);
         }
 
         private static void CreateAssetIfMissing<T>(string path, System.Action<T> configure) where T : ScriptableObject

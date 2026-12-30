@@ -9,6 +9,7 @@ namespace SoulsGame.Progression
         private int currentIndex;
 
         public int Count => items.Count;
+        public IReadOnlyList<T> Items => items;
         public T Current => items.Count > 0 ? items[currentIndex] : null;
 
         public bool Add(T item)

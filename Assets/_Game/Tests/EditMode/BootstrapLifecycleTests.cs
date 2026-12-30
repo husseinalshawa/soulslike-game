@@ -66,7 +66,7 @@ namespace SoulsGame.Tests
 
             Assert.IsNotNull(bootstrap.Boss, "البوس بُني");
             Assert.AreEqual(Enemies.BossStateId.Dormant, bootstrap.Boss.Brain.CurrentState, "خامل قبل عبور الضباب");
-            Assert.AreEqual(1000f, bootstrap.Boss.Damageable.Health.Max, "صحة البوس 1000");
+            Assert.AreEqual(1150f, bootstrap.Boss.Damageable.Health.Max, "صحة البوس 1150 — موازنة المرحلة 8");
 
             bootstrap.Boss.BeginFight();
             Assert.AreEqual(Enemies.BossStateId.Approach, bootstrap.Boss.Brain.CurrentState);

@@ -3,25 +3,30 @@ using UnityEngine;
 namespace SoulsGame.World
 {
     // كنز أرواح الكهف: بلورة تُلمس مرة واحدة — لا تعود بالراحة
-    // (علم في الجلسة؛ الحفظ للقرص خارج النطاق).
+    // ولا بالحفظ.
     public class SoulsCache : MonoBehaviour
     {
         public const float CollectRadius = 1.5f;
 
         public int amount = 800;
 
-        private bool collected;
+        public bool Collected { get; private set; }
 
         // يعيد المبلغ عند أول لمسة ضمن النطاق، وإلا صفراً.
         public int TryCollect(Vector3 playerPosition)
         {
-            if (collected || Vector3.Distance(playerPosition, transform.position) > CollectRadius)
+            if (Collected || Vector3.Distance(playerPosition, transform.position) > CollectRadius)
                 return 0;
 
-            collected = true;
+            MarkCollected();
+            return amount;
+        }
+
+        public void MarkCollected()
+        {
+            Collected = true;
             var renderer = GetComponent<Renderer>();
             if (renderer != null) renderer.enabled = false;
-            return amount;
         }
     }
 }

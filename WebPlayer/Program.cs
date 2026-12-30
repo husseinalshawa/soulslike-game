@@ -8,14 +8,63 @@ public static partial class WebGame
 {
     private static GameBootstrap bootstrap;
 
+    // النص يختاره save.js (الجهاز أو الحساب) عند البدء، والكتابة تعود إليه.
+    private class PageStore : ISaveStore
+    {
+        public string Text;
+        public string Read() => Text;
+        public bool Write(string text)
+        {
+            Text = text;
+            return Web.Bridge.JsSave(text);
+        }
+    }
+
+    private static readonly PageStore store = new();
+
     public static void Main() { }
 
     [JSExport]
     internal static void Boot()
     {
+        GameBootstrap.CreateStore = () => store;
         bootstrap = new GameObject("Bootstrap").AddComponent<GameBootstrap>();
+        bootstrap.Loop.titleScreen.hintLabel.text = ""; // القائمة حول اللعبة تتولى البدء
         WireSounds();
         Web.Bridge.Sync();
+    }
+
+    // متابعة نص محفوظ، أو رحلة جديدة (بلا نص أو fresh).
+    [JSExport]
+    internal static void Start(string save, bool fresh)
+    {
+        store.Text = save;
+        bootstrap.Loop.BeginGame(fresh);
+    }
+
+    // جولة تفرّج: تبدأ من أي موقع ولا تُحفظ أبداً.
+    [JSExport]
+    internal static void Tour(double x, double y, double z)
+    {
+        bootstrap.Loop.Saves = null;
+        bootstrap.Loop.BeginGame();
+        Teleport(x, y, z);
+    }
+
+    [JSExport] internal static void Flush() => bootstrap.Saves.Flush();
+
+    // ما تعرضه القائمة عن نص محفوظ دون تشغيله
+    [JSExport]
+    internal static string SaveInfo(string text)
+    {
+        if (!SaveData.TryRead(text, out var save))
+            return "{\"state\":\"unreadable\"}";
+        int points = 0, basis = bootstrap.Player.Progression.BaseStat;
+        foreach (int stat in new[] { save.Vigor, save.Endurance, save.Strength, save.Mind })
+            points += Math.Max(0, stat - basis);
+        string place = save.LastRest >= 0 && save.LastRest < placeNames.Length ? placeNames[save.LastRest] : "";
+        return FormattableString.Invariant(
+            $"{{\"state\":\"ok\",\"at\":{save.SavedAt},\"level\":{1 + points},\"place\":\"{place}\"}}");
     }
 
     private static void WireSounds()
@@ -40,6 +89,8 @@ public static partial class WebGame
             if (state == SoulsGame.Player.PlayerStateId.Dodge) Web.Bridge.JsSound("dodge");
             if (state == SoulsGame.Player.PlayerStateId.Death) Web.Bridge.JsSound("death");
         };
+        player.Brain.FlaskDrunk += () => Web.Bridge.JsSound("drink");
+        player.Brain.FlaskRejected += () => Web.Bridge.JsSound("empty");
         player.Damageable.Damaged += _ => Web.Bridge.JsSound("hurt");
         foreach (var enemy in bootstrap.AllEnemies)
         {
@@ -108,7 +159,7 @@ public static partial class WebGame
         Vector3 to = p.lockOn.CurrentTarget is UnityEngine.Component aim ? aim.transform.position - t : Vector3.zero;
         to.y = 0f;
         return FormattableString.Invariant(
-            $"{{\"gap\":{to.magnitude:0.00},\"aim\":{Vector3.Angle(p.transform.forward, to):0},\"x\":{t.x:0.00},\"y\":{t.y:0.00},\"z\":{t.z:0.00},\"state\":\"{p.Brain.CurrentState}\",\"hp\":{p.Damageable.Health.Current:0},\"hpMax\":{p.Damageable.Health.Max:0},\"stamina\":{p.Stamina.Current:0},\"souls\":{p.Wallet.Current},\"locked\":\"{locked}\",\"riding\":{(p.IsRiding ? "true" : "false")},\"boss\":\"{bootstrap.Boss.Brain.CurrentState}\",\"bossHp\":{bootstrap.Boss.Damageable.Health.Current:0},\"echo\":\"{bootstrap.Echo.Brain.CurrentState}\",\"echoHp\":{bootstrap.Echo.Damageable.Health.Current:0},\"grounded\":{(p.GetComponent<CharacterController>().isGrounded ? "true" : "false")}}}");
+            $"{{\"gap\":{to.magnitude:0.00},\"aim\":{Vector3.Angle(p.transform.forward, to):0},\"x\":{t.x:0.00},\"y\":{t.y:0.00},\"z\":{t.z:0.00},\"state\":\"{p.Brain.CurrentState}\",\"hp\":{p.Damageable.Health.Current:0},\"hpMax\":{p.Damageable.Health.Max:0},\"stamina\":{p.Stamina.Current:0},\"souls\":{p.Wallet.Current},\"flasks\":{p.Flasks.Charges},\"flaskMax\":{p.Flasks.Max},\"rest\":{bootstrap.Loop.Graces.LastRestId},\"level\":{p.Progression.Level},\"menu\":{(bootstrap.Loop.levelUpMenu.IsOpen ? "true" : "false")},\"locked\":\"{locked}\",\"riding\":{(p.IsRiding ? "true" : "false")},\"boss\":\"{bootstrap.Boss.Brain.CurrentState}\",\"bossHp\":{bootstrap.Boss.Damageable.Health.Current:0},\"echo\":\"{bootstrap.Echo.Brain.CurrentState}\",\"echoHp\":{bootstrap.Echo.Damageable.Health.Current:0},\"grounded\":{(p.GetComponent<CharacterController>().isGrounded ? "true" : "false")}}}");
     }
 
     [JSExport]
@@ -119,6 +170,8 @@ public static partial class WebGame
             case "ash": bootstrap.Loop.Story.Set(SoulsGame.Story.StoryFlag.AshPlaced); break;
             case "die": bootstrap.Player.Damageable.Health.TakeDamage(99999f); break;
             case "heal": bootstrap.Player.Damageable.ResetToFull(); break;
+            case "hurt": bootstrap.Player.Damageable.Health.TakeDamage(60f); break;
+            case "echo": bootstrap.Echo.Damageable.Health.TakeDamage(99999f); break;
             case "boss": bootstrap.Boss.Damageable.Health.TakeDamage(99999f); break;
         }
     }

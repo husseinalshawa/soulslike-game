@@ -12,6 +12,7 @@ namespace SoulsGame.Progression
         private class Site
         {
             public int Id;
+            public string Name;
             public Vector3 Position;
             public bool Discovered;
         }
@@ -19,13 +20,46 @@ namespace SoulsGame.Progression
         private readonly List<Site> sites = new List<Site>();
 
         public Vector3 RespawnPosition { get; private set; }
+        public int LastRestId { get; private set; }
         public int SiteCount => sites.Count;
 
-        public void AddSite(int id, Vector3 position, bool discovered)
+        public void AddSite(int id, Vector3 position, bool discovered, string name = null)
         {
-            sites.Add(new Site { Id = id, Position = position, Discovered = discovered });
+            sites.Add(new Site { Id = id, Name = name ?? $"Grace {id}", Position = position, Discovered = discovered });
             if (sites.Count == 1)
+            {
                 RespawnPosition = position;
+                LastRestId = id;
+            }
+        }
+
+        private Site Find(int id)
+        {
+            foreach (var site in sites)
+                if (site.Id == id)
+                    return site;
+            return null;
+        }
+
+        public bool IsDiscovered(int siteId) => Find(siteId)?.Discovered ?? false;
+        public string NameOf(int siteId) => Find(siteId)?.Name ?? "";
+
+        public List<int> DiscoveredIds()
+        {
+            var ids = new List<int>();
+            foreach (var site in sites)
+                if (site.Discovered)
+                    ids.Add(site.Id);
+            return ids;
+        }
+
+        public void Restore(IEnumerable<int> discovered, int lastRest)
+        {
+            foreach (int id in discovered)
+                if (Find(id) is Site site)
+                    site.Discovered = true;
+            if (IsDiscovered(lastRest))
+                RestAt(lastRest);
         }
 
         // يكتشف أقرب موقع غير مكتشف ضمن النطاق ويعيد معرّفه، وإلا -1.
@@ -60,20 +94,15 @@ namespace SoulsGame.Progression
 
         public void RestAt(int siteId)
         {
-            foreach (var site in sites)
-                if (site.Id == siteId)
-                {
-                    RespawnPosition = site.Position;
-                    return;
-                }
+            if (!(Find(siteId) is Site site))
+                return;
+            RespawnPosition = site.Position;
+            LastRestId = siteId;
         }
 
         public Vector3 PositionOf(int siteId)
         {
-            foreach (var site in sites)
-                if (site.Id == siteId)
-                    return site.Position;
-            return RespawnPosition;
+            return Find(siteId)?.Position ?? RespawnPosition;
         }
     }
 }

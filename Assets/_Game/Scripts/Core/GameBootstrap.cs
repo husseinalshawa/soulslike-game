@@ -41,6 +41,12 @@ namespace SoulsGame.Core
         public SpellData boltSpellData;
         public SpellData buffSpellData;
 
+        // صحة الخصوم الافتراضية — من تقرير الموازنة، يقرؤها المحاكي وقائمة المحرر أيضاً
+        public const float SoldierHealth = 180f;
+        public const float ChanterHealth = 230f;
+        public const float WardenHealth = 1150f;
+        public const float EchoHealth = 1400f;
+
         public int TerrainChunkCount { get; private set; }
 
         // مواضع محتوى المرج (يستهلكها البناء والنثر كمناطق إقصاء)
@@ -55,6 +61,12 @@ namespace SoulsGame.Core
         public HorseAvatar Horse { get; private set; }
         public SoulsCache Cache { get; private set; }
         public GearPickup[] Pickups { get; private set; }
+        public FlaskShard[] Shards { get; private set; }
+        public SaveSystem Saves { get; private set; }
+
+        // أين يُحفظ: المتصفح والاختبارات تبدله؛ خارج اللعب الفعلي لا حفظ إطلاقاً
+        public static System.Func<ISaveStore> CreateStore = () =>
+            Application.isPlaying ? new FileSaveStore(Application.persistentDataPath) : null;
         public GameLoop Loop { get; private set; }
         public Story.KeyItemPickup BellPickup { get; private set; }
         public EchoAvatar Echo { get; private set; }
@@ -68,6 +80,7 @@ namespace SoulsGame.Core
         public UI.EnemyHealthBar LockOnBar { get; private set; }
         public GameObject MarshWater { get; private set; }
 
+        private GameObject bossFog, cryptFog;
         private UI.Toast victoryBanner;
         private WorldTheme workingTheme;
         private Light cachedSun;
@@ -80,7 +93,7 @@ namespace SoulsGame.Core
             if (enemyStats == null)
             {
                 enemyStats = ScriptableObject.CreateInstance<CharacterStats>();
-                enemyStats.maxHealth = 150f;
+                enemyStats.maxHealth = SoldierHealth;
                 enemyStats.maxPoise = 30f;
                 enemyStats.soulsReward = 100;
             }
@@ -96,7 +109,7 @@ namespace SoulsGame.Core
             if (bossStats == null)
             {
                 bossStats = ScriptableObject.CreateInstance<CharacterStats>();
-                bossStats.maxHealth = 1000f;
+                bossStats.maxHealth = WardenHealth;
                 bossStats.maxPoise = 120f;
                 bossStats.runSpeed = 3.5f;
                 bossStats.soulsReward = 2000;
@@ -107,7 +120,7 @@ namespace SoulsGame.Core
             if (chanterStats == null)
             {
                 chanterStats = ScriptableObject.CreateInstance<CharacterStats>();
-                chanterStats.maxHealth = 200f;
+                chanterStats.maxHealth = ChanterHealth;
                 chanterStats.maxPoise = 40f;
                 chanterStats.runSpeed = 2.5f;
                 chanterStats.soulsReward = 150;
@@ -123,7 +136,7 @@ namespace SoulsGame.Core
             if (echoStats == null)
             {
                 echoStats = ScriptableObject.CreateInstance<CharacterStats>();
-                echoStats.maxHealth = 1400f;
+                echoStats.maxHealth = EchoHealth;
                 echoStats.maxPoise = 90f;
                 echoStats.runSpeed = 6f;
                 echoStats.soulsReward = 4000;
@@ -201,7 +214,9 @@ namespace SoulsGame.Core
             BuildGearPickups();
             BuildChapelAndStory();
             BuildCryptFight();
+            BuildFlaskShards();
             WireFeel();
+            WireSaves();
             BuildTitleScreen();
         }
 
@@ -211,7 +226,7 @@ namespace SoulsGame.Core
             float floorY = WorldBuilder.CryptFloorY;
 
             // موقع الراحة الخامس (site 4) أسفل السلم + شعلته
-            Loop.Graces.AddSite(4, cryptResult.GracePosition, discovered: false);
+            Loop.Graces.AddSite(4, cryptResult.GracePosition, discovered: false, "Bell Crypt");
             var markers = new GraceSiteMarker[Loop.graceMarkers.Length + 1];
             Loop.graceMarkers.CopyTo(markers, 0);
             markers[markers.Length - 1] =
@@ -241,6 +256,7 @@ namespace SoulsGame.Core
 
             Loop.echo = Echo;
             Loop.cryptGate = gate;
+            cryptFog = fogVisual;
             Loop.cryptSealPosition = cryptResult.SealPosition;
 
             // الخاتمة توقظ ما تحت: الختم يغوص عند AshPlaced
@@ -254,16 +270,24 @@ namespace SoulsGame.Core
             Echo.Defeated += () =>
             {
                 Player.Wallet.Add(echoStats.soulsReward);
-                gate.Seal(false);
-                var fogRenderer = fogVisual.GetComponent<Renderer>();
-                if (fogRenderer != null) fogRenderer.enabled = false;
+                OpenForever(gate, fogVisual);
                 if (victoryBanner != null)
                     victoryBanner.Show("THE CHOIR RESTS");
                 Loop.Story.Set(Story.StoryFlag.EchoDefeated);
                 // النصل يولد مكان الجثة — مرة واحدة للأبد
-                BladePickup = BuildGearPickup(cantorsBladeData, null,
-                    Echo.transform.position + Vector3.up * 0.3f);
+                DropBlade(Echo.transform.position);
             };
+        }
+
+        private void DropBlade(Vector3 bodyCenter) =>
+            BladePickup = BuildGearPickup(cantorsBladeData, null, bodyCenter + Vector3.up * 0.3f);
+
+        // بعد هزيمة البوس: الضباب يختفي والعبور حر
+        private static void OpenForever(FogGate gate, GameObject fogVisual)
+        {
+            gate.Disarm();
+            var fogRenderer = fogVisual.GetComponent<Renderer>();
+            if (fogRenderer != null) fogRenderer.enabled = false;
         }
 
         private EchoAvatar BuildEcho(Vector3 position)
@@ -329,8 +353,132 @@ namespace SoulsGame.Core
             title.cameraRig = Player.cameraRig;
             UI.HudBuilder.BuildTitleVisuals(title);
             Loop.titleScreen = title;
+            title.HasSave = () => Saves.HasText;
+            title.OnNewJourney = () => Loop.BeginGame(fresh: true);
+            if (title.hintLabel != null)
+                title.hintLabel.text = Saves.HasJourney ? UI.TitleScreen.ContinueHint
+                    : Saves.HasText ? UI.TitleScreen.UnreadableHint : UI.TitleScreen.BeginHint;
             Player.InputLocked = true;
             EnemyAvatar.AggroSuppressed = true;
+        }
+
+        // ---- الحفظ ----
+
+        private void WireSaves()
+        {
+            Saves = new SaveSystem(this, CreateStore?.Invoke());
+            Loop.Saves = Saves;
+            Loop.Story.FlagChanged += _ => Saves.RequestCheck();
+            Loop.levelUpMenu.BindTravel(Loop.TravelDestinations, Loop.Graces.NameOf, id => Loop.TravelTo(id));
+        }
+
+        private void OnApplicationQuit() => Saves?.Flush();
+        private void OnApplicationPause(bool paused) { if (paused) Saves?.Flush(); }
+
+        // يعيد عالماً مبنياً للتو إلى ما كانت عليه الرحلة — بلا جوائز ولا أصوات.
+        public void RestoreJourney(SaveData data)
+        {
+            Player.Progression.Restore(data.Vigor, data.Endurance, data.Strength, data.Mind);
+            Player.ApplyProgression();
+
+            var weapons = new[]
+            {
+                playerWeapon, greatswordData, twinDaggersData, spearData, warhammerData, cantorsBladeData
+            };
+            foreach (string name in data.Weapons)
+                Player.Weapons.Add(System.Array.Find(weapons, w => w.weaponName == name));
+            Player.Weapons.Select(System.Array.Find(weapons, w => w.weaponName == data.Weapon));
+            var armors = new[] { clothArmorData, leatherArmorData, plateArmorData };
+            foreach (string name in data.Armors)
+                Player.Armors.Add(System.Array.Find(armors, a => a.armorName == name));
+            Player.Armors.Select(System.Array.Find(armors, a => a.armorName == data.Armor));
+            foreach (var spell in Player.Spells.Items)
+                if (spell.spellName == data.Spell)
+                {
+                    Player.Spells.Select(spell);
+                    break;
+                }
+            Player.EquipCurrentWeapon();
+            Player.EquipCurrentArmor();
+            foreach (var pickup in Pickups)
+                if (Owned(pickup.weapon, Player.Weapons.Items) || Owned(pickup.armor, Player.Armors.Items))
+                    pickup.MarkCollected();
+
+            foreach (string item in data.KeyItems) Player.KeyItems.Add(item);
+            foreach (string name in data.Flags)
+                if (System.Enum.TryParse(name, out Story.StoryFlag flag))
+                    Loop.Story.Restore(flag);
+            if (Loop.Story.IsSet(Story.StoryFlag.BellFound)) BellPickup.MarkCollected();
+            if (Loop.Story.IsSet(Story.StoryFlag.BossDefeated))
+            {
+                Boss.RestoreDefeated();
+                OpenForever(Loop.fogGate, bossFog);
+            }
+            if (Loop.Story.IsSet(Story.StoryFlag.AshPlaced))
+            {
+                CryptSeal.SetActive(false);
+                StartThemeShift();
+                TickThemeShift(ThemeShiftSeconds); // اللون الدافئ من أول إطار
+            }
+            if (Loop.Story.IsSet(Story.StoryFlag.EchoDefeated))
+            {
+                Vector3 body = Echo.transform.position;
+                Echo.RestoreDefeated();
+                OpenForever(Loop.cryptGate, cryptFog);
+                if (!Owned(cantorsBladeData, Player.Weapons.Items))
+                    DropBlade(body);
+            }
+
+            if (data.CacheTaken) Cache.MarkCollected();
+            foreach (var shard in Shards)
+                if (data.Shards.Contains(shard.id))
+                {
+                    shard.MarkCollected();
+                    Player.Flasks.Grow();
+                }
+
+            Player.Wallet.Add(data.Souls);
+            Loop.RestorePlace(data);
+            Player.Damageable.ResetToFull();
+            Player.Stamina.ResetToFull();
+            Player.Focus.ResetToFull();
+            Player.Flasks.Refill();
+        }
+
+        private static bool Owned<T>(T item, System.Collections.Generic.IReadOnlyList<T> items) where T : class
+        {
+            if (item != null)
+                foreach (var owned in items)
+                    if (ReferenceEquals(owned, item))
+                        return true;
+            return false;
+        }
+
+        // شظيتا القارورة: خلف شجرة سيلا، وركن الكنيسة الشمالي الغربي خلف المرتّل
+        private void BuildFlaskShards()
+        {
+            Vector3 chapel = WorldHeightmap.MarshCenter;
+            Shards = new[]
+            {
+                BuildFlaskShard(0, WorldBuilder.OnGround(-43f, -70.6f, 0.6f)),
+                BuildFlaskShard(1, new Vector3(chapel.x - 7.6f, WorldHeightmap.MarshFloorY + 0.9f, chapel.z + 16.4f))
+            };
+        }
+
+        private FlaskShard BuildFlaskShard(int id, Vector3 position)
+        {
+            var go = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+            go.name = $"FlaskShard_{id}";
+            go.transform.position = position;
+            go.transform.localScale = new Vector3(0.28f, 0.26f, 0.28f);
+            Tint(go, new Color(0.95f, 0.3f, 0.16f));
+            var shardCollider = go.GetComponent<Collider>();
+            if (shardCollider != null) shardCollider.enabled = false;
+            var shard = go.AddComponent<FlaskShard>();
+            shard.id = id;
+            shard.player = Player;
+            shard.toast = Loop.toast;
+            return shard;
         }
 
         // ربط الإحساس: hit-stop حسب حالة عقل اللاعب، واهتزازات الكاميرا.
@@ -377,12 +525,16 @@ namespace SoulsGame.Core
                     toAttacker, SteelSparks, 10, 5.5f);
             };
             Player.Brain.GuardBroken += () => rig?.Shake.Shake(0.25f, 0.3f);
+            // الشربة: دفء يصعد من الجسد لحظة العلاج
+            Player.Brain.FlaskDrunk += () =>
+                Effects.Sparks(Player.transform.position + Vector3.up * 0.2f, Vector3.up, FlaskSparks, 12, 3f);
             // إشعار تبديل العتاد (Tab/G/V) باسم القطعة
             Player.GearChanged += message => Loop.toast?.Show(message);
         }
 
         public const float HeavyPoise = 30f;
         private static readonly Color SteelSparks = new Color(1f, 0.86f, 0.5f);
+        private static readonly Color FlaskSparks = new Color(1f, 0.55f, 0.25f);
         private static readonly Color HurtSparks = new Color(0.62f, 0.12f, 0.1f);
 
         // ضربة على عدو: التجميد من وزن السلاح، والاهتزاز درجات (خفيفة/ثقيلة/كسر توازن/قتل).
@@ -432,7 +584,7 @@ namespace SoulsGame.Core
             // موقع الراحة الرابع (site 3) على أرض جافة قبالة المستنقع من الجنوب-الغرب
             // (خارج الحوض ومنطقة دمجه ومربع سطح الماء — لا راحة غارقة)
             var chapelGrace = WorldBuilder.OnGround(80f, 40f, 1.1f);
-            Loop.Graces.AddSite(3, chapelGrace, discovered: false);
+            Loop.Graces.AddSite(3, chapelGrace, discovered: false, "Sunken Chapel");
             Loop.graceMarkers = new[]
             {
                 Loop.graceMarkers[0], Loop.graceMarkers[1], Loop.graceMarkers[2],
@@ -507,6 +659,8 @@ namespace SoulsGame.Core
             return npc;
         }
 
+        private const float ThemeShiftSeconds = 8f;
+
         // الخاتمة: المرج يستعيد مسحة لون — تحول 8 ثوانٍ نحو سماء أدفأ وضباب أخف
         private void StartThemeShift()
         {
@@ -527,7 +681,7 @@ namespace SoulsGame.Core
             warm.caveColor = worldTheme.caveColor;
 
             workingTheme = ScriptableObject.CreateInstance<WorldTheme>();
-            ActiveThemeShift = new ThemeShift(worldTheme, warm, 8f);
+            ActiveThemeShift = new ThemeShift(worldTheme, warm, ThemeShiftSeconds);
         }
 
         private void Update()
@@ -535,6 +689,7 @@ namespace SoulsGame.Core
             // hit-stop يُدار بزمن غير مقيس كي لا يجمد نفسه
             HitStop.Tick(Time.unscaledDeltaTime);
             Time.timeScale = HitStop.CurrentScale;
+            Saves.Tick(Time.unscaledDeltaTime);
 
             TickThemeShift(Time.deltaTime);
         }
@@ -735,8 +890,8 @@ namespace SoulsGame.Core
                 WorldHeightmap.MidGraceCenter.z, 1.1f);
             var caveGrace = WorldBuilder.OnGround(WorldHeightmap.CaveMouthCenter.x,
                 WorldHeightmap.CaveMouthCenter.z, 1.1f);
-            Loop.Graces.AddSite(1, midGrace, discovered: false);
-            Loop.Graces.AddSite(2, caveGrace, discovered: false);
+            Loop.Graces.AddSite(1, midGrace, discovered: false, "Meadow Crossing");
+            Loop.Graces.AddSite(2, caveGrace, discovered: false, "Cave Mouth");
 
             Loop.graceMarkers = new[]
             {
@@ -780,16 +935,14 @@ namespace SoulsGame.Core
 
             Loop.boss = Boss;
             Loop.fogGate = gate;
+            bossFog = fogVisual;
 
             victoryBanner = UI.HudBuilder.BuildBanner();
             UI.HudBuilder.BuildBossBar(Boss);
             Boss.Defeated += () =>
             {
                 Player.Wallet.Add(bossStats.soulsReward);
-                gate.Seal(false);
-                // الضباب يختفي مع النصر (المواصفة §5)
-                var fogRenderer = fogVisual.GetComponent<Renderer>();
-                if (fogRenderer != null) fogRenderer.enabled = false;
+                OpenForever(gate, fogVisual); // المواصفة §5
                 if (victoryBanner != null)
                     victoryBanner.Show("GREAT ENEMY FELLED");
             };

@@ -177,12 +177,14 @@ namespace UnityEngine.InputSystem
         public Controls.KeyControl leftShiftKey => null;
         public Controls.KeyControl leftArrowKey => null;
         public Controls.KeyControl rightArrowKey => null;
+        public Controls.KeyControl nKey => null;
     }
 
     public class Gamepad
     {
         public static Gamepad current => null;
         public Controls.DpadControl dpad => null;
+        public Controls.KeyControl buttonNorth => null;
     }
 
     public enum InputActionType { Value, Button, PassThrough }

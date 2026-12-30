@@ -34,12 +34,14 @@ namespace UnityEngine.InputSystem
         public Controls.KeyControl leftShiftKey { get; } = new("<Keyboard>/leftShift");
         public Controls.KeyControl leftArrowKey { get; } = new("<Keyboard>/leftArrow");
         public Controls.KeyControl rightArrowKey { get; } = new("<Keyboard>/rightArrow");
+        public Controls.KeyControl nKey { get; } = new("<Keyboard>/n");
     }
 
     public class Gamepad
     {
         public static Gamepad current { get; } = new();
         public Controls.DpadControl dpad { get; } = new();
+        public Controls.KeyControl buttonNorth { get; } = new("<Gamepad>/buttonNorth");
     }
 
     public enum InputActionType { Value, Button, PassThrough }

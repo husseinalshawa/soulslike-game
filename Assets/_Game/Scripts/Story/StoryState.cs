@@ -25,6 +25,9 @@ namespace SoulsGame.Story
 
         public bool IsSet(StoryFlag flag) => flags.Contains(flag);
 
+        // استعادة من الحفظ: صامتة — لا أجراس ولا لافتات لما حدث من قبل.
+        public void Restore(StoryFlag flag) => flags.Add(flag);
+
         public void Set(StoryFlag flag)
         {
             if (!flags.Add(flag))

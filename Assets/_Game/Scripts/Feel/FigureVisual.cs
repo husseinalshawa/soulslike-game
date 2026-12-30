@@ -12,6 +12,8 @@ namespace SoulsGame.Feel
     {
         private const float ShoulderHeight = 1.42f;
         private const float HipHeight = 0.86f;
+        private static readonly Quaternion OffArmRest = Quaternion.Euler(-18f, 0f, -10f);
+        private static readonly Quaternion OffArmSip = Quaternion.Euler(-138f, 34f, 0f);
 
         private struct Part
         {
@@ -26,6 +28,9 @@ namespace SoulsGame.Feel
         private Transform weapon;
         private Transform tilt;      // يدور حول القدمين
         private Transform arm;
+        private Transform offArm;
+        private GameObject flask;    // في اليد الأخرى أثناء الشرب فقط
+        private float sip;           // 0 راحة، 1 القارورة عند الفم
         private Transform blade;
         private Transform leftLeg;
         private Transform rightLeg;
@@ -103,8 +108,8 @@ namespace SoulsGame.Feel
             Add(PrimitiveType.Sphere, tilt, new Vector3(0f, 1.68f, 0.02f), new Vector3(0.3f, 0.34f, 0.32f), 0.8f);
             Add(PrimitiveType.Sphere, tilt, new Vector3(0.31f * bulk, ShoulderHeight, 0f), Vector3.one * (0.24f * bulk), 0.7f);
             Add(PrimitiveType.Sphere, tilt, new Vector3(-0.31f * bulk, ShoulderHeight, 0f), Vector3.one * (0.24f * bulk), 0.7f);
-            var offArm = Pivot("OffArm", tilt, new Vector3(-0.33f * bulk, ShoulderHeight, 0f));
-            offArm.localRotation = Quaternion.Euler(-18f, 0f, -10f);
+            offArm = Pivot("OffArm", tilt, new Vector3(-0.33f * bulk, ShoulderHeight, 0f));
+            offArm.localRotation = OffArmRest;
             Add(PrimitiveType.Capsule, offArm, new Vector3(0f, -0.3f, 0f), new Vector3(0.15f * bulk, 0.32f, 0.15f * bulk), 0.75f);
 
             if (robed)
@@ -149,6 +154,15 @@ namespace SoulsGame.Feel
             switch (style)
             {
                 case FigureStyle.Wanderer: // خوذة ورداء على الظهر
+                    flask = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+                    flask.name = "FlaskInHand";
+                    flask.transform.SetParent(offArm, false);
+                    flask.transform.localPosition = new Vector3(0f, -0.66f, 0.04f);
+                    flask.transform.localScale = new Vector3(0.13f, 0.12f, 0.13f);
+                    flask.GetComponent<Renderer>().material.color = new Color(0.86f, 0.16f, 0.1f);
+                    var flaskCollider = flask.GetComponent<Collider>();
+                    if (flaskCollider != null) flaskCollider.enabled = false;
+                    flask.SetActive(false);
                     Add(PrimitiveType.Cylinder, tilt, new Vector3(0f, 1.76f, 0.02f), new Vector3(0.35f, 0.07f, 0.37f), 0.55f);
                     Add(PrimitiveType.Cube, tilt, new Vector3(0f, 1.74f, 0.02f), new Vector3(0.05f, 0.28f, 0.42f), 0.6f);
                     Add(PrimitiveType.Cube, tilt, new Vector3(0f, 1.0f, -0.21f), new Vector3(0.52f, 0.92f, 0.05f), 0.4f, false, Quaternion.Euler(7f, 0f, 0f));
@@ -236,6 +250,7 @@ namespace SoulsGame.Feel
             current.BladePitch = Mathf.Lerp(current.BladePitch, target.BladePitch, k);
             current.Lean = Mathf.Lerp(current.Lean, target.Lean, k);
             current.Twist = Mathf.Lerp(current.Twist, target.Twist, k);
+            sip = Mathf.Lerp(sip, Action == FigureAction.Drink ? 1f : 0f, k);
             dodgeTime += dt;
             Jolt = Jolt * (1f / (1f + 10f * dt));
 
@@ -298,6 +313,9 @@ namespace SoulsGame.Feel
             tilt.localPosition = new Vector3(0f, riding ? -0.1f : -0.35f * duck + Mathf.Abs(stride) * 0.0012f, 0f);
             tilt.localRotation = Quaternion.Euler(current.Lean + 25f * duck + Jolt.x, current.Twist, Jolt.y);
             arm.localRotation = Quaternion.Euler(current.ArmPitch, current.ArmYaw, 0f);
+            offArm.localRotation = Quaternion.Slerp(OffArmRest, OffArmSip, sip);
+            if (flask != null)
+                flask.SetActive(Action == FigureAction.Drink);
             if (blade != null)
             {
                 blade.localRotation = Quaternion.Euler(-current.BladePitch, 0f, 0f);

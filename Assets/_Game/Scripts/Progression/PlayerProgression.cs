@@ -24,6 +24,17 @@ namespace SoulsGame.Progression
 
         public int NextLevelCost => data.baseCost + data.costIncrement * (Level - 1);
 
+        public int BaseStat => data.baseStatValue;
+
+        // من ملف الحفظ: لا إحصائية تحت الأساس مهما كان النص.
+        public void Restore(int savedVigor, int savedEndurance, int savedStrength, int savedMind)
+        {
+            vigor = System.Math.Max(BaseStat, savedVigor);
+            endurance = System.Math.Max(BaseStat, savedEndurance);
+            strength = System.Math.Max(BaseStat, savedStrength);
+            mind = System.Math.Max(BaseStat, savedMind);
+        }
+
         public int GetStat(StatId stat) => stat switch
         {
             StatId.Vigor => vigor,

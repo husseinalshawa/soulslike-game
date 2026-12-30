@@ -7,4 +7,6 @@
 # installed, the same tests also run in the Unity Test Runner (EditMode).
 set -euo pipefail
 cd "$(dirname "$0")/.."
+# حفظ المتصفح (save.js) يُختبر بـnode وحده
+if command -v node >/dev/null; then node --test WebPlayer/tests/save.test.mjs; fi
 exec dotnet test LocalTests/SoulsGame.LocalTests.csproj --nologo -v q "$@"

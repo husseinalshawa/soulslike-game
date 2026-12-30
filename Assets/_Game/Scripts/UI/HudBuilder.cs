@@ -35,6 +35,7 @@ namespace SoulsGame.UI
             player.Brain.FocusRejected += focus.Flash;
 
             BuildLoadoutLabel(canvasGo.transform, player);
+            BuildFlaskCounter(canvasGo.transform, player);
 
             var death = BuildDeathScreen(canvasGo.transform);
             BuildSoulsCounter(canvasGo.transform, player);
@@ -95,19 +96,36 @@ namespace SoulsGame.UI
             var menu = menuGo.AddComponent<LevelUpMenu>();
             menu.panel = panelImage.gameObject;
 
-            menu.header = MakeLabel(panelImage.transform, new Vector2(0f, 130f), 18);
-            menu.vigorValue = MakeLabel(panelImage.transform, new Vector2(-40f, 80f), 18);
-            menu.vigorButton = MakeButton(panelImage.transform, new Vector2(170f, 80f));
-            menu.enduranceValue = MakeLabel(panelImage.transform, new Vector2(-40f, 35f), 18);
-            menu.enduranceButton = MakeButton(panelImage.transform, new Vector2(170f, 35f));
-            menu.strengthValue = MakeLabel(panelImage.transform, new Vector2(-40f, -10f), 18);
-            menu.strengthButton = MakeButton(panelImage.transform, new Vector2(170f, -10f));
-            menu.mindValue = MakeLabel(panelImage.transform, new Vector2(-40f, -55f), 18);
-            menu.mindButton = MakeButton(panelImage.transform, new Vector2(170f, -55f));
+            var stats = MakePage(panelImage.transform, "Stats");
+            menu.statsPage = stats.gameObject;
+            menu.header = MakeLabel(stats, new Vector2(0f, 130f), 18);
+            menu.vigorValue = MakeLabel(stats, new Vector2(-40f, 80f), 18);
+            menu.vigorButton = MakeButton(stats, new Vector2(170f, 80f));
+            menu.enduranceValue = MakeLabel(stats, new Vector2(-40f, 35f), 18);
+            menu.enduranceButton = MakeButton(stats, new Vector2(170f, 35f));
+            menu.strengthValue = MakeLabel(stats, new Vector2(-40f, -10f), 18);
+            menu.strengthButton = MakeButton(stats, new Vector2(170f, -10f));
+            menu.mindValue = MakeLabel(stats, new Vector2(-40f, -55f), 18);
+            menu.mindButton = MakeButton(stats, new Vector2(170f, -55f));
 
-            // زر «انهض» للإغلاق
-            var rise = MakeButton(panelImage.transform, new Vector2(0f, -130f), 140f, "Rise");
+            // زر «انهض» للإغلاق، وبجانبه السفر
+            var rise = MakeButton(stats, new Vector2(80f, -130f), 140f, "Rise");
             rise.onClick.AddListener(menu.Close);
+            menu.travelButton = MakeButton(stats, new Vector2(-80f, -130f), 140f, "Travel");
+
+            var travel = MakePage(panelImage.transform, "Travel");
+            menu.travelPage = travel.gameObject;
+            var title = MakeLabel(travel, new Vector2(0f, 130f), 20);
+            title.text = "Travel to";
+            title.alignment = TextAnchor.MiddleCenter;
+            menu.siteButtons = new Button[5];
+            menu.siteLabels = new Text[5];
+            for (int i = 0; i < menu.siteButtons.Length; i++)
+                (menu.siteButtons[i], menu.siteLabels[i]) =
+                    MakeCaptionedButton(travel, new Vector2(0f, 84f - i * 42f), 320f, "");
+            var back = MakeButton(travel, new Vector2(0f, -130f), 140f, "Back");
+            back.onClick.AddListener(() => menu.ShowTravel(false));
+            menu.ShowTravel(false);
 
             menu.Initialize(player);
             menu.panel.SetActive(false);
@@ -134,7 +152,7 @@ namespace SoulsGame.UI
             titleText.GetComponent<RectTransform>().sizeDelta = new Vector2(900f, 70f);
 
             var hint = MakeLabel(cover.transform, new Vector2(0f, -40f), 20);
-            hint.text = "Press E to begin";
+            hint.text = TitleScreen.BeginHint;
             hint.alignment = TextAnchor.MiddleCenter;
             hint.GetComponent<RectTransform>().sizeDelta = new Vector2(500f, 30f);
 
@@ -146,6 +164,7 @@ namespace SoulsGame.UI
             title.panel = cover.gameObject;
             title.cover = cover;
             title.sensitivityLabel = sensitivity;
+            title.hintLabel = hint;
         }
 
         // غطاء التلاشي الأسود — فوق كل عناصر الواجهة.
@@ -305,7 +324,24 @@ namespace SoulsGame.UI
             return text;
         }
 
-        private static Button MakeButton(Transform parent, Vector2 position, float width = 44f, string caption = "+")
+        // صفحة بلا رسم تملأ اللوحة: تُظهر وتُخفى مجموعة واحدة
+        private static Transform MakePage(Transform parent, string name)
+        {
+            var page = CreateImage(parent, name, new Color(0f, 0f, 0f, 0f));
+            page.raycastTarget = false;
+            var rect = page.rectTransform;
+            rect.anchorMin = Vector2.zero;
+            rect.anchorMax = Vector2.one;
+            rect.sizeDelta = Vector2.zero;
+            rect.anchoredPosition = Vector2.zero;
+            return page.transform;
+        }
+
+        private static Button MakeButton(Transform parent, Vector2 position, float width = 44f, string caption = "+") =>
+            MakeCaptionedButton(parent, position, width, caption).button;
+
+        private static (Button button, Text caption) MakeCaptionedButton(
+            Transform parent, Vector2 position, float width, string caption)
         {
             var image = CreateImage(parent, "Button", new Color(0.25f, 0.22f, 0.12f));
             var rect = image.rectTransform;
@@ -320,7 +356,7 @@ namespace SoulsGame.UI
             var labelRect = label.GetComponent<RectTransform>();
             labelRect.sizeDelta = new Vector2(width, 36f);
 
-            return image.gameObject.AddComponent<Button>();
+            return (image.gameObject.AddComponent<Button>(), label);
         }
 
         private static void BuildLoadoutLabel(Transform parent, PlayerAvatar player)
@@ -356,6 +392,24 @@ namespace SoulsGame.UI
                 }
                 return cachedText;
             });
+        }
+
+        // قارورة صغيرة وعددها، يمين أشرطة اللاعب
+        private static void BuildFlaskCounter(Transform parent, PlayerAvatar player)
+        {
+            var neck = CreateImage(parent, "FlaskNeck", new Color(0.72f, 0.62f, 0.4f));
+            SetupRect(neck.rectTransform, Vector2.zero, new Vector2(350f, 66f), new Vector2(8f, 10f));
+            var flask = CreateImage(parent, "Flask", FlaskCounter.Full);
+            SetupRect(flask.rectTransform, Vector2.zero, new Vector2(343f, 40f), new Vector2(22f, 26f));
+
+            var label = MakeLabel(parent, Vector2.zero, 22);
+            SetupRect(label.GetComponent<RectTransform>(), Vector2.zero, new Vector2(372f, 38f), new Vector2(40f, 30f));
+
+            var counter = flask.gameObject.AddComponent<FlaskCounter>();
+            counter.flask = flask;
+            counter.label = label;
+            counter.Bind(() => player.Flasks.Charges);
+            player.Brain.FlaskRejected += counter.Flash;
         }
 
         private static void BuildSoulsCounter(Transform parent, PlayerAvatar player)

@@ -25,6 +25,7 @@ namespace Web
         [JSImport("uiRect", "host")] internal static partial void JsUiRect(int id, int parent, double[] rect, bool active, bool world, int order);
         [JSImport("uiStyle", "host")] internal static partial void JsUiStyle(int id, string text, double[] color, int size, int anchor, int button);
 
+        [JSImport("save", "host")] internal static partial bool JsSave(string text);
         [JSImport("sound", "host")] internal static partial void JsSound(string name);
 
         internal static void ActiveChanged(GameObject go) { if (go.transform is RectTransform) go.transform.Touch(); }
