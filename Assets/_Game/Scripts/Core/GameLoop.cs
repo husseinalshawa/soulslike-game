@@ -123,10 +123,12 @@ namespace SoulsGame.Core
         {
             if (titleScreen != null && !titleScreen.IsOpen)
                 return;
-            if (!fresh && Saves != null && Saves.Unreadable)
-                return;
             if (Saves != null && (fresh || !Saves.Continue()))
+            {
+                if (!fresh && Saves.HasText)
+                    return; // محفوظ تعذّرت قراءته: لا يُستبدل إلا بطلب «رحلة جديدة»
                 Saves.StartNew();
+            }
             titleScreen?.BeginGame();
             player.InputLocked = false;
             EnemyAvatar.AggroSuppressed = false;
@@ -240,6 +242,7 @@ namespace SoulsGame.Core
             player.Damageable.ResetToFull();
             player.Stamina.ResetToFull();
             player.Focus.ResetToFull();
+            player.Brain.CancelDrink(); // شربة بدأت قبل الراحة لا تُخصم من القوارير المملوءة
             player.Flasks.Refill();
 
             if (enemies != null)
@@ -324,6 +327,7 @@ namespace SoulsGame.Core
 
         private void OnPlayerDied()
         {
+            travelTarget = -1; // الموت يلغي سفراً لم يكتمل
             if (levelUpMenu != null && levelUpMenu.IsOpen)
                 levelUpMenu.Close();
             Dialogue.Abort(); // موت منتصف حوار: جلسة تنتهي بلا فعل إكمال

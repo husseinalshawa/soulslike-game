@@ -107,6 +107,14 @@ namespace SoulsGame.Player
 
         public bool RequestDrink() => Request(BufferedAction.Drink);
 
+        public void CancelDrink()
+        {
+            if (buffered == BufferedAction.Drink)
+                buffered = BufferedAction.None;
+            if (CurrentState == PlayerStateId.Drink)
+                Enter(PlayerStateId.Locomotion);
+        }
+
         private AttackTimeline CurrentTimeline =>
             CurrentState == PlayerStateId.AttackHeavy ? weapon.heavy : weapon.light;
 

@@ -110,6 +110,11 @@ namespace SoulsGame.EditorTools
             });
             CreateGearAssetIfMissing("Assets/_Game/Data/Weapon_CantorsBlade.asset", GearLibrary.CantorsBlade());
 
+            // ترحيل موازنة المرحلة 8: الأصل الذي لم يعدّله أحد يأخذ الصحة الجديدة
+            MigrateHealth("Assets/_Game/Data/EnemyMeleeStats.asset", 150f, GameBootstrap.SoldierHealth);
+            MigrateHealth("Assets/_Game/Data/ChanterStats.asset", 200f, GameBootstrap.ChanterHealth);
+            MigrateHealth("Assets/_Game/Data/BossStats.asset", 1000f, GameBootstrap.WardenHealth);
+
             AssetDatabase.SaveAssets();
             Debug.Log("SoulsGame: data assets ready under Assets/_Game/Data/");
         }
@@ -157,6 +162,15 @@ namespace SoulsGame.EditorTools
                 return;
             }
             AssetDatabase.CreateAsset(instance, path);
+        }
+
+        private static void MigrateHealth(string path, float from, float to)
+        {
+            var stats = AssetDatabase.LoadAssetAtPath<CharacterStats>(path);
+            if (stats == null || stats.maxHealth != from)
+                return;
+            stats.maxHealth = to;
+            EditorUtility.SetDirty(stats);
         }
 
         private static void CreateAssetIfMissing<T>(string path, System.Action<T> configure) where T : ScriptableObject

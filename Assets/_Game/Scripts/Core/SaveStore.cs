@@ -13,6 +13,9 @@ namespace SoulsGame.Core
     // والنسخة السابقة تبقى احتياطاً إن تلف الملف.
     public class FileSaveStore : ISaveStore
     {
+        // ملف موجود يقفله برنامج آخر ليس «لا حفظ»: نص لا يُقرأ، فلا تبدأ رحلة فوقه.
+        private const string Locked = "locked";
+
         private readonly string path;
 
         public FileSaveStore(string folder) => path = Path.Combine(folder, "journey.save");
@@ -20,7 +23,7 @@ namespace SoulsGame.Core
         public string Read()
         {
             string main = ReadFile(path);
-            if (SaveData.TryRead(main, out _))
+            if (main == Locked || SaveData.TryRead(main, out _))
                 return main;
             string spare = ReadFile(path + ".bak");
             return SaveData.TryRead(spare, out _) ? spare : main ?? spare;
@@ -46,7 +49,7 @@ namespace SoulsGame.Core
         private static string ReadFile(string file)
         {
             try { return File.Exists(file) ? File.ReadAllText(file) : null; }
-            catch (Exception e) when (e is IOException || e is UnauthorizedAccessException) { return null; }
+            catch (Exception e) when (e is IOException || e is UnauthorizedAccessException) { return Locked; }
         }
     }
 }

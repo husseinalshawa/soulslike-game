@@ -80,7 +80,8 @@ namespace SoulsGame.Core
             var stats = Ints(Get("stats"));
             data = new SaveData
             {
-                Run = Get("run"), Seq = Int(Get("seq")), SavedAt = at,
+                Run = Get("run"), Seq = Int(Get("seq")),
+                SavedAt = System.Math.Clamp(at, 0L, 253402300799L), // حتى سنة 9999
                 LastRest = Int(Get("rest")), Sites = Ints(Get("sites")),
                 Souls = System.Math.Max(0, Int(Get("souls"))),
                 Vigor = At(stats, 0), Endurance = At(stats, 1), Strength = At(stats, 2), Mind = At(stats, 3),

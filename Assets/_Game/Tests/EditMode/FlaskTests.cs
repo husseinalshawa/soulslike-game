@@ -27,6 +27,18 @@ namespace SoulsGame.Tests
         private static GameBootstrap Build() => new GameObject("Bootstrap").AddComponent<GameBootstrap>();
 
         [Test]
+        public void RestingMidDrink_KeepsTheRefillFull()
+        {
+            var b = Build();
+            b.Loop.BeginGame();
+            b.Player.Damageable.Health.TakeDamage(50f);
+            Assert.IsTrue(b.Player.Brain.RequestDrink());
+            b.Loop.RestAtGrace(0);
+            Run(b.Player.Brain, 1.2f);
+            Assert.AreEqual(3, b.Player.Flasks.Charges);
+        }
+
+        [Test]
         public void Pool_StartsAtThree_GrowsToFive_NoFurther()
         {
             var flasks = new FlaskPool();

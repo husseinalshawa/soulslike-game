@@ -45,13 +45,14 @@ namespace SoulsGame.Tests
         {
             var b = Begin();
             Discover(b, 1);
+            Discover(b, 3);
             b.Loop.RestAtGrace(1);
             b.Player.Flasks.TryUse();
 
             Assert.IsTrue(b.Loop.TravelTo(0));
             Assert.IsFalse(b.Loop.levelUpMenu.IsOpen);
             Assert.IsTrue(b.Player.InputLocked, "لا حركة أثناء التعتيم");
-            Assert.IsFalse(b.Loop.TravelTo(1), "سفر واحد في الوقت");
+            Assert.IsFalse(b.Loop.TravelTo(3), "سفر واحد في الوقت");
             b.Loop.HandleInteract();
             Assert.IsTrue(b.Loop.IsTravelling, "زر التفاعل لا يقطعه");
 
@@ -60,6 +61,16 @@ namespace SoulsGame.Tests
             Assert.AreEqual(0, b.Loop.Graces.LastRestId);
             Assert.IsFalse(b.Player.InputLocked);
             Assert.AreEqual(3, b.Player.Flasks.Charges);
+        }
+
+        [Test]
+        public void DyingMidTravel_CancelsTheTrip()
+        {
+            var b = Begin();
+            Discover(b, 1);
+            Assert.IsTrue(b.Loop.TravelTo(1));
+            b.Player.Damageable.Health.TakeDamage(999f);
+            Assert.IsFalse(b.Loop.IsTravelling);
         }
 
         [Test]

@@ -129,10 +129,14 @@ namespace SoulsGame.Tests.Sim
             Assert.That(hits, Is.InRange(7, 8), "كانت 6 — الكومبو صار أسرع فصار الجندي أصلب");
         }
 
-        // الشربة تسع أوسع نافذة للصدى (0.9 + 0.45 − مهلة التفادي 0.27)
+        // من المحاكي نفسه: لاعب نما ويخطئ مرة كل 8 يجد أمام الصدى وقتاً ليشرب
         [Test]
-        public void Guardrail9_ADrinkFitsTheEchosWidestOpening() =>
-            Assert.LessOrEqual(Player.PlayerBrain.DrinkDuration, 0.9f + 0.45f - 0.27f);
+        public void Guardrail9_TheEchoLeavesRoomToDrink()
+        {
+            var duel = CombatSim.PlayerVsEcho(GearLibrary.Longsword(), GearLibrary.Cloth(),
+                new CombatSim.Habits { MissEvery = 8, Flasks = 3, BonusHealth = 60f, BonusDamage = 14f });
+            Assert.GreaterOrEqual(duel.FlasksDrunk, 2);
+        }
 
         [Test]
         public void Guardrail5_PlateAddsAtLeast2Hits()

@@ -1,4 +1,5 @@
 using System.IO;
+using System.Reflection;
 using NUnit.Framework;
 using SoulsGame.Core;
 using SoulsGame.Enemies;
@@ -173,8 +174,58 @@ namespace SoulsGame.Tests
             b.Saves.Flush();
             var again = Begin();
             again.Loop.RestAtGrace(0);
+            var body = again.Player.gameObject.GetComponent<CharacterController>();
+            typeof(FogGate).GetMethod("OnTriggerEnter", BindingFlags.NonPublic | BindingFlags.Instance)
+                .Invoke(again.Loop.fogGate, new object[] { body }); // عبور فعلي
             Assert.IsFalse(again.Loop.fogGate.barrier.activeSelf);
             Assert.AreEqual(BossStateId.Dormant, again.Boss.Brain.CurrentState);
+            Assert.IsFalse(again.Boss.FightActive);
+        }
+
+        [Test]
+        public void FailedRead_NeverStartsOverTheSave()
+        {
+            var b = Begin();
+            b.Player.Wallet.Add(5000);
+            b.Saves.Flush();
+            string saved = store.Text;
+
+            var again = Build();
+            store.Text = "locked"; // الملف مقفل لحظة الضغط
+            again.Loop.BeginGame();
+            Assert.IsFalse(again.Saves.Active);
+            store.Text = saved;
+            again.Loop.BeginGame(); // ضغطة ثانية بعد زوال القفل
+            Assert.AreEqual(5000, again.Player.Wallet.Current);
+        }
+
+        [Test]
+        public void FileStore_LockedFile_IsUnreadable_NotMissing()
+        {
+            string folder = Path.Combine(Path.GetTempPath(), "save-" + System.Guid.NewGuid());
+            Directory.CreateDirectory(folder);
+            try
+            {
+                var files = new FileSaveStore(folder);
+                files.Write(new SaveData { Run = "a", Seq = 1 }.Write());
+                files.Write(new SaveData { Run = "a", Seq = 2 }.Write());
+                using (new FileStream(Path.Combine(folder, "journey.save"), FileMode.Open, FileAccess.ReadWrite, FileShare.None))
+                {
+                    string text = files.Read();
+                    Assert.IsNotNull(text);
+                    Assert.IsFalse(SaveData.TryRead(text, out _), "ولا يعود للنسخة الأقدم بصمت");
+                }
+                Assert.IsTrue(SaveData.TryRead(files.Read(), out var back) && back.Seq == 2);
+            }
+            finally { Directory.Delete(folder, true); }
+        }
+
+        [Test]
+        public void EditedTimestamp_StaysAValidDate()
+        {
+            string text = new SaveData { Run = "a", SavedAt = long.MaxValue }.Write();
+            Assert.IsTrue(SaveData.TryRead(text, out var back));
+            Assert.LessOrEqual(back.SavedAt, 253402300799L);
         }
 
         [Test]

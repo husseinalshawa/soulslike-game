@@ -8,7 +8,8 @@ let ask = null; // قرار يمسح رحلة: ينتظر تأكيداً
 const $ = id => document.getElementById(id);
 const touchDevice = matchMedia('(pointer: coarse)').matches;
 let game = null, started = false, touring = false, running = false, sensitivity = 1;
-const saves = openSaves(() => { if (!running && !ask) drawMenu(); });
+// قبل البدء: خبر جديد عن المحفوظ يلغي التأكيد المفتوح، فهو لم يعد يصف ما سيُمسح
+const saves = openSaves(() => { if (running) return; if (!started) ask = null; drawMenu(); });
 
 // ---------- المشهد ----------
 const renderer = new THREE.WebGLRenderer({ canvas: $('view'), antialias: true, powerPreference: 'high-performance' });
