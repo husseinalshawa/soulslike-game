@@ -50,6 +50,12 @@ namespace SoulsGame.World
             // حوض المستنقع: أرضية مسطحة غائرة تصلح أساساً للكنيسة الغارقة
             height = FlattenAround(height, x, z, MarshCenter, MarshRadius, MarshFloorY);
 
+            // ساحة الفارس في غابة الرماد، وقاعدة برج الجرس
+            height = FlattenAround(height, x, z, AshForest.ArenaCenter, AshForest.ThicketRadius + 2f,
+                BaseHeightAt(AshForest.ArenaCenter.x, AshForest.ArenaCenter.z));
+            height = FlattenAround(height, x, z, BellTower.Center, BellTower.PlateauRadius,
+                BaseHeightAt(BellTower.Center.x, BellTower.Center.z));
+
             // تلال الحواف: حدود طبيعية بدل جدران خفية
             float edge = Mathf.Max(Mathf.Abs(x), Mathf.Abs(z));
             if (edge > EdgeStart)
