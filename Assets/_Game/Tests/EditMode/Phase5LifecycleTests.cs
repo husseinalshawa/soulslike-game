@@ -16,8 +16,8 @@ namespace SoulsGame.Tests
             var bootstrap = go.AddComponent<GameBootstrap>();
             var loop = bootstrap.Loop;
 
-            Assert.AreEqual(5, loop.Graces.SiteCount, "+ راحة السرداب (مرحلة 7)");
-            Assert.AreEqual(13, bootstrap.AllEnemies.Length, "11 + حارسا السرداب (مرحلة 7)");
+            Assert.AreEqual(6, loop.Graces.SiteCount, "+ راحة الغابة (مرحلة 9)");
+            Assert.AreEqual(21, bootstrap.AllEnemies.Length, "13 + ثمانية الغابة (مرحلة 9)");
             Assert.AreEqual(3, loop.npcs.Length, "مارا وفاليون وسيلا");
             foreach (var npc in loop.npcs)
             {

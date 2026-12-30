@@ -6,8 +6,9 @@ namespace SoulsGame.Feel
 {
     public enum FigureAction { Idle, Windup, Strike, Recover, Block, Dodge, Cast, Drink, Stagger, Dead }
 
-    // شكل القوس: ضربات الكومبو الثلاث والثقيلة؛ Default للأعداء والمهارات.
-    public enum SwingStyle { Default, Slash, Backhand, Overhead, Heavy }
+    // شكل القوس: ضربات الكومبو الثلاث والثقيلة؛ Default للأعداء والمهارات؛
+    // Thrust لرمح الفارس: النصل أفقي في الإعلان والطعنة.
+    public enum SwingStyle { Default, Slash, Backhand, Overhead, Heavy, Thrust }
 
     // وضعيات الهيئة: زوايا الذراع والسلاح وميل الجسد لكل فعل، وسرعة الانتقال إليها.
     // منطق خالص يترجم حالات العقول الأربعة — الهيئة لا تقرر شيئاً في القتال.
@@ -56,6 +57,10 @@ namespace SoulsGame.Feel
                     return strike
                         ? new FigurePose { ArmPitch = -34f, ArmYaw = -8f, BladePitch = -30f, Lean = 28f, Sharpness = 28f }
                         : new FigurePose { ArmPitch = -186f, ArmYaw = 4f, BladePitch = 40f, Lean = -14f, Sharpness = 10f };
+                case SwingStyle.Thrust:
+                    return strike
+                        ? new FigurePose { ArmPitch = -76f, ArmYaw = -10f, BladePitch = -74f, Lean = 22f, Twist = -18f, Sharpness = 26f }
+                        : new FigurePose { ArmPitch = 34f, ArmYaw = 8f, BladePitch = 36f, Lean = -4f, Twist = 24f, Sharpness = 9f };
                 default:
                     return strike
                         ? new FigurePose { ArmPitch = -28f, ArmYaw = -16f, BladePitch = -34f, Lean = 34f, Twist = -14f, Sharpness = 24f }
@@ -133,6 +138,30 @@ namespace SoulsGame.Feel
                 case EchoStateId.Stagger: return FigureAction.Stagger;
                 case EchoStateId.Dead: return FigureAction.Dead;
                 default: return FigureAction.Idle;
+            }
+        }
+
+        public static FigureAction From(KnightStateId state)
+        {
+            switch (state)
+            {
+                case KnightStateId.Windup:
+                case KnightStateId.Active: return FigureAction.Windup;
+                case KnightStateId.Recovery: return FigureAction.Recover;
+                case KnightStateId.Stagger: return FigureAction.Stagger;
+                case KnightStateId.Dead: return FigureAction.Dead;
+                default: return FigureAction.Idle;
+            }
+        }
+
+        public static SwingStyle KnightSwing(KnightAttack attack)
+        {
+            switch (attack)
+            {
+                case KnightAttack.Charge:
+                case KnightAttack.Thrust: return SwingStyle.Thrust;
+                case KnightAttack.Sweep: return SwingStyle.Slash;
+                default: return SwingStyle.Heavy; // الدوس والضربة المتأخرة: رمح مرفوع
             }
         }
 

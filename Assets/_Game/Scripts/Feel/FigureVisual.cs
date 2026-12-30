@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace SoulsGame.Feel
 {
-    public enum FigureStyle { Wanderer, Soldier, Chanter, Warden, Echo, Villager }
+    public enum FigureStyle { Wanderer, Soldier, Chanter, Warden, Echo, Villager, Knight, Archer }
 
     // هيئة مرئية من أشكال بسيطة تحل محل كبسولة الشخصية: رأس وجذع وساقان وذراع تلوّح
     // بالسلاح مع آلة الحالات. عرض فقط: بلا تصادم، والكبسولة وصندوق الضرر كما هما
@@ -101,7 +101,7 @@ namespace SoulsGame.Feel
             tilt = Pivot("Tilt", root, Vector3.zero);
 
             bool robed = style == FigureStyle.Chanter || style == FigureStyle.Echo || style == FigureStyle.Villager;
-            float bulk = style == FigureStyle.Warden ? 1.35f : style == FigureStyle.Echo ? 0.78f : 1f;
+            float bulk = style == FigureStyle.Warden ? 1.35f : style == FigureStyle.Echo ? 0.78f : style == FigureStyle.Knight ? 1.15f : 1f;
 
             Add(PrimitiveType.Cube, tilt, new Vector3(0f, 1.2f, 0f), new Vector3(0.5f * bulk, 0.56f, 0.3f * bulk), 1f);
             Add(PrimitiveType.Cube, tilt, new Vector3(0f, 0.9f, 0f), new Vector3(0.44f * bulk, 0.12f, 0.32f * bulk), 0.45f);
@@ -131,10 +131,25 @@ namespace SoulsGame.Feel
             if (weaponGo != null)
             {
                 blade = Pivot("Blade", arm, new Vector3(0f, -0.58f, 0f));
-                bool club = style == FigureStyle.Warden;
-                Add(PrimitiveType.Cylinder, blade, new Vector3(0f, 0f, 0.02f), new Vector3(0.06f, 0.16f, 0.06f), 0.45f, true, Quaternion.Euler(90f, 0f, 0f));
+                bool club = style == FigureStyle.Warden, lance = style == FigureStyle.Knight, bow = style == FigureStyle.Archer;
+                if (!bow)
+                    Add(PrimitiveType.Cylinder, blade, new Vector3(0f, 0f, 0.02f), new Vector3(0.06f, 0.16f, 0.06f), 0.45f, true, Quaternion.Euler(90f, 0f, 0f));
                 if (club)
                     Add(PrimitiveType.Cylinder, blade, new Vector3(0f, 0f, 0.62f), new Vector3(0.26f, 0.42f, 0.26f), 1f, true, Quaternion.Euler(90f, 0f, 0f));
+                else if (lance)
+                {
+                    // عمود طويل بواقية وسنان: الطول يتبع السلاح المجهز
+                    Add(PrimitiveType.Cylinder, blade, new Vector3(0f, 0f, 0.4f), new Vector3(0.08f, 0.62f, 0.08f), 0.5f, true, Quaternion.Euler(90f, 0f, 0f));
+                    Add(PrimitiveType.Cylinder, blade, new Vector3(0f, 0f, 0.1f), new Vector3(0.26f, 0.05f, 0.26f), 0.7f, true, Quaternion.Euler(90f, 0f, 0f));
+                    Add(PrimitiveType.Cube, blade, new Vector3(0f, 0f, 1.08f), new Vector3(0.05f, 0.14f, 0.26f), 1.2f, true);
+                }
+                else if (bow)
+                {
+                    // قوس قائم أمام القبضة: ذراعان مائلتان ووتر
+                    Add(PrimitiveType.Cube, blade, new Vector3(0f, 0.32f, 0.02f), new Vector3(0.05f, 0.66f, 0.06f), 0.55f, true, Quaternion.Euler(-20f, 0f, 0f));
+                    Add(PrimitiveType.Cube, blade, new Vector3(0f, -0.32f, 0.02f), new Vector3(0.05f, 0.66f, 0.06f), 0.55f, true, Quaternion.Euler(20f, 0f, 0f));
+                    Add(PrimitiveType.Cube, blade, new Vector3(0f, 0f, -0.09f), new Vector3(0.015f, 1.22f, 0.015f), 1.2f, true);
+                }
                 else
                 {
                     Add(PrimitiveType.Cube, blade, new Vector3(0f, 0f, 0.18f), new Vector3(0.26f, 0.05f, 0.05f), 0.55f, true);
@@ -187,6 +202,19 @@ namespace SoulsGame.Feel
                         Add(PrimitiveType.Cube, tilt, new Vector3(0f, 1.7f, -0.1f) + direction * 0.3f,
                             new Vector3(0.035f, 0.22f, 0.035f), 1.4f, false, Quaternion.Euler(0f, 0f, angle));
                     }
+                    break;
+                case FigureStyle.Knight: // خوذة مغلقة بعُرف، كتفان، وعباءة ممزقة
+                    Add(PrimitiveType.Cylinder, tilt, new Vector3(0f, 1.72f, 0.02f), new Vector3(0.36f, 0.17f, 0.38f), 0.7f);
+                    Add(PrimitiveType.Cube, tilt, new Vector3(0f, 1.72f, 0.21f), new Vector3(0.24f, 0.05f, 0.06f), 0.15f);
+                    Add(PrimitiveType.Cube, tilt, new Vector3(0f, 1.98f, -0.08f), new Vector3(0.06f, 0.26f, 0.46f), 1.6f, false, Quaternion.Euler(-14f, 0f, 0f));
+                    Add(PrimitiveType.Cube, tilt, new Vector3(0.4f, 1.5f, 0f), new Vector3(0.3f, 0.12f, 0.36f), 1.15f, false, Quaternion.Euler(0f, 0f, -18f));
+                    Add(PrimitiveType.Cube, tilt, new Vector3(-0.4f, 1.5f, 0f), new Vector3(0.3f, 0.12f, 0.36f), 1.15f, false, Quaternion.Euler(0f, 0f, 18f));
+                    Add(PrimitiveType.Cube, tilt, new Vector3(-0.14f, 0.96f, -0.24f), new Vector3(0.28f, 1f, 0.04f), 0.4f, false, Quaternion.Euler(10f, 0f, 4f));
+                    Add(PrimitiveType.Cube, tilt, new Vector3(0.16f, 1.08f, -0.24f), new Vector3(0.24f, 0.76f, 0.04f), 0.35f, false, Quaternion.Euler(12f, 0f, -5f));
+                    break;
+                case FigureStyle.Archer: // قلنسوة وجعبة على الظهر
+                    Add(PrimitiveType.Sphere, tilt, new Vector3(0f, 1.71f, -0.04f), new Vector3(0.38f, 0.42f, 0.38f), 0.55f);
+                    Add(PrimitiveType.Cylinder, tilt, new Vector3(0.1f, 1.2f, -0.24f), new Vector3(0.15f, 0.3f, 0.15f), 0.45f, false, Quaternion.Euler(0f, 0f, 24f));
                     break;
                 case FigureStyle.Villager:
                     Add(PrimitiveType.Sphere, tilt, new Vector3(0f, 1.7f, -0.05f), new Vector3(0.38f, 0.4f, 0.36f), 0.55f);

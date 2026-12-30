@@ -145,6 +145,7 @@ namespace SoulsGame.Core
                 echoStats.runSpeed = 6f;
                 echoStats.soulsReward = 4000;
             }
+            DefaultForestStats();
             if (cantorsBladeData == null) cantorsBladeData = GearLibrary.CantorsBlade();
 
             // عتاد المرحلة 4: الأصل المسند من المشهد أولاً، وإلا مكتبة الأرقام المختبرة
@@ -202,13 +203,17 @@ namespace SoulsGame.Core
                     chanterStats, chanterWeapon, chanterTint)
             };
 
+            var forest = BuildForestEnemies();
+
             AllEnemies = new[]
             {
                 Enemy, Enemy2,
                 camp1[0], camp1[1], camp2[0], camp2[1],
                 caveEnemies[0], caveEnemies[1],
                 chanters[0], chanters[1], chanters[2],
-                cryptGuards[0], cryptGuards[1]
+                cryptGuards[0], cryptGuards[1],
+                forest[0], forest[1], forest[2], forest[3], // رماة
+                forest[4], forest[5], forest[6], forest[7]  // جنود
             };
 
             BuildHudAndGameLoop();
@@ -218,7 +223,9 @@ namespace SoulsGame.Core
             BuildGearPickups();
             BuildChapelAndStory();
             BuildCryptFight();
+            BuildForestFight();
             BuildFlaskShards();
+            BuildUpgradeStones();
             WireFeel();
             WireSaves();
             BuildTitleScreen();
@@ -434,6 +441,7 @@ namespace SoulsGame.Core
                     DropBlade(body);
             }
 
+            RestoreForest(data);
             if (data.CacheTaken) Cache.MarkCollected();
             foreach (var shard in Shards)
                 if (data.Shards.Contains(shard.id))
@@ -508,6 +516,13 @@ namespace SoulsGame.Core
                 WireEnemyFeel(Echo.Damageable, rig, numberHeight: 2.4f, chestHeight: 0.5f, flinch: 0.5f);
                 Echo.WaveLanded += () => rig?.Shake.Shake(0.3f, 0.35f);
             }
+            if (Knight != null)
+            {
+                WireEnemyFeel(Knight.Damageable, rig, numberHeight: 2.6f, chestHeight: 0.7f, flinch: 0.4f,
+                    Knight.rider.GetComponent<Feel.FigureVisual>());
+                Knight.HeavyLanded += () => rig?.Shake.Shake(0.35f, 0.4f);
+                Knight.HorseFell += () => rig?.Shake.Shake(0.3f, 0.5f);
+            }
             Loop.fadeOverlay = UI.HudBuilder.BuildFadeOverlay();
             Player.Damageable.Damaged += packet =>
             {
@@ -544,9 +559,9 @@ namespace SoulsGame.Core
 
         // ضربة على عدو: التجميد من وزن السلاح، والاهتزاز درجات (خفيفة/ثقيلة/كسر توازن/قتل).
         private void WireEnemyFeel(Damageable target, ThirdPersonCamera rig,
-            float numberHeight, float chestHeight, float flinch)
+            float numberHeight, float chestHeight, float flinch, Feel.FigureVisual figure = null)
         {
-            var figure = target.GetComponent<Feel.FigureVisual>();
+            if (figure == null) figure = target.GetComponent<Feel.FigureVisual>();
             if (figure != null) figure.Effects = Effects;
 
             target.Damaged += packet =>
@@ -697,6 +712,7 @@ namespace SoulsGame.Core
             Saves.Tick(Time.unscaledDeltaTime);
 
             TickThemeShift(Time.deltaTime);
+            TickForestFog();
         }
 
         // تكّة تحول اللون — مفصولة عن Update لتُختبر في الشيم، وبكاش
@@ -1026,14 +1042,14 @@ namespace SoulsGame.Core
 
         private EnemyAvatar BuildEnemy(Vector3 position, Vector3 patrolA, Vector3 patrolB,
             CharacterStats statsOverride = null, WeaponData weaponOverride = null,
-            Color? tintOverride = null)
+            Color? tintOverride = null, bool archer = false)
         {
             var stats = statsOverride != null ? statsOverride : enemyStats;
             var weaponData = weaponOverride != null ? weaponOverride : enemyWeapon;
             Color tint = tintOverride ?? new Color(0.6f, 0.2f, 0.2f);
 
             var go = GameObject.CreatePrimitive(PrimitiveType.Capsule);
-            go.name = statsOverride != null ? "DrownedChanter" : "EnemyMelee";
+            go.name = archer ? "AshArcher" : statsOverride != null ? "DrownedChanter" : "EnemyMelee";
             go.transform.position = position;
             Tint(go, tint);
 
@@ -1080,11 +1096,14 @@ namespace SoulsGame.Core
             enemy.patrolA = patrolA;
             enemy.patrolB = patrolB;
             enemy.baseTint = tint;
+            enemy.ranged = archer;
+            enemy.playerDamageable = Player.Damageable;
 
             go.SetActive(true);
             var figure = Feel.FigureVisual.Attach(go, weaponGo,
-                statsOverride != null ? Feel.FigureStyle.Chanter : Feel.FigureStyle.Soldier);
-            enemy.Brain.StateChanged += state => figure.Play(Feel.FigurePose.From(state));
+                archer ? Feel.FigureStyle.Archer : statsOverride != null ? Feel.FigureStyle.Chanter : Feel.FigureStyle.Soldier);
+            enemy.Brain.StateChanged += state => figure.Play(
+                archer && state == EnemyStateId.AttackWindup ? Feel.FigureAction.Cast : Feel.FigurePose.From(state));
             enemy.Damageable.Died += () => Player.Wallet.Add(stats.soulsReward);
             return enemy;
         }

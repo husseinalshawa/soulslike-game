@@ -121,6 +121,9 @@ namespace SoulsGame.Core
             foreach (var shard in game.Shards)
                 if (shard.Collected)
                     data.Shards.Add(shard.id);
+            foreach (var stone in game.Stones)
+                if (stone.Collected)
+                    data.StoneIds.Add(stone.id);
             foreach (var pair in player.Upgrades.Levels) data.Levels[pair.Key] = pair.Value;
             if (loop.Ledger.HasStain)
             {

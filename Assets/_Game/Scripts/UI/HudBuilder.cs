@@ -279,6 +279,13 @@ namespace SoulsGame.UI
             return bar;
         }
 
+        public static BossBar BuildBossBar(SoulsGame.Enemies.KnightAvatar knight)
+        {
+            var bar = BuildBossBarCore("KNIGHT OF THE ASH");
+            bar?.Bind(knight);
+            return bar;
+        }
+
         private static BossBar BuildBossBarCore(string bossName)
         {
             var canvas = GameObject.Find("HUD");

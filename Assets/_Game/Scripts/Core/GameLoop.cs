@@ -30,6 +30,9 @@ namespace SoulsGame.Core
         public Vector3? cryptSealPosition; // ختم السرداب — رسالة قبل الخاتمة
         public EchoAvatar echo;
         public FogGate cryptGate;
+        public KnightAvatar knight;      // المرحلة 9
+        public FogGate forestGate;
+        public Vector3? towerDoorPosition; // باب برج الجرس بقفليه
         public DialoguePanel dialoguePanel;
         public Toast banner;
         public FadeOverlay fadeOverlay;
@@ -110,6 +113,14 @@ namespace SoulsGame.Core
                     Vector3.Distance(player.transform.position, cryptSealPosition.Value) <= AltarRadius)
                 {
                     toast?.Show("The seal holds fast.");
+                    return;
+                }
+                if (towerDoorPosition.HasValue &&
+                    Vector3.Distance(player.transform.position, towerDoorPosition.Value) <= AltarRadius)
+                {
+                    toast?.Show(player.KeyItems.Has(StoryLibrary.TowerKeyHalf)
+                        ? "Your half turns one lock. The other stays cold."
+                        : "Two locks, one broken key. Ash blows in from the western wood.");
                     return;
                 }
             }
@@ -255,7 +266,8 @@ namespace SoulsGame.Core
         // ---- السفر بين مواقع الراحة ----
 
         public bool InBossFight =>
-            (boss != null && boss.FightActive) || (echo != null && echo.FightActive);
+            (boss != null && boss.FightActive) || (echo != null && echo.FightActive) ||
+            (knight != null && knight.FightActive);
 
         public System.Collections.Generic.List<int> TravelDestinations()
         {
@@ -448,6 +460,11 @@ namespace SoulsGame.Core
             {
                 echo.ResetFight();
                 cryptGate?.Reopen();
+            }
+            if (knight != null && !knight.DefeatedForever && knight.FightActive)
+            {
+                knight.ResetFight();
+                forestGate?.Reopen();
             }
         }
     }
