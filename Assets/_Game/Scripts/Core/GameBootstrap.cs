@@ -11,7 +11,7 @@ namespace SoulsGame.Core
     // يبني ساحة الاختبار بالكامل برمجياً عند التشغيل: الأرضية والجدران
     // والإضاءة واللاعب. لا مشاهد ولا prefabs مكتوبة يدوياً — كل شيء كود
     // قابل للمراجعة، وقابل للاستبدال بأصول حقيقية لاحقاً.
-    public class GameBootstrap : MonoBehaviour
+    public partial class GameBootstrap : MonoBehaviour
     {
         [Tooltip("اختياري: أصول موازنة من المشروع؛ إن تُركت فارغة تُستخدم القيم الافتراضية")]
         public CharacterStats playerStats;
@@ -46,6 +46,10 @@ namespace SoulsGame.Core
         public const float ChanterHealth = 230f;
         public const float WardenHealth = 1150f;
         public const float EchoHealth = 1400f;
+        public const float KnightHealth = 1250f;
+        public const float KnightPoise = 100f;
+        public const float ArcherHealth = 110f;
+        public const float ArcherPoise = 14f;
 
         public int TerrainChunkCount { get; private set; }
 

@@ -54,6 +54,27 @@ namespace SoulsGame.Tests.Sim
                     $"| {w.weaponName} | {e.Seconds:0.0} won={e.PlayerWon} (taken {e.PlayerHitsTaken}, stalls {e.StaminaStalls}) |");
             }
 
+            System.Console.WriteLine("| Weapon | vsKnight s at +0 / +3 (taken) |");
+            foreach (var w in weapons)
+            {
+                var plain = CombatSim.PlayerVsKnight(w, cloth, new CombatSim.Habits { Flasks = 3 });
+                float light = w.lightDamage;
+                w.lightDamage = light * 1.3f;
+                var best = CombatSim.PlayerVsKnight(w, cloth, new CombatSim.Habits { Flasks = 3 });
+                w.lightDamage = light;
+                System.Console.WriteLine($"| {w.weaponName} | {plain.Seconds:0.0} won={plain.PlayerWon} / {best.Seconds:0.0} won={best.PlayerWon} (taken {plain.PlayerHitsTaken}, {best.PlayerHitsTaken}) |");
+            }
+            foreach (int miss in new[] { 10, 8, 6, 5, 4, 3, 2 })
+            {
+                string row = $"| Knight miss 1/{miss} |";
+                foreach (int flasks in new[] { 0, 3, 5 })
+                {
+                    var k = CombatSim.PlayerVsKnight(weapons[0], cloth, new CombatSim.Habits { MissEvery = miss, Flasks = flasks });
+                    row += $" flasks {flasks}: won={k.PlayerWon} {k.Seconds:0.0}s |";
+                }
+                System.Console.WriteLine(row);
+            }
+
             // لاعب يخطئ (المرحلة 8): يفوّت كل تفادٍ رقم N، بصفر/3/5 قوارير
             foreach (int miss in new[] { 6, 4, 3, 2 })
                 foreach (int flasks in new[] { 0, 3, 5 })
