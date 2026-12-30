@@ -74,14 +74,35 @@ namespace SoulsGame.Visuals
             Application.Quit();
         }
 
+        // بلا نافذة (-batchmode): العالم وحده إلى ملف، فلا تقفز نافذة فوق عمل المستخدم
+        private void SaveCamera(string label)
+        {
+            var cam = Camera.main;
+            var rt = new RenderTexture(1600, 900, 24);
+            var tex = new Texture2D(rt.width, rt.height, TextureFormat.RGB24, false);
+            var before = cam.targetTexture;
+            cam.targetTexture = rt;
+            cam.Render();
+            RenderTexture.active = rt;
+            tex.ReadPixels(new Rect(0, 0, rt.width, rt.height), 0, 0);
+            tex.Apply();
+            RenderTexture.active = null;
+            cam.targetTexture = before;
+            File.WriteAllBytes(Path.Combine(folder, label + ".png"), tex.EncodeToPNG());
+            Destroy(rt);
+            Destroy(tex);
+        }
+
         private IEnumerator Shot(string label)
         {
             yield return new WaitForSecondsRealtime(3.5f);
             float t = Time.realtimeSinceStartup, worst = 0f;
             int frames = 0;
             while (Time.realtimeSinceStartup - t < 2f) { yield return null; frames++; worst = Mathf.Max(worst, Time.unscaledDeltaTime); }
-            log.WriteLine($"{label}: {frames / (Time.realtimeSinceStartup - t):0} fps, worst frame {worst * 1000f:0} ms");
-            ScreenCapture.CaptureScreenshot(Path.Combine(folder, label + ".png"));
+            log.WriteLine($"{label}: {frames / (Time.realtimeSinceStartup - t):0} fps, worst frame {worst * 1000f:0} ms, " +
+                $"memory {UnityEngine.Profiling.Profiler.GetTotalAllocatedMemoryLong() / 1048576} MB, managed {GC.GetTotalMemory(false) / 1048576} MB");
+            if (Application.isBatchMode) SaveCamera(label);
+            else ScreenCapture.CaptureScreenshot(Path.Combine(folder, label + ".png"));
             yield return null;
             yield return null;
         }

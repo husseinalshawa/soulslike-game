@@ -64,7 +64,7 @@ Shader "SoulsGame/NightSky"
                     col = lerp(col, moon, disk);
                     col += _SoulsMoonColor.rgb * 3.5 * ec * smoothstep(0.05, 0.0, abs(r - 1.0));
                 }
-                if (_SoulsSky.w > 0.01 && md > 0) { float a = atan2(q.y, q.x); float r = sqrt(r2); col += _SoulsMoonColor.rgb * _SoulsSky.w * step(1, r) * exp(-(r - 1) * 2.2) * (0.5 + 0.8 * Noise2(float2(a * 5, _Time.y * 0.12))); }
+                if (_SoulsSky.w > 0.01 && md > 0) { float r = sqrt(r2); float2 ray = q / max(r, 0.001); col += _SoulsMoonColor.rgb * _SoulsSky.w * step(1, r) * exp(-(r - 1) * 2.2) * (0.5 + 0.8 * Noise2(ray * 2.6 + float2(9, 9 + _Time.y * 0.12))); }
                 // غيوم بطبقتين، حافتها مضاءة بالقمر
                 if (d.y > 0.01)
                 {

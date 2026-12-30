@@ -1,4 +1,5 @@
 using System.IO;
+using System.Linq;
 using UnityEditor;
 using UnityEditor.Build.Reporting;
 using UnityEngine;
@@ -16,6 +17,10 @@ namespace SoulsGame.EditorTools
         public static void Build()
         {
             Directory.CreateDirectory(Folder);
+            var icon = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/_Game/Art/Icon/SoulGameIcon.png");
+            var target = UnityEditor.Build.NamedBuildTarget.Standalone;
+            int sizes = PlayerSettings.GetIconSizes(target, IconKind.Application).Length;
+            PlayerSettings.SetIcons(target, Enumerable.Repeat(icon, sizes).ToArray(), IconKind.Application);
             var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
             {
                 scenes = new[] { ArenaScene },
