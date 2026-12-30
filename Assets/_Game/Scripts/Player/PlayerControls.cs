@@ -22,6 +22,7 @@ namespace SoulsGame.Player
         public readonly InputAction SwitchSpell;
         public readonly InputAction CastSpell;
         public readonly InputAction WeaponSkill;
+        public readonly InputAction Drink;
 
         private readonly InputActionMap map;
 
@@ -96,6 +97,10 @@ namespace SoulsGame.Player
             WeaponSkill = map.AddAction("WeaponSkill", InputActionType.Button);
             WeaponSkill.AddBinding("<Keyboard>/f");
             WeaponSkill.AddBinding("<Gamepad>/leftTrigger");
+
+            Drink = map.AddAction("Drink", InputActionType.Button);
+            Drink.AddBinding("<Keyboard>/x");
+            Drink.AddBinding("<Gamepad>/dpad/up");
         }
 
         public void Enable() => map.Enable();

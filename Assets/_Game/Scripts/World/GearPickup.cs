@@ -29,16 +29,22 @@ namespace SoulsGame.World
                 Vector3.Distance(playerPosition, transform.position) > CollectRadius)
                 return 0;
 
-            collected = true;
+            MarkCollected();
             if (weapon != null)
                 player.AcquireWeapon(weapon);
             else if (armor != null)
                 player.AcquireArmor(armor);
 
             toast?.Show($"Obtained: {DisplayName}");
+            return 1;
+        }
+
+        // اختفاء بلا جائزة ولا إشعار — من الالتقاط أو من الحفظ.
+        public void MarkCollected()
+        {
+            collected = true;
             var renderer = GetComponentInChildren<Renderer>() ?? GetComponent<Renderer>();
             if (renderer != null) renderer.enabled = false;
-            return 1;
         }
 
         private void Update()

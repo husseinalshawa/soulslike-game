@@ -42,6 +42,13 @@ namespace SoulsGame.Core
         public StoryState Story { get; } = new StoryState();
         public DialogueRunner Dialogue { get; } = new DialogueRunner();
 
+        public SaveSystem Saves { get; set; }
+
+        // السفر: تعتيم، انتقال، انكشاف
+        public const float TravelFadeSeconds = 0.35f;
+        private int travelTarget = -1;
+        public bool IsTravelling => travelTarget >= 0;
+
         private GameObject stainMarker;
 
         public void Initialize(PlayerAvatar playerAvatar, EnemyAvatar[] allEnemies, DeathScreen screen)
@@ -50,7 +57,7 @@ namespace SoulsGame.Core
             enemies = allEnemies;
             deathScreen = screen;
             EnemyAvatar.AggroSuppressed = false; // حالة static — تصفير عند كل بدء
-            Graces.AddSite(0, playerAvatar.transform.position, discovered: true);
+            Graces.AddSite(0, playerAvatar.transform.position, discovered: true, "Fort Gate");
 
             player.Damageable.Died += OnPlayerDied;
             player.InteractPressed += HandleInteract;
@@ -65,7 +72,9 @@ namespace SoulsGame.Core
         {
             if (player.Damageable.Health.IsDead)
                 return;
-            // شاشة العنوان أولاً: E الأولى تبدأ اللعبة
+            if (IsTravelling)
+                return;
+            // شاشة العنوان أولاً: E الأولى تتابع الرحلة أو تبدؤها
             if (titleScreen != null && titleScreen.IsOpen)
             {
                 BeginGame();
@@ -108,9 +117,16 @@ namespace SoulsGame.Core
                 RestAtGrace(siteId);
         }
 
-        // بدء اللعبة من شاشة العنوان: تلاشي الغطاء وتحرير الإدخال والعدوان.
-        public void BeginGame()
+        // من شاشة العنوان: متابعة الحفظ إن وُجد، وإلا رحلة جديدة — ثم تلاشي الغطاء
+        // وتحرير الإدخال والعدوان. حفظ لا يُقرأ لا يُمسح إلا بطلب جديد صريح.
+        public void BeginGame(bool fresh = false)
         {
+            if (titleScreen != null && !titleScreen.IsOpen)
+                return;
+            if (!fresh && Saves != null && Saves.Unreadable)
+                return;
+            if (Saves != null && (fresh || !Saves.Continue()))
+                Saves.StartNew();
             titleScreen?.BeginGame();
             player.InputLocked = false;
             EnemyAvatar.AggroSuppressed = false;
@@ -212,18 +228,98 @@ namespace SoulsGame.Core
         public void RestAtGrace(int siteId)
         {
             Graces.RestAt(siteId);
+            RestoreAll();
+            toast?.Show("Rested at grace");
+            levelUpMenu?.Open();
+            Saves?.RequestCheck();
+        }
+
+        // ما تفعله الراحة والإحياء والسفر معاً: اللاعب ممتلئ والعالم عائد.
+        private void RestoreAll()
+        {
             player.Damageable.ResetToFull();
             player.Stamina.ResetToFull();
             player.Focus.ResetToFull();
+            player.Flasks.Refill();
 
             if (enemies != null)
                 foreach (var enemy in enemies)
                     if (enemy != null)
                         enemy.ResetToSpawn();
             ResetActiveBossFights();
+        }
 
-            toast?.Show("Rested at grace");
-            levelUpMenu?.Open();
+        // ---- السفر بين مواقع الراحة ----
+
+        public bool InBossFight =>
+            (boss != null && boss.FightActive) || (echo != null && echo.FightActive);
+
+        public System.Collections.Generic.List<int> TravelDestinations()
+        {
+            var ids = Graces.DiscoveredIds();
+            ids.Remove(Graces.LastRestId);
+            return ids;
+        }
+
+        public bool TravelTo(int siteId)
+        {
+            if (IsTravelling || InBossFight || player.Damageable.Health.IsDead ||
+                siteId == Graces.LastRestId || !Graces.IsDiscovered(siteId))
+                return false;
+            if (levelUpMenu != null && levelUpMenu.IsOpen)
+                levelUpMenu.Close();
+            player.InputLocked = true;
+            EnemyAvatar.AggroSuppressed = true;
+            travelTarget = siteId;
+            if (fadeOverlay == null)
+                Arrive();
+            else
+                fadeOverlay.Fade.FadeTo(1f, TravelFadeSeconds);
+            return true;
+        }
+
+        // يستدعيه Update — مفصول ليُختبر في الشيم.
+        public void ProcessTravel()
+        {
+            if (IsTravelling && (fadeOverlay == null || fadeOverlay.Fade.Done))
+                Arrive();
+        }
+
+        private void Arrive()
+        {
+            int siteId = travelTarget;
+            travelTarget = -1;
+            Graces.RestAt(siteId);
+            MovePlayer(Graces.RespawnPosition);
+            RestoreAll();
+            player.InputLocked = false;
+            EnemyAvatar.AggroSuppressed = false;
+            fadeOverlay?.Fade.FadeTo(0f, TravelFadeSeconds);
+            toast?.Show(Graces.NameOf(siteId));
+            Saves?.RequestCheck();
+        }
+
+        public void MovePlayer(Vector3 position)
+        {
+            if (player.IsRiding)
+                player.ForceDismount();
+            var controller = player.GetComponent<CharacterController>();
+            if (controller != null) controller.enabled = false;
+            player.transform.position = position;
+            if (controller != null) controller.enabled = true;
+        }
+
+        // من الحفظ: آخر راحة والمواقع المضاءة وبقعة الدم.
+        public void RestorePlace(SaveData data)
+        {
+            Graces.Restore(data.Sites, data.LastRest);
+            if (graceMarkers != null)
+                foreach (var marker in graceMarkers)
+                    if (marker != null && Graces.IsDiscovered(marker.siteId))
+                        marker.SetLit(true);
+            Ledger.Drop(data.Stain, data.StainSouls);
+            RefreshStainMarker();
+            MovePlayer(Graces.RespawnPosition);
         }
 
         private void OnPlayerDied()
@@ -235,6 +331,7 @@ namespace SoulsGame.Core
             player.Buff.Clear(); // التعزيز يسقط بالموت
             Ledger.Drop(player.transform.position, player.Wallet.TakeAll());
             RefreshStainMarker();
+            Saves?.Flush(); // الآن: إغلاق الصفحة لا يلغي الخسارة
             // YOU DIED تظهر فوق الأسود الكامل لا تحته — بعد اكتمال التعتيم
             if (fadeOverlay != null)
                 pendingDeathShow = true;
@@ -265,6 +362,7 @@ namespace SoulsGame.Core
             ProcessDeathSequence(); // قبل حارس الموت: هي التي تُظهر YOU DIED ثم الإحياء
             if (player.Damageable.Health.IsDead)
                 return;
+            ProcessTravel();
 
             int recovered = Ledger.TryRecover(player.transform.position, RecoverRadius);
             if (recovered > 0)
@@ -328,24 +426,10 @@ namespace SoulsGame.Core
             if (levelUpMenu != null && levelUpMenu.IsOpen)
                 levelUpMenu.Close();
 
-            Vector3 spawn = Graces.RespawnPosition;
-            var controller = player.GetComponent<CharacterController>();
-            if (controller != null) controller.enabled = false;
-            player.transform.position = spawn;
-            if (controller != null) controller.enabled = true;
-
-            player.Damageable.ResetToFull();
-            player.Stamina.ResetToFull();
-            player.Focus.ResetToFull();
+            MovePlayer(Graces.RespawnPosition);
+            RestoreAll();
             player.Brain.Revive();
             fadeOverlay?.Fade.FadeTo(0f, 0.5f); // الكشف بعد العودة
-
-            if (enemies != null)
-                foreach (var enemy in enemies)
-                    if (enemy != null)
-                        enemy.ResetToSpawn();
-
-            ResetActiveBossFights();
         }
 
         // موت أو راحة أثناء معركة: البوس يعود كاملاً (وبطوره الأول) والبوابة تفتح.

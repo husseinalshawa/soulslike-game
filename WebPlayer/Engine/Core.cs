@@ -338,6 +338,12 @@ namespace UnityEngine
 
     public enum PrimitiveType { Sphere, Capsule, Cylinder, Cube, Plane, Quad }
 
+    public static class Application
+    {
+        public static bool isPlaying => true;
+        public static string persistentDataPath => "/";
+    }
+
     public static class Time
     {
         public static float deltaTime { get; internal set; }

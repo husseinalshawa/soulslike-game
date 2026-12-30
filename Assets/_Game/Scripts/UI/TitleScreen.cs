@@ -16,6 +16,15 @@ namespace SoulsGame.UI
         public GameObject panel;
         public Image cover;
         public Text sensitivityLabel;
+        public Text hintLabel;
+
+        public const string BeginHint = "Press E to begin";
+        public const string ContinueHint = "E  Continue      N  New journey";
+        public const string ConfirmHint = "This erases your journey. Press N again to confirm";
+        public const string UnreadableHint = "Your saved journey cannot be read. N  New journey";
+
+        public System.Func<bool> HasSave;
+        public System.Action OnNewJourney;
         public ThirdPersonCamera cameraRig;
 
         public TitleLogic Logic { get; } = new TitleLogic();
@@ -24,6 +33,14 @@ namespace SoulsGame.UI
         public bool IsOpen => !Logic.Started;
 
         private void Awake() => Fade.Reset(1f); // الغطاء معتم منذ الولادة
+
+        public void PressNew()
+        {
+            if (IsOpen && Logic.RequestNew(HasSave != null && HasSave()))
+                OnNewJourney?.Invoke();
+            else if (hintLabel != null)
+                hintLabel.text = ConfirmHint;
+        }
 
         public void AdjustSensitivity(int direction)
         {
@@ -53,12 +70,14 @@ namespace SoulsGame.UI
                 {
                     if (keyboard.rightArrowKey.wasPressedThisFrame) AdjustSensitivity(+1);
                     if (keyboard.leftArrowKey.wasPressedThisFrame) AdjustSensitivity(-1);
+                    if (keyboard.nKey.wasPressedThisFrame) PressNew();
                 }
                 var gamepad = Gamepad.current;
                 if (gamepad != null)
                 {
                     if (gamepad.dpad.right.wasPressedThisFrame) AdjustSensitivity(+1);
                     if (gamepad.dpad.left.wasPressedThisFrame) AdjustSensitivity(-1);
+                    if (gamepad.buttonNorth.wasPressedThisFrame) PressNew();
                 }
                 return;
             }

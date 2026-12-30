@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace SoulsGame.Feel
 {
-    public enum FigureAction { Idle, Windup, Strike, Recover, Block, Dodge, Cast, Stagger, Dead }
+    public enum FigureAction { Idle, Windup, Strike, Recover, Block, Dodge, Cast, Drink, Stagger, Dead }
 
     // شكل القوس: ضربات الكومبو الثلاث والثقيلة؛ Default للأعداء والمهارات.
     public enum SwingStyle { Default, Slash, Backhand, Overhead, Heavy }
@@ -73,6 +73,7 @@ namespace SoulsGame.Feel
                 case FigureAction.Block: return new FigurePose { ArmPitch = -78f, ArmYaw = -48f, BladePitch = 70f, Lean = 4f, Sharpness = 16f };
                 case FigureAction.Dodge: return new FigurePose { ArmPitch = -35f, ArmYaw = -20f, BladePitch = 0f, Lean = 30f, Sharpness = 18f };
                 case FigureAction.Cast: return new FigurePose { ArmPitch = -112f, ArmYaw = 0f, BladePitch = 55f, Lean = 6f, Sharpness = 9f };
+                case FigureAction.Drink: return new FigurePose { ArmPitch = -18f, ArmYaw = 6f, BladePitch = -20f, Lean = -9f, Sharpness = 9f };
                 case FigureAction.Stagger: return new FigurePose { ArmPitch = 28f, ArmYaw = 26f, BladePitch = -25f, Lean = -24f, Sharpness = 14f };
                 case FigureAction.Dead: return new FigurePose { ArmPitch = 18f, ArmYaw = 40f, BladePitch = -30f, Lean = -88f, Sharpness = 5f };
                 default: return new FigurePose { ArmPitch = -24f, ArmYaw = 0f, BladePitch = 8f, Lean = 0f, Sharpness = 8f };
@@ -89,6 +90,7 @@ namespace SoulsGame.Feel
                 case PlayerStateId.Block: return FigureAction.Block;
                 case PlayerStateId.Dodge: return FigureAction.Dodge;
                 case PlayerStateId.Cast: return FigureAction.Cast;
+                case PlayerStateId.Drink: return FigureAction.Drink;
                 case PlayerStateId.Stagger: return FigureAction.Stagger;
                 case PlayerStateId.Death: return FigureAction.Dead;
                 default: return FigureAction.Idle;

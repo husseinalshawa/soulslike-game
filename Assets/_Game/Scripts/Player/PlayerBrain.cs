@@ -10,13 +10,15 @@ namespace SoulsGame.Player
     // الغلاف (PlayerAvatar) يوصل الإدخال والأحداث بالمشهد والأنيميشن.
     public class PlayerBrain
     {
-        private enum BufferedAction { None, Dodge, LightAttack, HeavyAttack, Cast, Skill }
+        private enum BufferedAction { None, Dodge, LightAttack, HeavyAttack, Cast, Skill, Drink }
 
         public const float DodgeDuration = 0.6f;
         public const float DodgeIFrameStart = 0.1f;
         public const float DodgeIFrameEnd = 0.4f;
         public const float StaggerDuration = 0.8f;
         public const float InputBufferSeconds = 0.2f;
+        public const float DrinkDuration = 1.1f;
+        public const float DrinkHealAt = 0.7f; // قبلها كسر التوازن يلغي الشربة بلا خصم
 
         // timeline الإلقاء الموحد: تحضير/فعل/استراحة
         private static readonly AttackTimeline CastTimeline = new AttackTimeline(0.35f, 0.15f, 0.4f, 0.9f);
@@ -30,6 +32,7 @@ namespace SoulsGame.Player
         private SpellData castSpell;
         private SpellData pendingCastSpell; // المطلوبة وقت الضغط — تُستهلك عند التنفيذ
         private bool spellReleased;
+        private bool flaskDrunk;
         private int skillWindowIndex;
         private bool skillWindowOpen;
 
@@ -47,6 +50,7 @@ namespace SoulsGame.Player
         public bool IsBlocking => CurrentState == PlayerStateId.Block;
         public WeaponData CurrentWeapon => weapon;
         public SkillData CurrentSkill => weapon.skill;
+        public FlaskPool Flasks { get; set; }
 
         public event Action<PlayerStateId> StateChanged;
         public event Action<AttackType> HitboxOpen;
@@ -56,6 +60,8 @@ namespace SoulsGame.Player
         public event Action GuardBroken; // صد بلا ستامينا كافية — اهتزاز الكاميرا يستهلكه
         public event Action<DamagePacket> HitBlocked; // صد ناجح دفع ثمنه بالستامينا
         public event Action FocusRejected;
+        public event Action FlaskRejected;
+        public event Action FlaskDrunk; // لحظة العلاج — القارورة خُصمت
         public event Action<SpellData> SpellReleased;
         public event Action SkillWindowOpen;
         public event Action SkillWindowClose;
@@ -98,6 +104,8 @@ namespace SoulsGame.Player
         }
 
         public bool RequestSkill() => Request(BufferedAction.Skill);
+
+        public bool RequestDrink() => Request(BufferedAction.Drink);
 
         private AttackTimeline CurrentTimeline =>
             CurrentState == PlayerStateId.AttackHeavy ? weapon.heavy : weapon.light;
@@ -172,6 +180,7 @@ namespace SoulsGame.Player
                 case PlayerStateId.Stagger:
                 case PlayerStateId.Cast:  // الضغط أثناء الإلقاء/المهارة يُخزَّن
                 case PlayerStateId.Skill: // لا يُهمل — الالتزام يبقى كاملاً
+                case PlayerStateId.Drink:
                     return true;
                 default:
                     return false;
@@ -237,6 +246,15 @@ namespace SoulsGame.Player
                     Enter(PlayerStateId.Skill);
                     if (weapon.skill.dashDistance > 0f)
                         SkillMotion?.Invoke(weapon.skill.dashDistance);
+                    return true;
+
+                case BufferedAction.Drink:
+                    if (Flasks == null || Flasks.Charges <= 0)
+                    {
+                        FlaskRejected?.Invoke();
+                        return false;
+                    }
+                    Enter(PlayerStateId.Drink);
                     return true;
 
                 default:
@@ -308,6 +326,16 @@ namespace SoulsGame.Player
                     break;
                 case PlayerStateId.Skill:
                     TickSkill();
+                    break;
+                case PlayerStateId.Drink:
+                    if (!flaskDrunk && stateTime >= DrinkHealAt)
+                    {
+                        flaskDrunk = true;
+                        if (Flasks != null && Flasks.TryUse())
+                            FlaskDrunk?.Invoke();
+                    }
+                    if (stateTime >= DrinkDuration)
+                        Enter(blockHeld ? PlayerStateId.Block : PlayerStateId.Locomotion);
                     break;
                 case PlayerStateId.Stagger:
                     if (stateTime >= StaggerDuration)
@@ -423,6 +451,7 @@ namespace SoulsGame.Player
             hitboxOpened = false;
             hitboxClosed = false;
             spellReleased = false;
+            flaskDrunk = false;
             skillWindowIndex = 0;
 
             if (next == PlayerStateId.Death)

@@ -120,6 +120,13 @@ namespace SoulsGame.Enemies
             Defeated?.Invoke();
         }
 
+        // من الحفظ: مهزوم من قبل — لا جثة ولا جائزة ولا حدث.
+        public void RestoreDefeated()
+        {
+            DefeatedForever = true;
+            gameObject.SetActive(false);
+        }
+
         public void BeginFight() => Brain.Activate();
 
         public void ResetFight()

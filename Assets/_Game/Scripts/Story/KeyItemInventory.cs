@@ -9,6 +9,7 @@ namespace SoulsGame.Story
         private readonly HashSet<string> items = new HashSet<string>();
 
         public int Count => items.Count;
+        public IEnumerable<string> Items => items;
 
         public bool Has(string name) => items.Contains(name);
 

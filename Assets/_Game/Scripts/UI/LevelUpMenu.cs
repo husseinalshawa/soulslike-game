@@ -1,3 +1,5 @@
+using System;
+using System.Collections.Generic;
 using SoulsGame.Player;
 using SoulsGame.Progression;
 using UnityEngine;
@@ -20,7 +22,18 @@ namespace SoulsGame.UI
         public Button strengthButton;
         public Button mindButton;
 
+        // صفحة السفر: صف لكل موقع مكتشف غير الحالي
+        public GameObject statsPage;
+        public GameObject travelPage;
+        public Button travelButton;
+        public Button[] siteButtons;
+        public Text[] siteLabels;
+
         private PlayerAvatar player;
+        private Func<List<int>> destinations;
+        private Func<int, string> nameOf;
+        private Action<int> travel;
+        private List<int> shownSites = new List<int>();
 
         public bool IsOpen => panel != null && panel.activeSelf;
 
@@ -33,9 +46,46 @@ namespace SoulsGame.UI
             mindButton.onClick.AddListener(() => Buy(StatId.Mind));
         }
 
+        public void BindTravel(Func<List<int>> destinationIds, Func<int, string> siteName, Action<int> onTravel)
+        {
+            destinations = destinationIds;
+            nameOf = siteName;
+            travel = onTravel;
+            travelButton.onClick.AddListener(() => ShowTravel(true));
+            for (int i = 0; i < siteButtons.Length; i++)
+            {
+                int row = i;
+                siteButtons[i].onClick.AddListener(() => ChooseSite(row));
+            }
+        }
+
+        public void ShowTravel(bool on)
+        {
+            if (statsPage == null || travelPage == null)
+                return;
+            shownSites = on && destinations != null ? destinations() : new List<int>();
+            for (int i = 0; i < siteButtons.Length; i++)
+            {
+                bool used = i < shownSites.Count;
+                siteButtons[i].gameObject.SetActive(used);
+                if (used) siteLabels[i].text = nameOf(shownSites[i]);
+            }
+            statsPage.SetActive(!on);
+            travelPage.SetActive(on);
+        }
+
+        public void ChooseSite(int row)
+        {
+            if (row < shownSites.Count)
+                travel?.Invoke(shownSites[row]);
+        }
+
         public void Open()
         {
             panel.SetActive(true);
+            ShowTravel(false);
+            if (travelButton != null)
+                travelButton.gameObject.SetActive(destinations != null && destinations().Count > 0);
             player.InputLocked = true;
             Enemies.EnemyAvatar.AggroSuppressed = true; // لا اعتداء والقائمة مفتوحة
             Refresh();

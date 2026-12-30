@@ -47,6 +47,13 @@ namespace SoulsGame.Core
                 barrier.SetActive(sealed_);
         }
 
+        // بعد النصر: عبور حر إلى الأبد.
+        public void Disarm()
+        {
+            Seal(false);
+            armed = false;
+        }
+
         // بعد موت اللاعب: الحاجز يفتح والعبور يبدأ المعركة من جديد
         public void Reopen()
         {

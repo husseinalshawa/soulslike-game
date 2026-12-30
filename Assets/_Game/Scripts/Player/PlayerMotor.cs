@@ -103,6 +103,8 @@ namespace SoulsGame.Player
         // دفعة تلقي الضربة أو صدّها
         public void Push(Vector3 direction, float metres) => knockback.Push(direction, metres);
 
+        public const float DrinkSpeedFactor = 0.6f;
+
         // تفادٍ ينطلق بسرعة ويهدأ: متوسط المعامل 1 فتبقى المسافة كما هي.
         public static float DodgeSpeedFactor(float progress) => 1.6f - 1.2f * Mathf.Clamp01(progress);
 
@@ -127,9 +129,11 @@ namespace SoulsGame.Player
             {
                 case PlayerStateId.Locomotion:
                 case PlayerStateId.Block:
+                case PlayerStateId.Drink:
                 {
                     Vector3 moveDir = WorldMoveDirection();
                     float speed = State == PlayerStateId.Block ? stats.walkSpeed
+                        : State == PlayerStateId.Drink ? stats.walkSpeed * DrinkSpeedFactor
                         : SprintActive ? stats.sprintSpeed
                         : stats.runSpeed;
                     planar = moveDir * (speed * TerrainSpeedMultiplier);

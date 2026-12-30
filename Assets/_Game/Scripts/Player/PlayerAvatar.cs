@@ -47,6 +47,7 @@ namespace SoulsGame.Player
         public GearInventory<SpellData> Spells { get; } = new GearInventory<SpellData>();
         public FocusPool Focus { get; private set; }
         public WeaponBuff Buff { get; } = new WeaponBuff();
+        public FlaskPool Flasks { get; } = new FlaskPool();
         public Story.KeyItemInventory KeyItems { get; } = new Story.KeyItemInventory();
 
         public ArmorData defaultArmor;
@@ -81,7 +82,7 @@ namespace SoulsGame.Player
             Spells.Add(spellBolt);
             Spells.Add(spellBuff);
 
-            Brain = new PlayerBrain(Stamina, weapon, stats, Focus);
+            Brain = new PlayerBrain(Stamina, weapon, stats, Focus) { Flasks = Flasks };
 
             Controls = new PlayerControls();
             Controls.Enable();
@@ -136,6 +137,15 @@ namespace SoulsGame.Player
             var next = Spells.Cycle();
             if (ReferenceEquals(before, next)) return;
             GearChanged?.Invoke($"Readied: {next.spellName}");
+        }
+
+        // بصحة كاملة لا شرب: ضغطة خاطئة لا تحرق قارورة.
+        public bool TryDrink()
+        {
+            var health = Damageable.Health;
+            if (InputLocked || IsRiding || health.IsDead || health.Current >= health.Max)
+                return false;
+            return Brain.RequestDrink();
         }
 
         // ضرر ضربة السلاح الحالية: السلاح + القوة + التعزيز.
@@ -249,6 +259,8 @@ namespace SoulsGame.Player
             {
                 if (weaponHitbox != null) weaponHitbox.Deactivate();
             };
+            Brain.FlaskDrunk += () =>
+                Damageable.Health.Heal(Damageable.Health.Max * FlaskPool.HealFraction);
             Brain.SkillMotion += distance => motor.BeginSkillDash(distance);
             Brain.HitboxClose += () =>
             {
@@ -382,6 +394,7 @@ namespace SoulsGame.Player
             {
                 if (!InputLocked && !IsRiding) Brain.RequestSkill();
             };
+            Controls.Drink.performed += _ => TryDrink();
             // يعمل حتى أثناء قفل الإدخال — إغلاق القائمة يمر من هنا
             Controls.Interact.performed += _ => InteractPressed?.Invoke();
             Controls.LightAttack.performed += _ =>
