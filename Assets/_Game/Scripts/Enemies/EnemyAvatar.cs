@@ -27,6 +27,17 @@ namespace SoulsGame.Enemies
         public Vector3 patrolB;
         public Color baseTint = new Color(0.6f, 0.2f, 0.2f); // لون النوع (جندي/مرتّل)
 
+        // الرامي: يرصد أبعد، يطلق سهماً بدل ضربة، ويتراجع أثناء استراحته
+        public bool ranged;
+        public Damageable playerDamageable;
+        public const float ArcherSight = 24f;
+        public const float ArcherRange = 18f;
+        public const float ArrowSpeed = 17f;
+        private const float ArrowReach = 32f;
+        private const float BackpedalWithin = 7f;
+        private const float BackpedalSpeed = 2f;
+        private GameObject ember; // جمرة على القوس أثناء الشد: الإعلان
+
         public EnemyBrain Brain { get; private set; }
         public Damageable Damageable { get; private set; }
         public KnockbackLogic Knockback { get; } = new KnockbackLogic();
@@ -44,7 +55,10 @@ namespace SoulsGame.Enemies
         {
             Damageable = GetComponent<Damageable>();
             controller = GetComponent<CharacterController>();
-            Brain = new EnemyBrain(weapon);
+            Brain = ranged
+                ? new EnemyBrain(weapon, ArcherSight, 200f, ArcherRange)
+                : new EnemyBrain(weapon);
+            if (ranged) BuildEmber();
 
             spawnPosition = transform.position;
             spawnRotation = transform.rotation;
@@ -52,6 +66,11 @@ namespace SoulsGame.Enemies
 
             Brain.HitboxOpen += () =>
             {
+                if (ranged)
+                {
+                    Loose();
+                    return;
+                }
                 if (weaponHitbox != null)
                     weaponHitbox.Activate(new DamagePacket(weapon.lightDamage, weapon.lightPoiseDamage,
                         transform.position));
@@ -76,6 +95,53 @@ namespace SoulsGame.Enemies
                     Knockback.Push(transform.position - packet.SourcePosition,
                         KnockbackLogic.DistanceFor(packet.PoiseDamage));
             };
+        }
+
+        private void BuildEmber()
+        {
+            ember = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+            ember.name = "CombatSpark";
+            ember.transform.SetParent(transform, false);
+            ember.transform.localPosition = new Vector3(0.1f, 0.5f, 0.75f);
+            ember.transform.localScale = new Vector3(0.18f, 0.18f, 0.18f);
+            GlowLike(ember);
+            ember.SetActive(false);
+            Brain.StateChanged += state => ember.SetActive(state == EnemyStateId.AttackWindup);
+        }
+
+        private static void GlowLike(GameObject go)
+        {
+            var color = new Color(1f, 0.55f, 0.2f);
+            var solid = go.GetComponent<Collider>();
+            if (solid != null) solid.enabled = false;
+            var renderer = go.GetComponent<Renderer>();
+            if (renderer == null) return;
+            var glow = World.WorldBuilder.Unlit(color);
+            if (glow != null) renderer.material = glow;
+            renderer.material.color = color;
+        }
+
+        private void Loose()
+        {
+            if (playerDamageable == null)
+                return;
+            var go = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            go.name = "CombatSpark";
+            go.transform.localScale = new Vector3(0.07f, 0.07f, 0.8f);
+            GlowLike(go);
+            Vector3 origin = transform.position + Vector3.up * 0.5f;
+            go.AddComponent<ArrowAvatar>().Launch(origin, player.position + Vector3.up * 0.2f, ArrowSpeed, ArrowReach,
+                new DamagePacket(weapon.lightDamage, weapon.lightPoiseDamage, transform.position), playerDamageable);
+        }
+
+        // الرامي لا يرصد ولا يرمي عبر جذع أو جدار: يقترب حتى ينفتح الخط.
+        public static float SeenDistance(float distance, bool archer, Vector3 eye, Vector3 target)
+        {
+            if (!archer || distance > ArcherSight || distance < 0.01f)
+                return distance;
+            Vector3 to = target - eye;
+            float length = to.magnitude;
+            return ArrowAvatar.Free(eye, to.normalized, length) >= length - 0.3f ? distance : float.MaxValue;
         }
 
         private void OnEnable() => LockOnSystem.Register(this);
@@ -112,6 +178,10 @@ namespace SoulsGame.Enemies
             if (AggroSuppressed && Brain.CurrentState == EnemyStateId.Patrol)
                 distance = float.MaxValue; // لا اكتشاف أثناء القائمة
 
+            // الرؤية تهم لحظة القرار فقط (رصد أو بدء رمية)
+            if (ranged && (Brain.CurrentState == EnemyStateId.Patrol || Brain.CurrentState == EnemyStateId.Chase))
+                distance = SeenDistance(distance, true, transform.position + Vector3.up * 0.5f, player.position + Vector3.up * 0.2f);
+
             Vector3 fromHome = spawnPosition - transform.position;
             fromHome.y = 0f;
             Brain.Tick(dt, distance, angle, fromHome.magnitude);
@@ -142,6 +212,11 @@ namespace SoulsGame.Enemies
                     break;
                 case EnemyStateId.AttackWindup:
                     // الإعلان المسبق: يواصل تعقب اللاعب بالدوران فقط (مقروء وعادل)
+                    FaceTowards(toPlayer, dt);
+                    break;
+                case EnemyStateId.AttackRecovery when ranged && toPlayer.magnitude < BackpedalWithin:
+                    if (controller != null && controller.enabled)
+                        controller.SimpleMove(toPlayer.normalized * -BackpedalSpeed);
                     FaceTowards(toPlayer, dt);
                     break;
                 // Active/Recovery/Stagger/Dead: ملتزم — لا حركة ولا دوران
@@ -204,6 +279,7 @@ namespace SoulsGame.Enemies
             Damageable.ResetToFull();
             Brain.ResetToPatrol();
             if (weaponHitbox != null) weaponHitbox.Deactivate();
+            if (ember != null) ember.SetActive(false);
             var renderer = GetComponent<Renderer>();
             if (renderer != null)
                 renderer.material.color = baseTint;
