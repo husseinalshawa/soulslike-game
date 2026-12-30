@@ -79,7 +79,7 @@ namespace SoulsGame.Tests
             Assert.IsFalse(SaveData.TryRead(null, out _));
             Assert.IsFalse(SaveData.TryRead("lorem ipsum", out _));
             Assert.IsFalse(SaveData.TryRead(good.Substring(0, good.Length / 2), out _), "مبتور");
-            Assert.IsFalse(SaveData.TryRead(good.Replace("v=1", "v=2"), out _), "من إصدار أحدث");
+            Assert.IsFalse(SaveData.TryRead(good.Replace("v=2", "v=3"), out _), "من إصدار أحدث");
             Assert.IsTrue(SaveData.TryRead(good + "later=1\n", out _), "مفتاح مجهول لا يفسد القراءة");
         }
 

@@ -108,10 +108,28 @@ namespace SoulsGame.UI
             menu.mindValue = MakeLabel(stats, new Vector2(-40f, -55f), 18);
             menu.mindButton = MakeButton(stats, new Vector2(170f, -55f));
 
-            // زر «انهض» للإغلاق، وبجانبه السفر
-            var rise = MakeButton(stats, new Vector2(80f, -130f), 140f, "Rise");
+            // زر «انهض» للإغلاق، وبجانبه التقوية والسفر
+            var rise = MakeButton(stats, new Vector2(150f, -130f), 130f, "Rise");
             rise.onClick.AddListener(menu.Close);
-            menu.travelButton = MakeButton(stats, new Vector2(-80f, -130f), 140f, "Travel");
+            menu.travelButton = MakeButton(stats, new Vector2(-150f, -130f), 130f, "Travel");
+            menu.reinforceTab = MakeButton(stats, new Vector2(0f, -130f), 130f, "Reinforce");
+
+            var reinforce = MakePage(panelImage.transform, "Reinforce");
+            menu.reinforcePage = reinforce.gameObject;
+            var reinforceTitle = MakeLabel(reinforce, new Vector2(0f, 130f), 20);
+            reinforceTitle.text = "Reinforce";
+            reinforceTitle.alignment = TextAnchor.MiddleCenter;
+            menu.weaponLabel = MakeLabel(reinforce, new Vector2(0f, 74f), 22);
+            menu.weaponDamageLabel = MakeLabel(reinforce, new Vector2(0f, 32f), 18);
+            menu.reinforceCostLabel = MakeLabel(reinforce, new Vector2(0f, -10f), 18);
+            foreach (var line in new[] { menu.weaponLabel, menu.weaponDamageLabel, menu.reinforceCostLabel })
+            {
+                line.alignment = TextAnchor.MiddleCenter;
+                line.GetComponent<RectTransform>().sizeDelta = new Vector2(430f, 30f);
+            }
+            menu.reinforceButton = MakeButton(reinforce, new Vector2(0f, -66f), 200f, "Reinforce");
+            var reinforceBack = MakeButton(reinforce, new Vector2(0f, -130f), 140f, "Back");
+            reinforceBack.onClick.AddListener(() => menu.ShowReinforce(false));
 
             var travel = MakePage(panelImage.transform, "Travel");
             menu.travelPage = travel.gameObject;

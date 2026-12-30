@@ -9,7 +9,7 @@ namespace SoulsGame.Core
     // مبتور (بلا سطر النهاية) لا يُقرأ — والمفاتيح المجهولة تُتجاهل.
     public class SaveData
     {
-        public const int Version = 1;
+        public const int Version = 2; // 2: أحجار ودرجات الأسلحة — نسخة أقدم مفتوحة لا تقرؤه فلا تمحوها
 
         public string Run = "";    // هوية اللعبة: «لعبة جديدة» تعني هوية جديدة
         public int Seq;            // يزيد مع كل كتابة
@@ -26,6 +26,9 @@ namespace SoulsGame.Core
         public string Weapon = "", Armor = "", Spell = "";
         public bool CacheTaken;
         public List<int> Shards = new List<int>();
+        public int Stones;         // أحجار الترقية المحمولة
+        public List<int> StoneIds = new List<int>(); // الملتقطة من العالم
+        public Dictionary<string, int> Levels = new Dictionary<string, int>();
         public int StainSouls;     // صفر = لا بقعة دم
         public Vector3 Stain;
 
@@ -48,6 +51,9 @@ namespace SoulsGame.Core
             Line("spell", Spell);
             Line("cache", CacheTaken ? "1" : "0");
             Line("shards", Join(Shards));
+            Line("stones", Str(Stones));
+            Line("stoneids", Join(StoneIds));
+            Line("levels", JoinLevels(Levels));
             if (StainSouls > 0)
                 Line("stain", $"{Str(StainSouls)}|{Str(Stain.x)}|{Str(Stain.y)}|{Str(Stain.z)}");
             return text.ToString();
@@ -88,7 +94,9 @@ namespace SoulsGame.Core
                 Flags = Words(Get("flags")), KeyItems = Words(Get("items")),
                 Weapons = Words(Get("weapons")), Armors = Words(Get("armors")),
                 Weapon = Get("weapon"), Armor = Get("armor"), Spell = Get("spell"),
-                CacheTaken = Get("cache") == "1", Shards = Ints(Get("shards"))
+                CacheTaken = Get("cache") == "1", Shards = Ints(Get("shards")),
+                Stones = System.Math.Max(0, Int(Get("stones"))), StoneIds = Ints(Get("stoneids")),
+                Levels = ReadLevels(Get("levels"))
             };
             string[] stain = Get("stain").Split('|');
             if (stain.Length == 4 && Float(stain[1], out float x) && Float(stain[2], out float y) && Float(stain[3], out float z))
@@ -113,6 +121,24 @@ namespace SoulsGame.Core
             var parts = new List<string>();
             foreach (int value in values) parts.Add(Str(value));
             return string.Join("|", parts);
+        }
+
+        private static string JoinLevels(Dictionary<string, int> levels)
+        {
+            var names = new List<string>(levels.Keys);
+            names.Sort(string.CompareOrdinal);
+            return string.Join("|", names.ConvertAll(name => $"{name}:{Str(levels[name])}"));
+        }
+
+        private static Dictionary<string, int> ReadLevels(string text)
+        {
+            var levels = new Dictionary<string, int>();
+            foreach (string word in Words(text))
+            {
+                int cut = word.LastIndexOf(':');
+                if (cut > 0) levels[word.Substring(0, cut)] = Int(word.Substring(cut + 1));
+            }
+            return levels;
         }
 
         private static List<string> Words(string text) =>

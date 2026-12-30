@@ -400,6 +400,7 @@ namespace SoulsGame.Core
                 }
             Player.EquipCurrentWeapon();
             Player.EquipCurrentArmor();
+            Player.Upgrades.Restore(data.Stones, data.Levels);
             foreach (var pickup in Pickups)
                 if (Owned(pickup.weapon, Player.Weapons.Items) || Owned(pickup.armor, Player.Armors.Items))
                     pickup.MarkCollected();

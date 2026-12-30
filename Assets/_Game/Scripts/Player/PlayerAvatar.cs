@@ -47,6 +47,7 @@ namespace SoulsGame.Player
         public GearInventory<SpellData> Spells { get; } = new GearInventory<SpellData>();
         public FocusPool Focus { get; private set; }
         public WeaponBuff Buff { get; } = new WeaponBuff();
+        public WeaponUpgrades Upgrades { get; } = new WeaponUpgrades();
         public FlaskPool Flasks { get; } = new FlaskPool();
         public Story.KeyItemInventory KeyItems { get; } = new Story.KeyItemInventory();
 
@@ -148,16 +149,17 @@ namespace SoulsGame.Player
             return Brain.RequestDrink();
         }
 
-        // ضرر ضربة السلاح الحالية: السلاح + القوة + التعزيز.
+        // ضرر ضربة السلاح الحالية: السلاح بدرجته + القوة + التعزيز.
         public float CurrentAttackDamage(AttackType type)
         {
             var w = Brain.CurrentWeapon;
             float damage = type == AttackType.Heavy ? w.heavyDamage : w.lightDamage;
-            return damage + Progression.BonusDamage + Buff.CurrentBonus;
+            return damage * Upgrades.Multiplier(w.weaponName) + Progression.BonusDamage + Buff.CurrentBonus;
         }
 
         // ضرر ضربة المهارة: المهارة + التعزيز («ينطبق على السلاح المجهز وقت الضربة»).
-        public float CurrentSkillDamage() => Brain.CurrentSkill.damage + Buff.CurrentBonus;
+        public float CurrentSkillDamage() =>
+            Brain.CurrentSkill.damage * Upgrades.Multiplier(Brain.CurrentWeapon.weaponName) + Buff.CurrentBonus;
 
         private void OnSpellReleased(SpellData spell)
         {
